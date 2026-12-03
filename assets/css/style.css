@@ -361,3 +361,13 @@ a.p-card:hover .p-name { color: var(--orange); }
 
 .qty input::-webkit-outer-spin-button,
 .qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+
+/* ---------- 品牌字标 ---------- */
+.bl-mini {
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 900; letter-spacing: -.6px; line-height: 1;
+  flex-shrink: 0; box-shadow: 0 2px 8px rgba(24,55,90,.16);
+  font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  transition: transform .18s, box-shadow .18s;
+}

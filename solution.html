@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>应用方案 — 启明芯城 CHIPSTAR</title>
+<link rel="icon" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261204">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261204">
+</head>
+<body data-page="solution">
+
+<div id="site-header"></div>
+
+<main class="wrap">
+  <div class="crumb"><a href="index.html">首页</a><span class="sep">/</span><span class="cur">应用方案</span></div>
+
+  <div class="result-head">
+    <div>
+      <h1>应用方案</h1>
+      <div class="sub">按行业场景整理的标准方案与推荐器件，直接照着配 BOM</div>
+    </div>
+  </div>
+
+  <div class="sol-layout">
+    <aside class="sol-nav" id="sol-nav"></aside>
+    <div class="sol-detail" id="sol-detail"></div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/data.js?v=20261204"></script>
+<script src="assets/js/app.js?v=20261204"></script>
+<script>
+let curSol = new URLSearchParams(location.search).get('s') || SOLUTIONS[0].id;
+
+function renderNav() {
+  $('#sol-nav').innerHTML = `
+    <div class="sol-nav-hd">方案目录</div>
+    ${SOLUTIONS.map((s) => `
+      <a class="sol-nav-item ${s.id === curSol ? 'on' : ''}" href="javascript:;" onclick="pickSol('${s.id}')">
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="${s.icon}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="tx">${s.name}</span>
+        <em>${s.parts.length}</em>
+      </a>`).join('')}
+    <div class="sol-nav-tip">
+      找不到对应方案？<br>把板子用途告诉工程师，帮你配 BOM。
+      <a href="javascript:;" onclick="toast('演示环境：可提交选型需求')">提交选型需求 →</a>
+    </div>`;
+}
+
+function renderDetail() {
+  const s = SOLUTIONS.find((x) => x.id === curSol) || SOLUTIONS[0];
+  const parts = s.parts.map(([id, qty, note]) => {
+    const p = findProduct(id);
+    return p ? { p, qty, note } : null;
+  }).filter(Boolean);
+  const total = parts.reduce((sum, x) => sum + unitPrice(x.p, x.qty) * x.qty, 0);
+
+  $('#sol-detail').innerHTML = `
+    <div class="sol-hero">
+      <div class="sol-hero-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="${s.icon}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div style="flex:1;min-width:0">
+        <div class="sol-tag">${s.tag}</div>
+        <h2>${s.name}</h2>
+        <p>${s.desc}</p>
+      </div>
+    </div>
+
+    <div class="sol-grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>常见坑点</h3></div>
+        <div class="panel-body">
+          <ul class="sol-pains">
+            ${s.pains.map((x) => `<li><span class="warn">!</span>${x}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>选型 / 布板建议</h3></div>
+        <div class="panel-body">
+          <p class="sol-note">${s.notes}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head">
+        <h3>推荐器件清单<span class="section-sub" style="font-weight:400">共 ${parts.length} 种</span></h3>
+        <div class="row gap8">
+          <span style="font-size:12.5px;color:var(--text-3)">整套参考价 <b class="num" style="color:var(--up);font-size:15px">¥${money(total)}</b></b></span>
+          <button class="btn btn-primary btn-sm" onclick="addAll()">整套加入购物车</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="sol-parts">
+          <thead><tr><th>型号</th><th>品牌 / 封装</th><th>数量</th><th>单价</th><th>小计</th><th>在方案中的作用</th><th></th></tr></thead>
+          <tbody>
+            ${parts.map((x) => `<tr>
+              <td><a class="lnk" href="product.html?id=${x.p.id}">${x.p.name}</a></td>
+              <td class="dim">${x.p.brand} · ${x.p.pkg}</td>
+              <td class="mono">${x.qty}</td>
+              <td class="mono">¥${money(unitPrice(x.p, x.qty))}</td>
+              <td class="mono price">¥${money(unitPrice(x.p, x.qty) * x.qty)}</td>
+              <td class="dim" style="font-size:12px">${x.note}</td>
+              <td><button class="btn btn-ghost btn-sm" onclick="Cart.add('${x.p.id}',${x.qty})">加购</button></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sol-cta">
+      <div>
+        <b>需要按你的板子定制？</b>
+        <span>提供原理图或 BOM，工程师逐行核对封装与参数，缺货料给替代建议。</span>
+      </div>
+      <a class="btn btn-navy" href="bom.html">上传 BOM 配单 →</a>
+    </div>`;
+}
+
+function pickSol(id) {
+  curSol = id;
+  history.replaceState(null, '', 'solution.html?s=' + id);
+  renderNav();
+  renderDetail();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function addAll() {
+  const s = SOLUTIONS.find((x) => x.id === curSol);
+  s.parts.forEach(([id, qty]) => { if (findProduct(id)) Cart.add(id, qty); });
+}
+
+renderNav();
+renderDetail();
+document.title = (SOLUTIONS.find((x) => x.id === curSol) || SOLUTIONS[0]).name + ' — 应用方案 | 启明芯城';
+</script>
+</body>
+</html>

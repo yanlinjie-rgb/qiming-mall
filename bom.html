@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOM 配单 — 启明芯城 CHIPSTAR</title>
+<link rel="icon" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261204">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261204">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261204">
+</head>
+<body data-page="bom">
+
+<div id="site-header"></div>
+
+<main class="wrap">
+  <div class="crumb"><a href="index.html">首页</a><span class="sep">/</span><span class="cur">BOM 配单</span></div>
+
+  <div class="result-head">
+    <div>
+      <h1>BOM 一键配单</h1>
+      <div class="sub">把料表粘进来，自动匹配现货、算好阶梯价，缺料给你替代建议</div>
+    </div>
+  </div>
+
+  <div class="steps">
+    <div class="st on"><span class="n">1</span>粘贴 / 上传 BOM</div>
+    <div class="line"></div>
+    <div class="st" id="st2"><span class="n">2</span>核对匹配结果</div>
+    <div class="line"></div>
+    <div class="st" id="st3"><span class="n">3</span>一键加入购物车</div>
+  </div>
+
+  <div class="bom-layout">
+    <div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>粘贴料表</h3>
+          <div class="row gap8">
+            <button class="btn btn-ghost btn-sm" onclick="fillDemo()">填入示例</button>
+            <button class="btn btn-ghost btn-sm" onclick="toast('演示环境：上传文件后由前端解析，正式版走后台解析')">上传文件</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <textarea class="bom-input" id="bom-text" placeholder="每行一条，型号和数量用空格、Tab 或逗号分开，例如：
+
+STM32F103C8T6,2
+AMS1117-3.3 50
+0805 10uF 200
+SS34,1000"></textarea>
+          <div class="bom-actions">
+            <button class="btn btn-primary" onclick="runMatch()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.2" stroke="currentColor" stroke-width="1.9"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+              开始配单
+            </button>
+            <button class="btn btn-ghost" onclick="clearAll()">清空</button>
+            <span class="bom-hint">支持直接从 Excel 复制两列（型号、数量）粘贴</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="bom-result"></div>
+    </div>
+
+    <aside class="bom-side">
+      <div class="panel">
+        <div class="panel-head"><h3>配单说明</h3></div>
+        <div class="panel-body">
+          <ul class="bom-tips">
+            <li><b>支持格式</b>：型号 + 数量，每行一条。分隔符用空格、Tab、逗号都行。</li>
+            <li><b>数量可省略</b>：只写型号时默认按最小包装 1 个计。</li>
+            <li><b>容差匹配</b>：型号带后缀（如 STM32F103C8T6TR）会自动识别到基础型号，标记为「近似匹配」，需人工确认。</li>
+            <li><b>阶梯价</b>：按每行的实际数量自动取对应档位单价，不是按总数量。</li>
+            <li><b>缺料处理</b>：未匹配的行会标红，可以在<a href="products.html">商品列表</a>里搜，或联系工程师代找。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:12px">
+        <div class="panel-head"><h3>配单结果说明</h3></div>
+        <div class="panel-body">
+          <div class="legend"><span class="dot ok"></span>完全匹配，可直接下单</div>
+          <div class="legend"><span class="dot warn"></span>近似匹配，建议核对规格</div>
+          <div class="legend"><span class="dot err"></span>未匹配，需人工处理</div>
+          <p class="bom-tips" style="margin-top:12px;padding-left:0;border:none">配单结果是系统按型号文本匹配的初步结果，<b>封装、温度等级、批次年份仍需人工确认</b>。量产前请以原厂数据手册为准。</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/data.js?v=20261204"></script>
+<script src="assets/js/app.js?v=20261204"></script>
+<script>
+/* ---------- 解析 ---------- */
+function parseBOM(text) {
+  const rows = [];
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) return;
+    // 去掉行首序号：1. / 1、 / 1)
+    let body = line.replace(/^\d+\s*[.、)．]\s*/, '');
+    // 行尾数字当数量
+    const m = body.match(/^(.*?)[\s,;|\t]+(\d+)\s*$/);
+    let model, qty;
+    if (m) {
+      model = m[1].trim();
+      qty = parseInt(m[2], 10);
+    } else {
+      model = body.replace(/[\s,;|\t]+$/, '');
+      qty = 0;
+    }
+    model = model.replace(/^["']|["']$/g, '').trim();
+    if (!model) return;
+    if (!(qty > 0)) qty = 1;
+    rows.push({ no: rows.length + 1, model, qty });
+  });
+  return rows;
+}
+
+/* ---------- 匹配 ---------- */
+const norm = (s) => String(s).replace(/[μµ]/g, 'u').toUpperCase().replace(/[\s\-_/]/g, '');
+function matchModel(q) {
+  const k = norm(q);
+  if (k.length < 3) return { p: null, type: 'none' };
+  let p = PRODUCTS.find((x) => norm(x.name) === k);
+  if (p) return { p, type: 'exact' };
+  // 去掉常见后缀再试（TR / T R / -TR）
+  const stripped = k.replace(/(TR|TAPE|REEL|PBF|T)$/,'');
+  if (stripped !== k) {
+    p = PRODUCTS.find((x) => norm(x.name) === stripped);
+    if (p) return { p, type: 'exact' };
+  }
+  // 包含匹配
+  p = PRODUCTS.find((x) => {
+    const n = norm(x.name);
+    return n.includes(k) || (k.includes(n) && n.length >= 5);
+  });
+  if (p) return { p, type: 'fuzzy' };
+  return { p: null, type: 'none' };
+}
+
+/* ---------- 渲染 ---------- */
+function runMatch() {
+  const text = $('#bom-text').value;
+  if (!text.trim()) return toast('请先粘贴 BOM 内容', 'err');
+
+  const rows = parseBOM(text).map((r) => {
+    const m = matchModel(r.model);
+    const p = m.p;
+    const unit = p ? unitPrice(p, r.qty) : 0;
+    return { ...r, p, type: m.type, unit, sum: unit * r.qty };
+  });
+
+  const okRows = rows.filter((r) => r.type === 'exact');
+  const fuzzyRows = rows.filter((r) => r.type === 'fuzzy');
+  const noneRows = rows.filter((r) => r.type === 'none');
+  const matched = rows.filter((r) => r.p);
+  const total = matched.reduce((s, r) => s + r.sum, 0);
+
+  /* 步骤条推进 */
+  $('#st2').classList.add('on');
+  $('#st3').classList.add('on');
+
+  $('#bom-result').innerHTML = `
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head">
+        <h3>配单结果<span class="section-sub" style="font-weight:400">共 ${rows.length} 行</span></h3>
+        <div class="bom-sum">
+          <span>匹配 <b class="ok">${matched.length}</b> / ${rows.length}</span>
+          <span>合计 <b class="amt">¥${money(total)}</b></span>
+        </div>
+      </div>
+
+      <div class="bom-banner2">
+        <div><span class="dot ok"></span>完全匹配 <b>${okRows.length}</b></div>
+        <div><span class="dot warn"></span>近似匹配 <b>${fuzzyRows.length}</b></div>
+        <div><span class="dot err"></span>未匹配 <b>${noneRows.length}</b></div>
+        <div class="sp"></div>
+        <button class="btn btn-primary btn-sm" ${matched.length ? '' : 'disabled'} onclick="addMatched()">把匹配到的 ${matched.length} 种全部加购</button>
+      </div>
+
+      <div class="tbl-wrap">
+        <table class="bom-tb">
+          <thead><tr>
+            <th style="width:44px">#</th><th>客户型号</th><th>匹配型号</th><th>品牌 / 封装</th>
+            <th style="width:80px">数量</th><th style="width:96px">单价</th><th style="width:110px">小计</th>
+            <th style="width:100px">状态</th><th style="width:70px"></th>
+          </tr></thead>
+          <tbody>
+            ${rows.map((r) => `
+              <tr class="${r.type === 'none' ? 'row-err' : r.type === 'fuzzy' ? 'row-warn' : ''}">
+                <td class="mono dim">${r.no}</td>
+                <td class="mono">${r.model}</td>
+                <td class="mono">${r.p ? `<a class="lnk" href="product.html?id=${r.p.id}">${r.p.name}</a>` : '<span class="dim">—</span>'}</td>
+                <td class="dim" style="font-size:12px">${r.p ? r.p.brand + ' · ' + r.p.pkg : '—'}</td>
+                <td class="mono">${intcomma(r.qty)}</td>
+                <td class="mono">${r.p ? '¥' + money(r.unit) : '—'}</td>
+                <td class="mono price">${r.p ? '¥' + money(r.sum) : '—'}</td>
+                <td>
+                  ${r.type === 'exact' ? '<span class="chip green">完全匹配</span>'
+                    : r.type === 'fuzzy' ? '<span class="chip orange">近似匹配</span>'
+                      : '<span class="chip red">未匹配</span>'}
+                </td>
+                <td>${r.p ? `<button class="btn-text" onclick="Cart.add('${r.p.id}',${r.qty})">加购</button>` : `<a class="btn-text" href="products.html?q=${encodeURIComponent(r.model)}">去找料</a>`}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      ${noneRows.length ? `
+      <div class="bom-warnbox">
+        <b>有 ${noneRows.length} 行没匹配到现货：</b>
+        ${noneRows.map((r) => r.model).join('、')}
+        <br>这些料可以直接联系工程师代找，说明「型号 + 需要的数量 + 接受什么替代」，通常 30 分钟内给回复。
+      </div>` : ''}
+    </div>`;
+
+  window.lastMatch = matched;
+  $('#bom-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function addMatched() {
+  (window.lastMatch || []).forEach((r) => Cart.add(r.p.id, r.qty));
+}
+
+function fillDemo() {
+  $('#bom-text').value = `1. STM32F103C8T6, 2
+2. AMS1117-3.3 50
+3. 0805 10uF 200
+4. SS34,1000
+5. MP1584EN,1
+6. CH340C,10
+7. STM32F407VET6,5
+8. NE555DR,100`;
+  toast('已填入示例（第 7 行故意写成不存在的型号）');
+}
+
+function clearAll() {
+  $('#bom-text').value = '';
+  $('#bom-result').innerHTML = '';
+  $('#st2').classList.remove('on');
+  $('#st3').classList.remove('on');
+}
+</script>
+</body>
+</html>

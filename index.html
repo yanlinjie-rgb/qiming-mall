@@ -6,8 +6,8 @@
 <title>启明芯城 CHIPSTAR — 电子元器件现货商城 | 一件起订 · 当天发货</title>
 <meta name="description" content="启明芯城 CHIPSTAR 是面向研发与中小批量生产的电子元器件现货商城，覆盖集成电路、分立器件、被动元件、连接器与传感器，支持 BOM 一键配单与拆零供应。">
 <link rel="icon" href="assets/img/logo.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261203">
-<link rel="stylesheet" href="assets/css/home.css?v=20261203">
+<link rel="stylesheet" href="assets/css/style.css?v=20261204">
+<link rel="stylesheet" href="assets/css/home.css?v=20261204">
 </head>
 <body data-page="home">
 
@@ -141,7 +141,7 @@
           <h3>上传 BOM，10 分钟出配单结果</h3>
           <p>支持 Excel / CSV / PDF 格式，工程师逐行核对封装、参数与生命周期状态，缺货物料自动推荐可替代型号并标注风险。</p>
           <div style="margin-top:18px;display:flex;gap:12px">
-            <a class="btn btn-primary" href="products.html">立即配单</a>
+            <a class="btn btn-primary" href="bom.html">立即配单</a>
             <a class="btn" href="#" style="background:rgba(255,255,255,.12);color:#fff">下载 BOM 模板</a>
           </div>
         </div>
@@ -192,8 +192,8 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261203"></script>
-<script src="assets/js/app.js?v=20261203"></script>
+<script src="assets/js/data.js?v=20261204"></script>
+<script src="assets/js/app.js?v=20261204"></script>
 <script>
 /* ---------------- 左侧分类 ---------------- */
 $('#home-cats').innerHTML = CATS.map((c) => `
@@ -307,9 +307,10 @@ $$('#hot-tabs button').forEach((b) => b.addEventListener('click', () => {
 
 /* ---------------- 品牌 ---------------- */
 $('#brand-list').innerHTML = BRANDS.map((b) => `
-  <a class="brand-card" href="brand.html?b=${encodeURIComponent(b.name)}">
-    <b style="color:${BRAND_COLOR[b.name] || '#18375A'}">${b.name}</b>
-    <span>${b.cn}</span>
+  <a class="brand-card" href="brand.html?b=${encodeURIComponent(b.name)}" title="${b.cn} ${b.en || b.name}">
+    ${brandLogo(b.name, 46, 9)}
+    <b>${b.cn}</b>
+    <span>${b.main[0]}</span>
   </a>`).join('');
 
 /* ---------------- 应用方案 ---------------- */

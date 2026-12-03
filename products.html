@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>全部商品 — 启明芯城 CHIPSTAR</title>
 <link rel="icon" href="assets/img/logo.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261203">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261203">
+<link rel="stylesheet" href="assets/css/style.css?v=20261204">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261204">
 </head>
 <body data-page="products">
 
@@ -62,8 +62,8 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261203"></script>
-<script src="assets/js/app.js?v=20261203"></script>
+<script src="assets/js/data.js?v=20261204"></script>
+<script src="assets/js/app.js?v=20261204"></script>
 <script>
 /* ===================================================================
    状态
@@ -130,12 +130,39 @@ const CAT_FACETS = {
   too: []
 };
 
-/* 当前生效的维度列表 */
+/* 自动推断筛选轴：
+   分类没有手工配置时，从该分类商品的参数里自动提取——
+   出现率 ≥ 50%、取值 2~40 种的参数，按出现频次取前 4 个。
+   这样后台新增分类、直接上传带参数的产品，前台就会自动长出筛选列。 */
+const AUTO_CACHE = {};
+function autoFacets(cat) {
+  if (AUTO_CACHE[cat]) return AUTO_CACHE[cat];
+  const list = PRODUCTS.filter((p) => p.cat === cat);
+  if (!list.length) return (AUTO_CACHE[cat] = []);
+  const stat = {};
+  list.forEach((p) => (p.params || []).forEach(([k, v]) => {
+    if (!k || v == null || v === '') return;
+    (stat[k] = stat[k] || { n: 0, vals: new Set() });
+    stat[k].n++;
+    stat[k].vals.add(String(v));
+  }));
+  const defs = Object.entries(stat)
+    .filter(([, x]) => x.n >= list.length * 0.5 && x.vals.size >= 2 && x.vals.size <= 40)
+    .sort((a, b) => b[1].n - a[1].n || a[1].vals.size - b[1].vals.size)
+    .slice(0, 4)
+    .map(([k]) => ({ k: 'p_' + k, label: k, type: 'enum', get: (p) => pv(p, [k]), auto: true }));
+  return (AUTO_CACHE[cat] = defs);
+}
+
+/* 当前生效的维度列表：手工配置优先，没有就自动推断 */
 function activeFacets() {
-  const list = ['dir', 'brand', 'origin', 'pkg'];
-  (CAT_FACETS[state.cat] || []).forEach((k) => { if (!list.includes(k)) list.push(k); });
-  list.push('temp');
-  return list.map((k) => FACET_DEFS[k]).filter(Boolean);
+  const base = ['dir', 'brand', 'origin', 'pkg'].map((k) => FACET_DEFS[k]);
+  const manual = CAT_FACETS[state.cat];
+  let extra = [];
+  if (manual && manual.length) extra = manual.map((k) => FACET_DEFS[k]).filter(Boolean);
+  else if (state.cat) extra = autoFacets(state.cat);
+  const hasTemp = extra.some((d) => d.label === '工作温度');
+  return [...base, ...extra, ...(hasTemp ? [] : [FACET_DEFS.temp])];
 }
 
 /* ===================================================================
@@ -189,12 +216,11 @@ function poolFor(def) {
 
 /* 最终结果 */
 function resultList() {
+  const defs = activeFacets();
+  const keys = new Set(defs.map((d) => d.k));
+  Object.keys(state.f).forEach((k) => { if (!keys.has(k)) delete state.f[k]; });
   let list = baseList();
-  activeFacets().forEach((d) => { list = applyFacet(list, d, state.f[d.k]); });
-  ['core', 'freq', 'io', 'volt', 'vd', 'ia', 'vlt', 'val', 'die', 'pin'].forEach((k) => {
-    const d = FACET_DEFS[k];
-    if (d && !activeFacets().some((x) => x.k === k)) list = applyFacet(list, d, state.f[k]);
-  });
+  defs.forEach((d) => { list = applyFacet(list, d, state.f[d.k]); });
 
   if (state.sort === 'sold') list.sort((a, b) => b.sold - a.sold);
   else if (state.sort === 'price-asc') list.sort((a, b) => a.price - b.price);
@@ -212,7 +238,13 @@ const MORE_LIMIT = 7;
 const expanded = {};   // 记录哪些列展开了「更多」
 
 function renderFacets() {
-  const defs = activeFacets();
+  /* 当前分类下全都没有值的维度，直接不显示（避免出现「无可选值」的空列） */
+  const CORE = ['sub', 'brand', 'origin', 'pkg'];
+  const defs = activeFacets().filter((d) => {
+    if (CORE.includes(d.k)) return true;
+    const pool = poolFor(d);
+    return pool.some((p) => (d.type === 'range' ? d.get(p) != null : (d.get(p) || '') !== ''));
+  });
 
   $('#facet-bar').innerHTML = defs.map((d) => {
     const pool = poolFor(d);

@@ -370,3 +370,146 @@
   .facet-bar { border-radius: var(--r-m); }
   .facet-chosen { border-radius: var(--r-m); border-top: 1px solid var(--line); margin-top: 8px; }
 }
+
+
+/* ===================================================================
+   新品上市 / 应用方案 / BOM 配单
+   =================================================================== */
+.lnk { color: var(--navy); font-weight: 600; }
+.lnk:hover { color: var(--orange); }
+.lnk2 { color: var(--text-2); }
+.lnk2:hover { color: var(--orange); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dim { color: var(--text-3); }
+.price { color: var(--up); font-weight: 700; }
+.chip.red { background: #FDECEA; color: #C4302B; border-color: #F8D5D2; }
+
+/* 新品 */
+.new-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.new-stats .ns {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-m);
+  padding: 16px 18px; display: flex; align-items: center; gap: 14px;
+}
+.new-stats .ico {
+  width: 40px; height: 40px; border-radius: 10px; background: var(--orange-tint);
+  color: var(--orange); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.new-stats b { display: block; font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--navy); line-height: 1.2; }
+.new-stats span { font-size: 12px; color: var(--text-3); }
+
+.tbl-new { width: 100%; font-size: 13px; }
+.tbl-new thead th {
+  background: #FAFBFD; padding: 11px 16px; font-size: 12px; font-weight: 600; color: var(--text-2);
+  text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+.tbl-new tbody td { padding: 12px 16px; border-bottom: 1px solid var(--line-2); }
+.tbl-new tbody tr:last-child td { border-bottom: none; }
+.tbl-new tbody tr:hover { background: #FBFCFE; }
+.tbl-new .params { font-size: 12px; color: var(--text-2); }
+
+/* 应用方案 */
+.sol-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+.sol-nav { background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); position: sticky; top: 12px; overflow: hidden; }
+.sol-nav-hd { padding: 13px 16px; font-size: 12px; font-weight: 700; color: var(--text-3); letter-spacing: .5px; border-bottom: 1px solid var(--line-2); }
+.sol-nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 13.5px;
+  color: var(--text-2); border-left: 2px solid transparent; transition: all .15s;
+}
+.sol-nav-item:hover { background: var(--navy-tint); color: var(--navy); }
+.sol-nav-item.on { background: var(--orange-tint); color: var(--orange-dark); border-left-color: var(--orange); font-weight: 600; }
+.sol-nav-item .ico { color: currentColor; opacity: .8; display: flex; }
+.sol-nav-item .tx { flex: 1; }
+.sol-nav-item em { font-style: normal; font-size: 11px; color: var(--text-3); font-family: var(--mono); }
+.sol-nav-tip { padding: 14px 16px; border-top: 1px solid var(--line-2); font-size: 11.5px; color: var(--text-3); line-height: 1.9; background: #FAFBFD; }
+.sol-nav-tip a { color: var(--navy); font-weight: 600; }
+.sol-nav-tip a:hover { color: var(--orange); }
+
+.sol-hero {
+  background: linear-gradient(115deg, #122742 0%, #1D4470 60%, #245383 100%);
+  border-radius: var(--r-l); padding: 26px 28px; display: flex; gap: 20px; color: #fff;
+  position: relative; overflow: hidden;
+}
+.sol-hero::after { content: ""; position: absolute; right: -50px; top: -60px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(250,112,26,.26), transparent 68%); }
+.sol-hero-ico {
+  width: 52px; height: 52px; border-radius: 12px; background: rgba(250,112,26,.18);
+  border: 1px solid rgba(250,112,26,.4); color: var(--orange);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.sol-tag { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: 1px; color: var(--orange); border: 1px solid rgba(250,112,26,.4); border-radius: 3px; padding: 1px 7px; margin-bottom: 8px; }
+.sol-hero h2 { font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
+.sol-hero p { font-size: 13px; color: rgba(255,255,255,.7); line-height: 1.85; margin-top: 8px; position: relative; z-index: 2; }
+
+.sol-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.sol-pains { display: flex; flex-direction: column; gap: 10px; }
+.sol-pains li { display: flex; gap: 9px; font-size: 12.5px; color: var(--text-2); line-height: 1.7; }
+.sol-pains .warn {
+  width: 16px; height: 16px; border-radius: 50%; background: #FDECEA; color: var(--up);
+  font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 2px;
+}
+.sol-note { font-size: 13px; color: var(--text-2); line-height: 1.95; }
+
+.sol-parts { width: 100%; font-size: 13px; }
+.sol-parts thead th { background: #FAFBFD; padding: 10px 14px; font-size: 12px; font-weight: 600; color: var(--text-2); text-align: left; border-bottom: 1px solid var(--line); }
+.sol-parts tbody td { padding: 11px 14px; border-bottom: 1px solid var(--line-2); }
+.sol-parts tbody tr:last-child td { border-bottom: none; }
+
+.sol-cta {
+  margin-top: 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-m);
+  padding: 18px 22px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.sol-cta b { display: block; font-size: 14px; }
+.sol-cta span { font-size: 12.5px; color: var(--text-3); }
+.sol-cta > div { flex: 1; }
+
+/* BOM */
+.bom-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.bom-input {
+  width: 100%; min-height: 170px; border: 1px solid var(--line); border-radius: var(--r-s);
+  padding: 12px 14px; font-family: var(--mono); font-size: 13px; line-height: 1.9;
+  outline: none; resize: vertical; color: var(--text);
+}
+.bom-input:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(250,112,26,.12); }
+.bom-input::placeholder { color: #B4BCC7; font-size: 12.5px; }
+.bom-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.bom-hint { font-size: 11.5px; color: var(--text-3); }
+.bom-side .panel-body { padding: 14px 16px; }
+.bom-tips { display: flex; flex-direction: column; gap: 9px; }
+.bom-tips li { font-size: 12px; color: var(--text-2); line-height: 1.75; padding-left: 12px; position: relative; }
+.bom-tips li::before { content: "·"; position: absolute; left: 2px; color: var(--orange); font-weight: 800; }
+.bom-tips b { color: var(--text); }
+.bom-tips a { color: var(--navy); }
+.legend { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-2); padding: 3px 0; }
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.dot.ok { background: var(--down); }
+.dot.warn { background: var(--orange); }
+.dot.err { background: var(--up); }
+
+.bom-sum { display: flex; align-items: center; gap: 16px; font-size: 12.5px; color: var(--text-3); }
+.bom-sum b.ok { color: var(--down); font-family: var(--mono); }
+.bom-sum b.amt { color: var(--up); font-family: var(--mono); font-size: 17px; }
+.bom-banner2 {
+  display: flex; align-items: center; gap: 18px; padding: 11px 18px;
+  background: #FAFBFD; border-bottom: 1px solid var(--line-2); font-size: 12.5px; color: var(--text-2);
+}
+.bom-banner2 b { font-family: var(--mono); color: var(--text); }
+.bom-banner2 .sp { flex: 1; }
+
+.bom-tb { width: 100%; font-size: 13px; }
+.bom-tb thead th { background: #fff; padding: 10px 14px; font-size: 12px; font-weight: 600; color: var(--text-2); text-align: left; border-bottom: 1px solid var(--line-2); }
+.bom-tb tbody td { padding: 10px 14px; border-bottom: 1px solid var(--line-2); }
+.bom-tb tbody tr:last-child td { border-bottom: none; }
+.bom-tb tr.row-warn { background: #FFFCF8; }
+.bom-tb tr.row-err { background: #FFF9F8; }
+.bom-warnbox {
+  margin: 0 18px 18px; padding: 13px 16px; background: #FFF6F5; border: 1px solid #F8D5D2;
+  border-radius: var(--r-s); font-size: 12.5px; color: #A0342C; line-height: 1.85;
+}
+.bom-warnbox b { color: #C4302B; }
+
+@media (max-width: 1000px) {
+  .sol-layout, .bom-layout { grid-template-columns: 1fr; }
+  .sol-nav { position: static; }
+  .sol-grid2 { grid-template-columns: 1fr; }
+  .new-stats { grid-template-columns: 1fr 1fr; }
+}

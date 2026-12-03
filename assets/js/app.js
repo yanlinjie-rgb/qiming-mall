@@ -15,6 +15,20 @@ function money(n) {
 }
 function intcomma(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
+/* ---------- 合并后台新增的分类 ----------
+   后台新增的分类写入 localStorage.qs_custom_cats，
+   这里原地 push 进 CATS，导航、筛选、表单全部自动跟上。 */
+(function mergeCustomCats() {
+  if (typeof CATS === 'undefined') return;
+  try {
+    const extra = JSON.parse(localStorage.getItem('qs_custom_cats') || '[]');
+    extra.forEach((c) => {
+      if (!c || !c.key) return;
+      if (!CATS.some((x) => x.key === c.key)) CATS.push(c);
+    });
+  } catch (e) { /* ignore */ }
+})();
+
 /* ---------- 与后台联动 ----------
    后台改过的商品会写入 localStorage(qs_front_products)，
    前台优先采用这份数据；未改动时仍用 data.js 的静态数据。 */
@@ -339,10 +353,10 @@ const Cart = {
 const NAV_ITEMS = [
   { href: 'index.html', text: '首页', key: 'home' },
   { href: 'products.html', text: '全部商品', key: 'products' },
-  { href: 'products.html?sort=new', text: '新品上市', key: 'new', tag: 'NEW' },
+  { href: 'new.html', text: '新品上市', key: 'new', tag: 'NEW' },
   { href: 'brand.html?b=TI', text: '品牌专区', key: 'brand' },
-  { href: 'index.html#solution', text: '应用方案', key: 'solution' },
-  { href: 'index.html#bom', text: 'BOM 配单', key: 'bom' },
+  { href: 'solution.html', text: '应用方案', key: 'solution' },
+  { href: 'bom.html', text: 'BOM 配单', key: 'bom' },
   { href: 'member.html', text: '会员中心', key: 'member' }
 ];
 
@@ -423,7 +437,7 @@ function buildHeader(activeKey) {
       </div>
 
       <div class="header-actions">
-        <a class="act" href="index.html#bom">${ICONS.file}<span>BOM 配单</span></a>
+        <a class="act" href="bom.html">${ICONS.file}<span>BOM 配单</span></a>
         <a class="act" href="login.html">${ICONS.user}<span>登录 / 注册</span></a>
         <a class="act act-cart" href="cart.html">${ICONS.cart}<span>购物车</span><i class="cart-badge">0</i></a>
       </div>
@@ -498,6 +512,16 @@ function buildFooter() {
       </div>
     </div>
   </footer>`;
+}
+
+/* ---------- 品牌字标（代替图片 logo，按官方主色生成） ---------- */
+function brandLogo(name, size = 48, radius = 8) {
+  const c = (typeof BRAND_COLOR !== 'undefined' && BRAND_COLOR[name]) || '#18375A';
+  const len = String(name).length;
+  const fs = len <= 2 ? size * 0.35 : len <= 5 ? size * 0.25 : len <= 8 ? size * 0.195 : size * 0.16;
+  const pad = len > 5 ? 9 : 5;
+  const ls = len > 6 ? '-0.4px' : '-0.7px';
+  return `<span class="bl-mini" style="height:${size}px;min-width:${size}px;padding:0 ${pad}px;border-radius:${radius}px;background:linear-gradient(140deg,${c} 0%,${c}d9 62%,${c}b3 100%);font-size:${fs}px;letter-spacing:${ls}">${name}</span>`;
 }
 
 /* ---------- 搜索 ---------- */

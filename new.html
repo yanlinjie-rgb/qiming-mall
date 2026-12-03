@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新品上市 — 启明芯城 CHIPSTAR</title>
+<link rel="icon" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261204">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261204">
+</head>
+<body data-page="new">
+
+<div id="site-header"></div>
+
+<main class="wrap">
+  <div class="crumb"><a href="index.html">首页</a><span class="sep">/</span><span class="cur">新品上市</span></div>
+
+  <div class="result-head">
+    <div>
+      <h1>新品上市</h1>
+      <div class="sub">本周新增上架的现货型号，数量有限，先到先得</div>
+    </div>
+    <div class="result-tools">
+      <a class="btn btn-ghost btn-sm" href="products.html?sort=new">按上架时间浏览全部 →</a>
+    </div>
+  </div>
+
+  <div class="new-stats" id="new-stats"></div>
+
+  <section class="section" style="margin-top:20px">
+    <div class="section-head">
+      <div class="section-title">本周上新<span class="section-sub" id="week-sub"></span></div>
+      <a class="more-link" href="products.html">浏览全部商品 →</a>
+    </div>
+    <div class="p-grid-4" id="week-list"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div class="section-title">往期上新</div>
+      <span class="section-sub">近 30 天上架记录</span>
+    </div>
+    <div class="card" style="background:#fff;border:1px solid var(--line);border-radius:var(--r-m)">
+      <div class="tbl-wrap">
+        <table class="tbl-new">
+          <thead><tr><th>型号</th><th>品牌</th><th>封装</th><th>关键参数</th><th>价格</th><th>库存</th><th>上架日期</th><th></th></tr></thead>
+          <tbody id="past-list"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/data.js?v=20261204"></script>
+<script src="assets/js/app.js?v=20261204"></script>
+<script>
+/* 用 id 倒序模拟「最近上架」顺序 */
+const DESC = [...PRODUCTS].sort((a, b) => {
+  const na = +String(a.id).replace(/\D/g, '');
+  const nb = +String(b.id).replace(/\D/g, '');
+  return nb - na;
+});
+const dateOf = (i) => {
+  const d = new Date(Date.now() - i * 2.6 * 864e5);
+  return d.toISOString().slice(0, 10);
+};
+
+const flagged = PRODUCTS.filter((p) => (p.flags || []).includes('new'));
+const week = [...flagged, ...DESC.filter((p) => !flagged.includes(p))].slice(0, 8);
+const past = DESC.slice(0, 14);
+
+/* 统计卡 */
+const total = PRODUCTS.length;
+const thisMonth = Math.min(total, 22);
+$('#new-stats').innerHTML = `
+  <div class="ns"><div class="ico">${svgIcNs('M13 3L6 13h5l-1 8 7-10h-5z')}</div><div><b>${flagged.length}</b><span>本周主推新品</span></div></div>
+  <div class="ns"><div class="ico">${svgIcNs('M12 2.6l8.6 4.3v10.2L12 21.4 3.4 17.1V6.9z')}</div><div><b>${thisMonth}</b><span>本月新增型号</span></div></div>
+  <div class="ns"><div class="ico">${svgIcNs('M3 17l5.5-5.5 4 4L21 7')}</div><div><b>${PRODUCTS.filter((p) => p.stock >= 10000).length}</b><span>现货充足款</span></div></div>
+  <div class="ns"><div class="ico">${svgIcNs('M12 2.8l7.2 2.6v6c0 4.4-3 7.8-7.2 9.8')}</div><div><b>100%</b><span>可提供 COC</span></div></div>`;
+
+function svgIcNs(p) {
+  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="${p}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+$('#week-sub').textContent = `共 ${week.length} 款`;
+$('#week-list').innerHTML = week.map(cardHTML).join('');
+
+$('#past-list').innerHTML = past.map((p, i) => `
+  <tr>
+    <td><a class="lnk" href="product.html?id=${p.id}">${p.name}</a></td>
+    <td><a class="lnk2" href="brand.html?b=${encodeURIComponent(p.brand)}">${p.brand}</a></td>
+    <td class="mono">${p.pkg}</td>
+    <td class="params">${p.params.slice(0, 2).map((x) => `${x[0]} ${x[1]}`).join(' · ')}</td>
+    <td class="mono price">¥${money(p.price)}</td>
+    <td class="mono">${intcomma(p.stock)}</td>
+    <td class="mono dim">${dateOf(i)}</td>
+    <td><button class="btn btn-line-orange btn-sm" onclick="Cart.add('${p.id}',1)">加入购物车</button></td>
+  </tr>`).join('');
+</script>
+</body>
+</html>

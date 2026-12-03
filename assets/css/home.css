@@ -91,13 +91,14 @@
 /* 品牌墙 */
 .brand-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
 .brand-card {
-  background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); height: 78px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  transition: all .18s;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); height: 116px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  padding: 12px 6px; transition: all .18s;
 }
-.brand-card:hover { border-color: var(--navy); box-shadow: var(--shadow-1); transform: translateY(-2px); }
-.brand-card b { font-size: 14px; font-weight: 800; letter-spacing: -.3px; }
-.brand-card span { font-size: 11px; color: var(--text-3); }
+.brand-card:hover { border-color: var(--navy); box-shadow: var(--shadow-2); transform: translateY(-3px); }
+.brand-card:hover .bl-mini { transform: scale(1.07); box-shadow: 0 5px 16px rgba(24,55,90,.24); }
+.brand-card b { font-size: 12.5px; font-weight: 700; color: var(--text); letter-spacing: 0; text-align: center; line-height: 1.25; }
+.brand-card span { font-size: 10.5px; color: var(--text-3); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 
 /* 应用方案 */
 .sol-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
