@@ -509,14 +509,18 @@ function vCategories() {
         <td>${c.groups.map((g) => `<span class="badge info" style="margin:2px 4px 2px 0">${g.h}</span>`).join('')}</td>
         <td>${c.groups.reduce((s, g) => s + g.links.length, 0)}</td>
         <td class="num">${n}</td>
-        <td><button class="btn-text" onclick="toast2('演示环境：分类编辑')">编辑</button></td>
+        <td>
+          <button class="btn-text" onclick="toast2('分类名称编辑：演示环境')">编辑</button>
+          ${custom.includes(c.key) ? `<button class="btn-text danger" onclick="delCategory('${c.key}')">删除</button>` : ''}
+        </td>
       </tr>`;
   }).join('');
 
+  const custom = JSON.parse(localStorage.getItem('qs_custom_cats') || '[]').map((c) => c.key);
   return `
   <div class="page-head">
-    <div><h1>分类管理</h1><div class="desc">前台导航与筛选面板的分类结构，共 ${CATS.length} 个一级分类</div></div>
-    <div class="acts"><button class="btn btn-primary" onclick="toast2('演示环境：新增分类后在后台保存')">新增一级分类</button></div>
+    <div><h1>分类管理</h1><div class="desc">前台导航与筛选面板的分类结构，共 ${CATS.length} 个一级分类（其中自定义 ${custom.length} 个）</div></div>
+    <div class="acts"><button class="btn btn-primary" onclick="addCategory()">新增一级分类</button></div>
   </div>
 
   <div class="card">
@@ -978,4 +982,78 @@ if (!localStorage.getItem(K.session)) {
   location.replace('index.html');
 } else {
   route();
+}
+
+
+/* ===================================================================
+   分类新增 / 删除（写入 localStorage.qs_custom_cats，前台自动合并）
+   =================================================================== */
+const CAT_ICONS = {
+  芯片: 'M8 8h8v8H8zM12 3v5M12 16v5M3 12h5M16 12h5',
+  二极管: 'M4 12h4M16 12h4M8 7v10l7-5zM15 7v10',
+  电容: 'M3 12h7M14 12h7M10 6v12M14 6v12',
+  插头: 'M7 9h10v5a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3zM10 9V5M14 9V5',
+  传感: 'M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0zM5 7a9 9 0 0 0 0 10M19 7a9 9 0 0 1 0 10',
+  电源: 'M13 3L6 13h5l-1 8 7-10h-5z',
+  工具: 'M14.6 3.2a5 5 0 0 0-4.7 6.9L4 15.9 8.1 20l5.8-5.9a5 5 0 1 0 .7-10.9z',
+  其他: 'M12 2.6l8.6 4.3v10.2L12 21.4 3.4 17.1V6.9z'
+};
+
+function addCategory() {
+  openModal('新增一级分类',
+    `<div class="field"><label>分类名称<span class="req">*</span></label>
+       <input class="input" id="nc-name" placeholder="如：光电器件"></div>
+     <div class="form-grid">
+       <div class="field"><label>前台图标</label>
+         <select class="select" id="nc-icon">${Object.keys(CAT_ICONS).map((k) => `<option>${k}</option>`).join('')}</select></div>
+       <div class="field"><label>二级分组名（可选）</label>
+         <input class="input" id="nc-group" placeholder="如：LED / 光电传感器"></div>
+     </div>
+     <div class="hint" style="line-height:1.9">
+       保存后：前台导航「全部商品分类」、筛选面板「目录」列会自动出现该分类；
+       上传商品时在「所属分类」里选它即可。<br>
+       筛选参数不用配置——商品只要带技术参数，前台会自动生成对应的筛选列。
+     </div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="doAddCategory()">创建分类</button>`);
+  setTimeout(() => el('nc-name') && el('nc-name').focus(), 60);
+}
+
+function doAddCategory() {
+  const name = el('nc-name').value.trim();
+  if (!name) return toast2('请填写分类名称', 'err');
+  const group = el('nc-group').value.trim();
+  const cat = {
+    key: 'c' + Date.now().toString(36),
+    name,
+    icon: CAT_ICONS[el('nc-icon').value] || CAT_ICONS.其他,
+    groups: group ? [{ h: group, links: [] }] : []
+  };
+  const extra = JSON.parse(localStorage.getItem('qs_custom_cats') || '[]');
+  extra.push(cat);
+  localStorage.setItem('qs_custom_cats', JSON.stringify(extra));
+  if (!CATS.some((c) => c.key === cat.key)) CATS.push(cat);   // 当前页立即生效
+  closeModal();
+  toast2('分类「' + name + '」已创建，前台刷新即可看到', 'ok');
+  render();
+}
+
+function delCategory(key) {
+  const cat = CATS.find((c) => c.key === key);
+  const n = DB.products().filter((p) => p.cat === key).length;
+  openModal('删除分类',
+    `<p style="font-size:13.5px;line-height:1.9">确定删除分类 <b>${esc(cat.name)}</b> 吗？<br>
+     ${n ? `<span style="color:#E23B2E">该分类下还有 ${n} 款商品，删除后这些商品在前台将没有归属分类。</span>` : '该分类下暂无商品。'}</p>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" style="background:#E23B2E" onclick="doDelCategory('${key}')">确认删除</button>`);
+}
+
+function doDelCategory(key) {
+  const extra = JSON.parse(localStorage.getItem('qs_custom_cats') || '[]').filter((c) => c.key !== key);
+  localStorage.setItem('qs_custom_cats', JSON.stringify(extra));
+  const i = CATS.findIndex((c) => c.key === key);
+  if (i >= 0) CATS.splice(i, 1);
+  closeModal();
+  toast2('分类已删除', 'ok');
+  render();
 }

@@ -6,8 +6,8 @@
 <title>启明芯城 CHIPSTAR — 电子元器件现货商城 | 一件起订 · 当天发货</title>
 <meta name="description" content="启明芯城 CHIPSTAR 是面向研发与中小批量生产的电子元器件现货商城，覆盖集成电路、分立器件、被动元件、连接器与传感器，支持 BOM 一键配单与拆零供应。">
 <link rel="icon" href="assets/img/logo.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261204">
-<link rel="stylesheet" href="assets/css/home.css?v=20261204">
+<link rel="stylesheet" href="assets/css/style.css?v=20261205">
+<link rel="stylesheet" href="assets/css/home.css?v=20261205">
 </head>
 <body data-page="home">
 
@@ -192,8 +192,8 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261204"></script>
-<script src="assets/js/app.js?v=20261204"></script>
+<script src="assets/js/data.js?v=20261205"></script>
+<script src="assets/js/app.js?v=20261205"></script>
 <script>
 /* ---------------- 左侧分类 ---------------- */
 $('#home-cats').innerHTML = CATS.map((c) => `
@@ -314,7 +314,7 @@ $('#brand-list').innerHTML = BRANDS.map((b) => `
   </a>`).join('');
 
 /* ---------------- 应用方案 ---------------- */
-const SOLUTIONS = [
+const SOL_CARDS = [
   {
     t: '消费电子', d: '小家电、充电类、TWS 方案 BOM',
     bg: 'linear-gradient(135deg,#1B5FA8 0%,#123E6E 100%)',
@@ -336,7 +336,7 @@ const SOLUTIONS = [
     ico: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M4 9.5a12 12 0 0 1 16 0M7 13a8 8 0 0 1 10 0M10 16.5a4 4 0 0 1 4 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="20" r="1.4" fill="currentColor"/></svg>'
   }
 ];
-$('#sol-list').innerHTML = SOLUTIONS.map((s) => `
+$('#sol-list').innerHTML = SOL_CARDS.map((s) => `
   <a class="sol-card" href="products.html">
     <div class="bg" style="background:${s.bg}"></div>
     <div style="color:#fff">${s.ico}</div>

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>全部商品 — 启明芯城 CHIPSTAR</title>
 <link rel="icon" href="assets/img/logo.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261204">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261204">
+<link rel="stylesheet" href="assets/css/style.css?v=20261205">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261205">
 </head>
 <body data-page="products">
 
@@ -62,8 +62,8 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261204"></script>
-<script src="assets/js/app.js?v=20261204"></script>
+<script src="assets/js/data.js?v=20261205"></script>
+<script src="assets/js/app.js?v=20261205"></script>
 <script>
 /* ===================================================================
    状态
@@ -76,6 +76,8 @@ const state = {
   page: 1, per: 12, view: 'list',
   f: {}          // 筛选条件：{ key: string[] | [min,max] }
 };
+/* URL 里的分类被删掉时，回退到全部商品，避免出现 undefined */
+if (state.cat && !CATS.some((c) => c.key === state.cat)) state.cat = '';
 
 /* ===================================================================
    取值工具：从商品 params 里解析出可筛选的结构化值
@@ -146,7 +148,10 @@ function autoFacets(cat) {
     stat[k].n++;
     stat[k].vals.add(String(v));
   }));
+  /* 已经有独立列的维度不要重复生成（封装/品牌/温度都有专门的处理） */
+  const SKIP = ['封装', '品牌', '品牌中文', '型号', '商品编号', '分类', '工作温度'];
   const defs = Object.entries(stat)
+    .filter(([k]) => !SKIP.includes(k))
     .filter(([, x]) => x.n >= list.length * 0.5 && x.vals.size >= 2 && x.vals.size <= 40)
     .sort((a, b) => b[1].n - a[1].n || a[1].vals.size - b[1].vals.size)
     .slice(0, 4)
@@ -456,7 +461,7 @@ function renderList() {
   const slice = list.slice((state.page - 1) * state.per, state.page * state.per);
 
   $('#cnt').textContent = total;
-  const catName = state.cat ? (CATS.find((c) => c.key === state.cat) || {}).name : '';
+  const catName = state.cat ? ((CATS.find((c) => c.key === state.cat) || {}).name || '') : '';
   $('#page-sub').textContent = `共 ${total} 款现货商品 · 一件起订，支持拆零与批量阶梯价`;
 
   if (!slice.length) {
@@ -490,7 +495,7 @@ function renderList() {
 function goPage(n) { state.page = n; renderList(); window.scrollTo({ top: 190, behavior: 'smooth' }); }
 
 function render() {
-  const catName = state.cat ? (CATS.find((c) => c.key === state.cat) || {}).name : '';
+  const catName = state.cat ? ((CATS.find((c) => c.key === state.cat) || {}).name || '') : '';
   $('#crumb').innerHTML = `<a href="index.html">首页</a><span class="sep">/</span>` +
     (state.q ? `<a href="products.html">全部商品</a><span class="sep">/</span><span class="cur">搜索“${state.q}”</span>`
       : (state.cat ? `<a href="products.html">全部商品</a><span class="sep">/</span><span class="cur">${catName}</span>`
