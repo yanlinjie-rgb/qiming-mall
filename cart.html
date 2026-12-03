@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>购物车 — 启明芯城 CHIPSTAR</title>
+<link rel="icon" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261203">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261203">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261203">
+</head>
+<body data-page="products">
+
+<div id="site-header"></div>
+
+<main class="wrap">
+  <div class="crumb"><a href="index.html">首页</a><span class="sep">/</span><span class="cur">购物车</span></div>
+
+  <div class="steps">
+    <div class="st on"><span class="n">1</span>我的购物车</div>
+    <div class="line"></div>
+    <div class="st"><span class="n">2</span>填写订单信息</div>
+    <div class="line"></div>
+    <div class="st"><span class="n">3</span>支付并完成</div>
+  </div>
+
+  <div id="cart-root"></div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/data.js?v=20261203"></script>
+<script src="assets/js/app.js?v=20261203"></script>
+<script>
+const picked = new Set();   // 已勾选的商品 id
+
+function renderCart() {
+  const items = Cart.detail();
+
+  if (!items.length) {
+    $('#cart-root').innerHTML = `
+      <div class="panel empty">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none"><path d="M3 4h2.2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.55L21 8H6" stroke="#B4BCC7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.3" fill="#B4BCC7"/><circle cx="18" cy="20" r="1.3" fill="#B4BCC7"/></svg>
+        <h4>购物车还是空的</h4>
+        <p>把要用的料加进来，凑单满 ¥99 免运费。</p>
+        <div style="margin-top:18px;display:flex;gap:10px;justify-content:center">
+          <a class="btn btn-primary" href="products.html">去逛逛</a>
+          <a class="btn btn-ghost" href="index.html">回首页</a>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-head"><div class="section-title">大家都在买</div></div>
+        <div class="p-grid-5">${PRODUCTS.slice(0, 5).map(cardHTML).join('')}</div>
+      </div>`;
+    Cart.badge();
+    return;
+  }
+
+  // 首次进入默认全选
+  if (!picked.size) items.forEach((x) => picked.add(x.id));
+
+  const rows = items.map((it) => `
+    <tr>
+      <td><input class="cb" type="checkbox" ${picked.has(it.id) ? 'checked' : ''} onchange="togglePick('${it.id}',this.checked)"></td>
+      <td>
+        <div class="cart-prod">
+          <a class="th" href="product.html?id=${it.id}">${artSVG(it.p.art)}</a>
+          <div>
+            <a class="nm" href="product.html?id=${it.id}">${it.p.name}</a>
+            <div class="mt">${it.p.brand} · ${it.p.pkg} · 整盘 ${it.p.mpq} ${it.p.unit}</div>
+          </div>
+        </div>
+      </td>
+      <td>
+        <span class="cart-price">¥${money(it.unit)}
+          ${it.unit < it.p.price ? `<span class="lbl2">阶梯价 -${Math.round((1 - it.unit / it.p.price) * 100)}%</span>` : '<span class="lbl2">标准价</span>'}
+        </span>
+      </td>
+      <td>
+        <div class="qty">
+          <button onclick="chQty('${it.id}',${it.qty - 1})">−</button>
+          <input type="number" value="${it.qty}" min="1" onchange="chQty('${it.id}',this.value)">
+          <button onclick="chQty('${it.id}',${it.qty + 1})">+</button>
+        </div>
+      </td>
+      <td><span class="cart-sum">¥${money(it.sum)}</span></td>
+      <td><a class="del-btn" href="javascript:;" onclick="delItem('${it.id}')">删除</a></td>
+    </tr>`).join('');
+
+  const sel = items.filter((x) => picked.has(x.id));
+  const total = sel.reduce((s, x) => s + x.sum, 0);
+  const qtyAll = sel.reduce((s, x) => s + x.qty, 0);
+  const allOn = sel.length === items.length && items.length > 0;
+  const freight = total >= 99 || total === 0 ? 0 : 12;
+
+  $('#cart-root').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div style="font-size:13px;color:var(--text-3)">共 <b style="color:var(--orange);font-family:var(--mono)">${items.length}</b> 种商品，合计 <b style="color:var(--orange);font-family:var(--mono)">${Cart.count()}</b> 件</div>
+      <a href="products.html" style="font-size:13px;color:var(--text-2)">继续采购 →</a>
+    </div>
+
+    <table class="cart-tb">
+      <thead><tr>
+        <th style="width:44px"><input class="cb" type="checkbox" ${allOn ? 'checked' : ''} onchange="toggleAll(this.checked)"></th>
+        <th>商品信息</th>
+        <th style="width:130px">单价（含税）</th>
+        <th style="width:150px">数量</th>
+        <th style="width:120px">小计</th>
+        <th style="width:70px">操作</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+
+    <div class="cart-bar">
+      <label class="all"><input class="cb" type="checkbox" ${allOn ? 'checked' : ''} onchange="toggleAll(this.checked)">全选</label>
+      <a href="javascript:;" class="del-btn" onclick="delPicked()">删除选中</a>
+      <div class="sp"></div>
+      <div class="cnt2">已选 <b>${qtyAll}</b> 件</div>
+      <div class="tot">运费 ¥${freight.toFixed(2)}　合计：<b>¥${money(total + freight)}</b></div>
+      <button class="btn btn-primary btn-lg" ${sel.length ? '' : 'disabled'} onclick="toCheckout()">去结算（${sel.length}）</button>
+    </div>
+
+    <div style="margin-top:10px;font-size:12px;color:var(--text-3);display:flex;gap:18px">
+      <span>· 满 ¥99 免运费，未满收 ¥12 运费</span>
+      <span>· 16:00 前下单当天发货</span>
+      <span>· 支持一件起订与拆零</span>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><div class="section-title">常一起买</div></div>
+      <div class="p-grid-5">${PRODUCTS.filter((p) => !picked.has(p.id)).slice(0, 5).map(cardHTML).join('')}</div>
+    </div>`;
+
+  Cart.badge();
+}
+
+function togglePick(id, on) { on ? picked.add(id) : picked.delete(id); renderCart(); }
+function toggleAll(on) {
+  const items = Cart.detail();
+  picked.clear();
+  if (on) items.forEach((x) => picked.add(x.id));
+  renderCart();
+}
+function chQty(id, v) { Cart.setQty(id, parseInt(v) || 1); renderCart(); }
+function delItem(id) { Cart.remove(id); picked.delete(id); toast('已移除该商品'); renderCart(); }
+function delPicked() {
+  if (!picked.size) return toast('请先勾选要删除的商品', 'err');
+  [...picked].forEach((id) => Cart.remove(id));
+  picked.clear();
+  toast('已删除选中商品', 'ok');
+  renderCart();
+}
+function toCheckout() {
+  if (!picked.size) return toast('请先选择要结算的商品', 'err');
+  localStorage.setItem('qs_picked', JSON.stringify([...picked]));
+  location.href = 'checkout.html';
+}
+
+renderCart();
+</script>
+</body>
+</html>

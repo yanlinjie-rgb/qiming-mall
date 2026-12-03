@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会员中心 — 启明芯城 CHIPSTAR</title>
+<link rel="icon" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261203">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261203">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261203">
+<style>
+  .ov-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .ov { background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); padding: 16px 18px; }
+  .ov span { font-size: 12px; color: var(--text-3); }
+  .ov b { display: block; font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--navy); margin-top: 4px; }
+  .ov b i { font-style: normal; font-size: 12px; color: var(--text-3); font-weight: 400; margin-left: 2px; }
+  .otabs { display: flex; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); padding: 6px; margin-bottom: 12px; }
+  .otabs button { padding: 8px 18px; font-size: 13.5px; color: var(--text-2); border-radius: var(--r-s); }
+  .otabs button.on { background: var(--navy); color: #fff; font-weight: 600; }
+</style>
+</head>
+<body data-page="member">
+
+<div id="site-header"></div>
+
+<main class="wrap">
+  <div class="crumb"><a href="index.html">首页</a><span class="sep">/</span><span class="cur">会员中心</span></div>
+
+  <div class="member-layout">
+    <!-- 侧栏 -->
+    <aside class="member-side">
+      <div class="member-user">
+        <div class="av">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.6" stroke="#fff" stroke-width="1.7"/><path d="M4.5 20c.6-4 3.6-6 7.5-6s6.9 2 7.5 6" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </div>
+        <b id="mem-name">138****8000</b>
+        <span>金牌会员 · 积分 2,860</span>
+      </div>
+      <nav class="member-menu">
+        <div class="grp">交易管理</div>
+        <a href="javascript:;" class="on">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="4" y="3.5" width="16" height="17" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          我的订单
+        </a>
+        <a href="javascript:;" onclick="toast('演示环境：售后工单待接入')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 1 1-3.2-6.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M21 4v5h-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          退换 / 售后
+        </a>
+        <div class="grp">资料管理</div>
+        <a href="javascript:;" onclick="toast('演示环境：地址管理待接入')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="1.6"/></svg>
+          收货地址
+        </a>
+        <a href="javascript:;" id="invoice">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M5 3.5h14v17l-2.3-1.6-2.3 1.6-2.4-1.6-2.3 1.6L7.3 19 5 20.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8h7M8.5 12h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          发票管理
+        </a>
+        <a href="javascript:;" onclick="toast('演示环境：资料修改待接入')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.6"/><path d="M5 20c.6-3.8 3.4-5.6 7-5.6s6.4 1.8 7 5.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          账户资料
+        </a>
+        <div class="grp">其他</div>
+        <a href="index.html#bom">BOM 配单记录</a>
+        <a href="login.html" onclick="localStorage.removeItem('qs_user')">退出登录</a>
+      </nav>
+    </aside>
+
+    <!-- 内容 -->
+    <div>
+      <div class="ov-grid" id="ov-grid"></div>
+      <div class="otabs" id="otabs">
+        <button class="on" data-s="全部">全部订单</button>
+        <button data-s="待付款">待付款</button>
+        <button data-s="待发货">待发货</button>
+        <button data-s="待收货">待收货</button>
+        <button data-s="已完成">已完成</button>
+      </div>
+      <div id="order-list"></div>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/data.js?v=20261203"></script>
+<script src="assets/js/app.js?v=20261203"></script>
+<script>
+/* ---------- 用户 ---------- */
+const u = localStorage.getItem('qs_user');
+if (u) $('#mem-name').textContent = u.replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
+
+/* ---------- 订单数据 ---------- */
+const MOCK_ORDERS = [
+  {
+    no: 'QS202612030018', time: '2026-12-03 10:24', status: '待发货',
+    payName: '微信支付', shipName: '顺丰标准快递',
+    items: [
+      { id: 'C1001', qty: 10, sum: 58.5 },
+      { id: 'C1023', qty: 200, sum: 8.1 }
+    ]
+  },
+  {
+    no: 'QS202611300126', time: '2026-11-30 16:08', status: '待收货',
+    payName: '支付宝', shipName: '顺丰标准快递',
+    items: [{ id: 'C1011', qty: 100, sum: 28.16 }, { id: 'C1019', qty: 50, sum: 3.0 }]
+  },
+  {
+    no: 'QS202611280042', time: '2026-11-28 09:12', status: '已完成',
+    payName: '对公转账', shipName: '顺丰标准快递',
+    items: [{ id: 'C1030', qty: 5, sum: 34.0 }, { id: 'C1029', qty: 2, sum: 7.8 }]
+  }
+];
+let orders = JSON.parse(localStorage.getItem('qs_orders') || '[]')
+  .map((o) => ({ ...o, status: '待发货' }))
+  .concat(MOCK_ORDERS)
+  .map((o) => ({ ...o, pay: o.pay != null ? o.pay : o.items.reduce((s, x) => s + x.sum, 0) }));
+
+let curS = '全部';
+
+function renderOverview() {
+  const all = orders;
+  const waitPay = all.filter((o) => o.status === '待付款').length;
+  const waitSend = all.filter((o) => o.status === '待发货').length;
+  const waitRecv = all.filter((o) => o.status === '待收货').length;
+  const spent = all.reduce((s, o) => s + o.pay, 0);
+  $('#ov-grid').innerHTML = `
+    <div class="ov"><span>待付款</span><b>${waitPay}<i>笔</i></b></div>
+    <div class="ov"><span>待发货</span><b>${waitSend}<i>笔</i></b></div>
+    <div class="ov"><span>待收货</span><b>${waitRecv}<i>笔</i></b></div>
+    <div class="ov"><span>累计采购金额</span><b style="color:var(--orange)">¥${money(spent)}</b></div>`;
+}
+
+function renderOrders() {
+  const list = curS === '全部' ? orders : orders.filter((o) => o.status === curS);
+  if (!list.length) {
+    $('#order-list').innerHTML = `<div class="panel empty" style="padding:56px 20px">
+      <h4>暂无${curS === '全部' ? '' : curS}订单</h4><p>去挑点料吧，满 ¥99 免运费。</p>
+      <div style="margin-top:16px"><a class="btn btn-primary" href="products.html">去逛逛</a></div></div>`;
+    return;
+  }
+  $('#order-list').innerHTML = list.map((o) => {
+    const first = findProduct(o.items[0].id) || PRODUCTS[0];
+    const totalQty = o.items.reduce((s, x) => s + x.qty, 0);
+    const acts = {
+      '待付款': ['立即付款', '取消订单'],
+      '待发货': ['提醒发货', '申请退款'],
+      '待收货': ['查看物流', '确认收货'],
+      '已完成': ['再次购买', '申请开票']
+    }[o.status] || [];
+    return `
+      <div class="order-card">
+        <div class="order-head">
+          <span>订单号 <b>${o.no}</b></span>
+          <span>${o.time}</span>
+          <span class="stat ${o.status === '已完成' ? 'done' : ''}">${o.status}</span>
+        </div>
+        <div class="order-body">
+          <div class="th">${artSVG(first.art)}</div>
+          <div class="info">
+            <b>${first.name}${o.items.length > 1 ? ` 等 ${o.items.length} 种商品` : ''}</b>
+            <span>${o.items.map((x) => (findProduct(x.id) || {}).name + ' × ' + x.qty).join('；')}</span>
+          </div>
+          <div class="amt">¥${money(o.pay)}<span>共 ${totalQty} 件 · ${o.payName}</span></div>
+        </div>
+        <div class="order-foot">
+          ${acts.map((a, i) => `<button class="btn btn-sm ${i === 0 ? 'btn-line-orange' : 'btn-ghost'}" onclick="orderAct('${a}','${o.no}')">${a}</button>`).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function orderAct(a, no) {
+  if (a === '再次购买') {
+    const o = orders.find((x) => x.no === no);
+    o.items.forEach((it) => Cart.add(it.id, it.qty));
+    return toast('已加入购物车', 'ok');
+  }
+  if (a === '确认收货') { toast('已确认收货，感谢支持', 'ok'); return; }
+  toast(`演示环境：「${a}」将在后台管理系统中处理`);
+}
+
+$$('#otabs button').forEach((b) => b.addEventListener('click', () => {
+  $$('#otabs button').forEach((x) => x.classList.remove('on'));
+  b.classList.add('on');
+  curS = b.dataset.s;
+  renderOrders();
+}));
+
+renderOverview();
+renderOrders();
+</script>
+</body>
+</html>

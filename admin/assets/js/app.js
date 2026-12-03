@@ -1,0 +1,981 @@
+/* ===================================================================
+   启明芯城 后台 — 主程序（hash 路由 + 各模块视图）
+   =================================================================== */
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const IC = {
+  dash: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+  box: '<path d="M12 2.6l8.6 4.3v10.2L12 21.4 3.4 17.1V6.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.4 6.9L12 11.2l8.6-4.3M12 11.2v10.2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+  cat: '<path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  stock: '<path d="M3 8h18v12H3zM3 8l2-4h14l2 4" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  order: '<path d="M5 3.5h14v17H5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  truck: '<path d="M2 6.5h11v10H2zM13 9.5h4.6L21 13v3.5h-8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="1.7" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="18" r="1.7" stroke="currentColor" stroke-width="1.6"/>',
+  aft: '<path d="M20.5 12a8.5 8.5 0 1 1-3-6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M21 4v5h-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  user: '<circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.6"/><path d="M5 20c.6-3.8 3.4-5.7 7-5.7s6.4 1.9 7 5.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  set: '<circle cx="12" cy="12" r="2.8" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+};
+const svgIc = (p, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none">${p}</svg>`;
+
+/* ---------- 菜单 ---------- */
+const MENUS = [
+  { g: '概览', items: [{ k: 'dashboard', t: '仪表盘', ic: IC.dash }] },
+  {
+    g: '商品', items: [
+      { k: 'products', t: '商品管理', ic: IC.box },
+      { k: 'categories', t: '分类管理', ic: IC.cat },
+      { k: 'stock', t: '库存管理', ic: IC.stock, badge: () => DB.stats().lowStock }
+    ]
+  },
+  {
+    g: '交易', items: [
+      { k: 'orders', t: '订单管理', ic: IC.order },
+      { k: 'shipments', t: '发货管理', ic: IC.truck, badge: () => DB.stats().waitShip },
+      { k: 'aftersales', t: '售后管理', ic: IC.aft }
+    ]
+  },
+  { g: '客户', items: [{ k: 'customers', t: '客户管理', ic: IC.user }] },
+  { g: '内容', items: [{ k: 'articles', t: '文章公告', ic: IC.doc }] },
+  { g: '系统', items: [{ k: 'settings', t: '系统设置', ic: IC.set }] }
+];
+
+const TITLES = {
+  dashboard: '仪表盘', products: '商品管理', categories: '分类管理', stock: '库存管理',
+  orders: '订单管理', shipments: '发货管理', aftersales: '售后管理',
+  customers: '客户管理', articles: '文章公告', settings: '系统设置'
+};
+
+function renderMenu(cur) {
+  el('menu').innerHTML = MENUS.map((g) => `
+    <div class="mgroup">${g.g}</div>
+    ${g.items.map((m) => {
+      const n = m.badge ? m.badge() : 0;
+      return `<a class="mitem ${m.k === cur ? 'on' : ''}" href="#/${m.k}">
+        ${svgIc(m.ic)}<span>${m.t}</span>
+        ${n ? `<span class="cnt">${n > 99 ? '99+' : n}</span>` : ''}
+      </a>`;
+    }).join('')}
+  `).join('');
+}
+
+/* ---------- 路由 ---------- */
+const state = { page: 1, per: 10, q: '', cat: '', status: '', ostatus: '' };
+
+function route() {
+  const hash = (location.hash || '#/dashboard').replace(/^#\/?/, '');
+  const key = hash.split('/')[0] || 'dashboard';
+  const title = TITLES[key] || '仪表盘';
+  renderMenu(key);
+  el('crumb2').innerHTML = `<span>启明芯城</span><span>/</span><b>${title}</b>`;
+  document.title = title + ' · 启明芯城商家后台';
+  const V = {
+    dashboard: vDashboard, products: vProducts, categories: vCategories, stock: vStock,
+    orders: vOrders, shipments: vShipments, aftersales: vAftersales,
+    customers: vCustomers, articles: vArticles, settings: vSettings
+  }[key] || vDashboard;
+  el('view').innerHTML = V() || '';
+  if (typeof V.after === 'function') V.after();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => { state.page = 1; state.q = ''; route(); });
+
+/* ---------- 抽屉 / 弹窗 ---------- */
+function openDrawer(title, body, foot) {
+  el('drawer-title').textContent = title;
+  el('drawer-body').innerHTML = body;
+  el('drawer-foot').innerHTML = foot || '';
+  el('mask').classList.add('on');
+  el('drawer').classList.add('on');
+}
+function closeDrawer() { el('drawer').classList.remove('on'); el('mask').classList.remove('on'); }
+function openModal(title, body, foot) {
+  el('modal-title').textContent = title;
+  el('modal-body').innerHTML = body;
+  el('modal-foot').innerHTML = foot || '';
+  el('mask').classList.add('on');
+  el('modal').classList.add('on');
+}
+function closeModal() { el('modal').classList.remove('on'); el('mask').classList.remove('on'); }
+function closeAll() { closeDrawer(); closeModal(); }
+
+/* ===================================================================
+   仪表盘
+   =================================================================== */
+function vDashboard() {
+  const s = DB.stats();
+  const sales = DB.sales7();
+  const max = Math.max(...sales.map((d) => d.amt), 1);
+  const W = 660, H = 190, P = { l: 46, r: 14, t: 16, b: 26 };
+  const iw = W - P.l - P.r, ih = H - P.t - P.b;
+  const pts = sales.map((d, i) => [
+    P.l + (sales.length === 1 ? iw / 2 : (iw * i) / (sales.length - 1)),
+    P.t + ih - (d.amt / max) * ih
+  ]);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+  const area = `${line} L${pts[pts.length - 1][0].toFixed(1)} ${P.t + ih} L${P.l} ${P.t + ih} Z`;
+
+  const grid = [0, .25, .5, .75, 1].map((r) => {
+    const y = P.t + ih * r;
+    return `<line x1="${P.l}" y1="${y}" x2="${W - P.r}" y2="${y}" stroke="#EFF2F6"/>
+      <text x="${P.l - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#8B95A3">${Math.round(max * (1 - r) / 1000)}k</text>`;
+  }).join('');
+
+  const dots = pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#fff" stroke="#FA701A" stroke-width="2"><title>${sales[i].date}  ¥${money2(sales[i].amt)}</title></circle>`).join('');
+  const xlabels = sales.map((d, i) => `<text x="${pts[i][0]}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#8B95A3">${d.date}</text>`).join('');
+
+  const orders = DB.orders();
+  const byStatus = ['待付款', '待发货', '待收货', '已完成', '已取消', '退款中'].map((k) => ({
+    k, n: orders.filter((o) => o.status === k).length
+  }));
+  const maxSt = Math.max(...byStatus.map((x) => x.n), 1);
+  const stColor = { 待付款: '#FA701A', 待发货: '#2B6CB0', 待收货: '#8A6A2E', 已完成: '#12A05C', 已取消: '#B4BCC7', 退款中: '#E23B2E' };
+
+  const recent = orders.slice(0, 6);
+  const hot = [...DB.products()].sort((a, b) => b.sold - a.sold).slice(0, 5);
+  const maxSold = Math.max(...hot.map((x) => x.sold), 1);
+
+  return `
+  <div class="page-head">
+    <div>
+      <h1>仪表盘</h1>
+      <div class="desc">数据截至 ${new Date().toLocaleString('zh-CN', { hour12: false }).slice(0, 16)} · 演示数据</div>
+    </div>
+    <div class="acts">
+      <a class="btn btn-ghost" href="#/orders">查看订单</a>
+      <a class="btn btn-primary" href="#/products">新增商品</a>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="ico-bg">${svgIc(IC.order, 17)}</div>
+      <div class="lb">今日订单</div>
+      <div class="vl">${s.todayOrders}<small>笔</small></div>
+      <div class="df up">较昨日 <b>+12.5%</b></div>
+    </div>
+    <div class="stat">
+      <div class="ico-bg">${svgIc('<path d="M12 3v18M17 7.5c0-1.7-2.2-3-5-3s-5 1.3-5 3 2.2 3 5 3 5 1.3 5 3-2.2 3-5 3-5-1.3-5-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 17)}</div>
+      <div class="lb">今日销售额</div>
+      <div class="vl">¥${money2(s.todayAmt)}</div>
+      <div class="df up">较昨日 <b>+8.3%</b></div>
+    </div>
+    <div class="stat">
+      <div class="ico-bg">${svgIc(IC.truck, 17)}</div>
+      <div class="lb">待发货</div>
+      <div class="vl">${s.waitShip}<small>笔</small></div>
+      <div class="df"><a href="#/shipments" style="color:#2B6CB0">去处理 →</a></div>
+    </div>
+    <div class="stat">
+      <div class="ico-bg">${svgIc(IC.stock, 17)}</div>
+      <div class="lb">库存预警</div>
+      <div class="vl">${s.lowStock}<small>款</small></div>
+      <div class="df"><a href="#/stock" style="color:#FA701A">查看详情 →</a></div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
+    <div class="card">
+      <div class="card-head">
+        <h3>近 7 天销售额</h3>
+        <span class="more">合计 ¥${money2(sales.reduce((a, b) => a + b.amt, 0))}</span>
+      </div>
+      <div class="card-body" style="padding:10px 8px 4px">
+        <div class="chart-box">
+          <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">
+            <defs><linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FA701A" stop-opacity=".22"/>
+              <stop offset="1" stop-color="#FA701A" stop-opacity="0"/>
+            </linearGradient></defs>
+            ${grid}
+            <path d="${area}" fill="url(#areaG)"/>
+            <path d="${line}" stroke="#FA701A" stroke-width="2" fill="none" stroke-linejoin="round"/>
+            ${dots}${xlabels}
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>订单状态分布</h3><span class="more">共 ${orders.length} 笔</span></div>
+      <div class="card-body">
+        ${byStatus.map((x) => `
+          <div class="bar-row">
+            <span class="nm">${x.k}</span>
+            <span class="bar"><i style="width:${(x.n / maxSt) * 100}%;background:${stColor[x.k]}"></i></span>
+            <span class="vl">${x.n}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px">
+    <div class="card">
+      <div class="card-head"><h3>最近订单</h3><a class="more" href="#/orders">全部订单 →</a></div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>订单号</th><th>客户</th><th>金额</th><th>状态</th><th>时间</th></tr></thead>
+          <tbody>
+            ${recent.map((o) => `<tr style="cursor:pointer" onclick="viewOrder('${o.id}')">
+              <td class="num" style="font-size:12px">${o.id}</td>
+              <td>${esc(o.customer)}<br><span style="font-size:11px;color:#8B95A3">${esc(o.company)}</span></td>
+              <td class="num">¥${money2(o.total)}</td>
+              <td>${badgeOf(o.status)}</td>
+              <td style="font-size:12px;color:#8B95A3">${o.createdAt.slice(5)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>热销商品</h3><a class="more" href="#/products">商品管理 →</a></div>
+      <div class="card-body">
+        ${hot.map((p, i) => `
+          <div class="bar-row">
+            <span class="nm" style="width:22px;color:#8B95A3;font-family:var(--mono)">${i + 1}</span>
+            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px">${esc(p.name)}</span>
+            <span class="vl">${shortNum(p.sold)}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function badgeOf(st) {
+  const m = { 待付款: 'warn', 待发货: 'info', 待收货: 'info', 已完成: 'on', 已取消: 'cancel', 退款中: 'danger', 已退款: 'off', 上架: 'on', 下架: 'off' };
+  return `<span class="badge ${m[st] || 'off'}">${st}</span>`;
+}
+
+/* ===================================================================
+   商品管理
+   =================================================================== */
+function filteredProducts() {
+  let list = DB.products();
+  if (state.q) {
+    const q = state.q.toLowerCase();
+    list = list.filter((p) => (p.name + ' ' + p.brand + ' ' + p.id + ' ' + p.pkg).toLowerCase().includes(q));
+  }
+  if (state.cat) list = list.filter((p) => p.cat === state.cat);
+  if (state.status) list = list.filter((p) => p.status === state.status);
+  return list;
+}
+
+function vProducts() {
+  const all = filteredProducts();
+  const pages = Math.max(1, Math.ceil(all.length / state.per));
+  if (state.page > pages) state.page = pages;
+  const list = all.slice((state.page - 1) * state.per, state.page * state.per);
+  const total = DB.products().length;
+
+  return `
+  <div class="page-head">
+    <div>
+      <h1>商品管理</h1>
+      <div class="desc">共 ${total} 款商品，当前筛选 ${all.length} 款</div>
+    </div>
+    <div class="acts">
+      <button class="btn btn-ghost" onclick="toast2('演示环境：批量导入支持 Excel 模板')">批量导入</button>
+      <button class="btn btn-primary" onclick="editProduct()">
+        ${svgIc('<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>', 15)}
+        新增商品
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar2">
+      <div class="search2">
+        ${svgIc('<circle cx="11" cy="11" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>', 14)}
+        <input class="input" id="fq" placeholder="型号 / 品牌 / 编号" value="${esc(state.q)}" onkeydown="if(event.key==='Enter')applyProdFilter()">
+      </div>
+      <select class="select" id="fcat" onchange="applyProdFilter()">
+        <option value="">全部分类</option>
+        ${CATS.map((c) => `<option value="${c.key}" ${state.cat === c.key ? 'selected' : ''}>${c.name}</option>`).join('')}
+      </select>
+      <select class="select" id="fst" onchange="applyProdFilter()">
+        <option value="">全部状态</option>
+        <option ${state.status === '上架' ? 'selected' : ''}>上架</option>
+        <option ${state.status === '下架' ? 'selected' : ''}>下架</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" onclick="state.q='';state.cat='';state.status='';state.page=1;render()">重置</button>
+      <div class="sp"></div>
+      <span style="font-size:12.5px;color:#8B95A3">第 ${state.page} / ${pages} 页</span>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr>
+          <th style="width:32px"><input type="checkbox" onclick="toast2('演示环境：批量操作')"></th>
+          <th>商品</th><th>分类</th><th>封装</th><th>价格</th><th>库存</th>
+          <th>状态</th><th>更新时间</th><th style="width:170px">操作</th>
+        </tr></thead>
+        <tbody>
+          ${list.length ? list.map((p) => `
+            <tr>
+              <td><input type="checkbox"></td>
+              <td>
+                <div class="th-prod">
+                  <span class="pic">${artSVG(p.art)}</span>
+                  <div><b>${esc(p.name)}</b><span>${esc(p.brand)} · ${p.id}</span></div>
+                </div>
+              </td>
+              <td style="font-size:12px;color:#5A6675">${(CATS.find((c) => c.key === p.cat) || {}).name || p.cat}<br><span style="color:#8B95A3">${esc(p.cat2 || '')}</span></td>
+              <td style="font-size:12px">${esc(p.pkg)}</td>
+              <td class="num">¥${money2(p.price)}</td>
+              <td class="num" style="${p.stock < 5000 ? 'color:#E23B2E;font-weight:600' : ''}">${comma(p.stock)}</td>
+              <td>${badgeOf(p.status)}</td>
+              <td style="font-size:12px;color:#8B95A3">${p.updated || '-'}</td>
+              <td>
+                <div class="ops">
+                  <button class="btn-text" onclick="editProduct('${p.id}')">编辑</button>
+                  <button class="btn-text" onclick="toggleProd('${p.id}')">${p.status === '上架' ? '下架' : '上架'}</button>
+                  <button class="btn-text danger" onclick="delProd('${p.id}')">删除</button>
+                </div>
+              </td>
+            </tr>`).join('') : `<tr><td colspan="9"><div class="empty2"><h4>没有匹配的商品</h4><p>换个关键词或清空筛选条件试试</p></div></td></tr>`}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager2">
+      <span>共 ${all.length} 条，每页 ${state.per} 条</span>
+      <div class="pgs">
+        <button ${state.page === 1 ? 'disabled' : ''} onclick="state.page--;render()">上一页</button>
+        ${Array.from({ length: pages }, (_, i) => i + 1).filter((n) => pages <= 7 || Math.abs(n - state.page) <= 1 || n === 1 || n === pages)
+          .map((n, i, arr) => `${i && n - arr[i - 1] > 1 ? '<span style="padding:0 3px;color:#B4BCC7">…</span>' : ''}<button class="${n === state.page ? 'on' : ''}" onclick="state.page=${n};render()">${n}</button>`).join('')}
+        <button ${state.page === pages ? 'disabled' : ''} onclick="state.page++;render()">下一页</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function applyProdFilter() {
+  state.q = el('fq').value.trim();
+  state.cat = el('fcat').value;
+  state.status = el('fst').value;
+  state.page = 1;
+  render();
+}
+function render() { el('view').innerHTML = (currentView())() || ''; }
+
+function currentView() {
+  const key = ((location.hash || '#/dashboard').replace(/^#\/?/, '')).split('/')[0] || 'dashboard';
+  return { dashboard: vDashboard, products: vProducts, categories: vCategories, stock: vStock, orders: vOrders, shipments: vShipments, aftersales: vAftersales, customers: vCustomers, articles: vArticles, settings: vSettings }[key] || vDashboard;
+}
+
+function toggleProd(id) {
+  const p = DB.toggleProduct(id);
+  toast2(`${p.name} 已${p.status}`, 'ok');
+  render(); renderMenu(curKey());
+}
+function delProd(id) {
+  const p = DB.product(id);
+  openModal('删除商品', `<p style="font-size:13.5px;line-height:1.9">确定要删除 <b>${esc(p.name)}</b>（${id}）吗？<br><span style="color:#E23B2E">删除后前台将不再展示，且不可恢复。</span></p>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" style="background:#E23B2E" onclick="doDelProd('${id}')">确认删除</button>`);
+}
+function doDelProd(id) { DB.deleteProduct(id); closeModal(); toast2('已删除', 'ok'); render(); }
+
+/* ---------- 商品编辑抽屉 ---------- */
+let editingParams = [];
+
+function editProduct(id) {
+  const p = id ? DB.product(id) : {
+    id: DB.nextProductId(), name: '', brand: '', brandCn: '', cat: 'ic', cat2: '',
+    art: 'ic', pkg: '', mpq: 100, unit: '个', price: 0, stock: 0, sold: 0,
+    flags: [], params: [], desc: '', status: '上架', doc: ''
+  };
+  editingParams = JSON.parse(JSON.stringify(p.params || []));
+  const isNew = !id;
+
+  const body = `
+    <div class="sec-title">基本信息</div>
+    <div class="form-grid">
+      <div class="field full"><label>商品型号<span class="req">*</span></label>
+        <input class="input" id="p-name" value="${esc(p.name)}" placeholder="如 STM32F103C8T6"></div>
+      <div class="field"><label>商品编号</label><input class="input" id="p-id" value="${p.id}" ${isNew ? '' : 'readonly style="background:#F7F9FC;color:#8B95A3"'}></div>
+      <div class="field"><label>品牌</label><input class="input" id="p-brand" value="${esc(p.brand)}" placeholder="如 ST"></div>
+      <div class="field"><label>品牌中文名</label><input class="input" id="p-brandcn" value="${esc(p.brandCn || '')}" placeholder="如 意法半导体"></div>
+      <div class="field"><label>所属分类</label>
+        <select class="select" id="p-cat">
+          ${CATS.map((c) => `<option value="${c.key}" ${p.cat === c.key ? 'selected' : ''}>${c.name}</option>`).join('')}
+        </select></div>
+      <div class="field"><label>二级分类</label><input class="input" id="p-cat2" value="${esc(p.cat2 || '')}" placeholder="如 单片机/MCU"></div>
+      <div class="field"><label>封装</label><input class="input" id="p-pkg" value="${esc(p.pkg)}" placeholder="如 LQFP-48"></div>
+      <div class="field"><label>最小包装（MPQ）</label><input class="input" id="p-mpq" type="number" value="${p.mpq}"></div>
+      <div class="field"><label>计价单位</label><input class="input" id="p-unit" value="${esc(p.unit || '个')}"></div>
+      <div class="field"><label>图形模板</label>
+        <select class="select" id="p-art">
+          ${['ic', 'soic', 'sot', 'to220', 'smd', 'cap', 'ind', 'module', 'header', 'usb', 'relay', 'dip', 'oled']
+      .map((a) => `<option value="${a}" ${p.art === a ? 'selected' : ''}>${a}</option>`).join('')}
+        </select>
+        <div class="hint">前台商品图由封装模板自动生成，不用上传图片</div>
+      </div>
+    </div>
+
+    <div class="sec-title">价格与库存</div>
+    <div class="form-grid">
+      <div class="field"><label>单价（元，含税）<span class="req">*</span></label>
+        <input class="input" id="p-price" type="number" step="0.0001" value="${p.price}">
+        <div class="hint">阶梯价按 94% / 88% / 82% 自动生成（10+ / 100+ / 1000+）</div></div>
+      <div class="field"><label>现货库存<span class="req">*</span></label>
+        <input class="input" id="p-stock" type="number" value="${p.stock}"></div>
+      <div class="field"><label>已售数量</label><input class="input" id="p-sold" type="number" value="${p.sold || 0}"></div>
+      <div class="field"><label>销售状态</label>
+        <select class="select" id="p-status">
+          <option ${p.status === '上架' ? 'selected' : ''}>上架</option>
+          <option ${p.status === '下架' ? 'selected' : ''}>下架</option>
+        </select></div>
+      <div class="field full"><label>标签</label>
+        <div class="check-row">
+          <label><input type="checkbox" id="p-hot" ${(p.flags || []).includes('hot') ? 'checked' : ''}>热销</label>
+          <label><input type="checkbox" id="p-new" ${(p.flags || []).includes('new') ? 'checked' : ''}>新品</label>
+          <label><input type="checkbox" checked disabled>RoHS</label>
+        </div></div>
+    </div>
+
+    <div class="sec-title">技术参数</div>
+    <div id="param-list"></div>
+    <button class="btn btn-ghost btn-sm" onclick="addParam()" style="margin-top:4px">
+      ${svgIc('<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>', 13)} 添加参数
+    </button>
+
+    <div class="sec-title">规格书</div>
+    <div class="file-drop" onclick="toast2('演示环境：上传后文件将存入对象存储（如 COS / OSS）')">
+      <b>点击或拖拽上传 PDF 规格书</b>
+      ${p.doc ? `当前：${p.doc.split('/').pop()}` : '支持 PDF，单个 ≤ 20MB。上传后前台详情页「技术文档」自动展示'}
+    </div>
+
+    <div class="sec-title">商品描述</div>
+    <div class="field"><textarea class="textarea" id="p-desc" rows="5" placeholder="写清楚器件用途、典型应用与设计注意事项，前台详情页会展示这段内容">${esc(p.desc || '')}</textarea></div>
+  `;
+
+  openDrawer(isNew ? '新增商品' : '编辑商品 · ' + p.name, body,
+    `<button class="btn btn-ghost" onclick="closeDrawer()">取消</button>
+     <button class="btn btn-primary" onclick="saveProduct('${p.id}',${isNew})">保存</button>`);
+
+  paintParams();
+}
+
+function paintParams() {
+  el('param-list').innerHTML = editingParams.map((x, i) => `
+    <div class="param-row">
+      <input class="input k" value="${esc(x[0])}" placeholder="参数名" oninput="editingParams[${i}][0]=this.value">
+      <input class="input" value="${esc(x[1])}" placeholder="参数值" oninput="editingParams[${i}][1]=this.value">
+      <button class="x" onclick="editingParams.splice(${i},1);paintParams()">✕</button>
+    </div>`).join('') || '<div class="hint" style="margin-bottom:8px">暂无参数，点下面按钮添加，如「工作电压 / 2.0 ~ 3.6 V」</div>';
+}
+function addParam() { editingParams.push(['', '']); paintParams(); }
+
+function saveProduct(id, isNew) {
+  const name = el('p-name').value.trim();
+  const price = parseFloat(el('p-price').value);
+  if (!name) return toast2('请填写商品型号', 'err');
+  if (!(price > 0)) return toast2('请填写有效单价', 'err');
+
+  const flags = [];
+  if (el('p-hot').checked) flags.push('hot');
+  if (el('p-new').checked) flags.push('new');
+
+  const data = {
+    id: el('p-id').value.trim() || DB.nextProductId(),
+    name, brand: el('p-brand').value.trim(), brandCn: el('p-brandcn').value.trim(),
+    cat: el('p-cat').value, cat2: el('p-cat2').value.trim(),
+    pkg: el('p-pkg').value.trim(), mpq: +el('p-mpq').value || 1, unit: el('p-unit').value.trim() || '个',
+    art: el('p-art').value, price,
+    stock: +el('p-stock').value || 0, sold: +el('p-sold').value || 0,
+    status: el('p-status').value, flags,
+    params: editingParams.filter((x) => x[0] && x[1]),
+    desc: el('p-desc').value.trim(),
+    doc: 'assets/docs/' + (el('p-id').value.trim() || DB.nextProductId()) + '.pdf'
+  };
+  DB.upsertProduct(data);
+  closeDrawer();
+  toast2(isNew ? '商品已创建' : '商品已更新', 'ok');
+  render(); renderMenu(curKey());
+}
+
+/* ===================================================================
+   分类管理
+   =================================================================== */
+function vCategories() {
+  const prods = DB.products();
+  const rows = CATS.map((c) => {
+    const n = prods.filter((p) => p.cat === c.key).length;
+    return `
+      <tr>
+        <td><b style="color:#18375A">${c.name}</b><br><span style="font-size:11px;color:#8B95A3">${c.key}</span></td>
+        <td>${c.groups.map((g) => `<span class="badge info" style="margin:2px 4px 2px 0">${g.h}</span>`).join('')}</td>
+        <td>${c.groups.reduce((s, g) => s + g.links.length, 0)}</td>
+        <td class="num">${n}</td>
+        <td><button class="btn-text" onclick="toast2('演示环境：分类编辑')">编辑</button></td>
+      </tr>`;
+  }).join('');
+
+  return `
+  <div class="page-head">
+    <div><h1>分类管理</h1><div class="desc">前台导航与筛选面板的分类结构，共 ${CATS.length} 个一级分类</div></div>
+    <div class="acts"><button class="btn btn-primary" onclick="toast2('演示环境：新增分类后在后台保存')">新增一级分类</button></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>一级分类</h3><span class="more">分类下的二级词条用于前台左侧展开面板</span></div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>分类名称</th><th>二级分组</th><th>词条数</th><th>商品数</th><th>操作</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+/* ===================================================================
+   库存管理
+   =================================================================== */
+function vStock() {
+  const list = [...DB.products()].sort((a, b) => a.stock - b.stock);
+  const low = list.filter((p) => p.stock < 5000);
+  const total = list.reduce((s, p) => s + p.stock, 0);
+
+  return `
+  <div class="page-head">
+    <div><h1>库存管理</h1><div class="desc">低于 5,000 件的商品会标红，并在前台显示「库存紧张」</div></div>
+    <div class="acts"><button class="btn btn-ghost" onclick="toast2('演示环境：库存盘点导出')">导出库存</button></div>
+  </div>
+
+  <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+    <div class="stat"><div class="lb">库存总量</div><div class="vl">${shortNum(total)}<small>件</small></div><div class="df">${list.length} 款商品</div></div>
+    <div class="stat"><div class="lb">低库存预警</div><div class="vl" style="color:#E23B2E">${low.length}<small>款</small></div><div class="df">阈值 5,000 件</div></div>
+    <div class="stat"><div class="lb">缺货商品</div><div class="vl" style="color:#E23B2E">${list.filter((p) => p.stock === 0).length}<small>款</small></div><div class="df">前台标记为「暂时缺货」</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>库存明细</h3><span class="more">按库存升序排列</span></div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>商品</th><th>封装</th><th>当前库存</th><th>已售</th><th>状态</th><th style="width:120px">操作</th></tr></thead>
+        <tbody>
+          ${list.slice(0, 20).map((p) => `
+            <tr>
+              <td><div class="th-prod"><span class="pic">${artSVG(p.art)}</span>
+                <div><b>${esc(p.name)}</b><span>${esc(p.brand)} · ${p.id}</span></div></div></td>
+              <td style="font-size:12px">${esc(p.pkg)}</td>
+              <td class="num" style="${p.stock < 5000 ? 'color:#E23B2E;font-weight:700' : ''}">${comma(p.stock)}</td>
+              <td class="num" style="color:#8B95A3">${comma(p.sold)}</td>
+              <td>${p.stock === 0 ? '<span class="badge danger">缺货</span>' : p.stock < 5000 ? '<span class="badge warn">紧张</span>' : '<span class="badge on">充足</span>'}</td>
+              <td><button class="btn-text" onclick="addStock('${p.id}')">入库</button></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function addStock(id) {
+  const p = DB.product(id);
+  openModal('商品入库 · ' + p.name,
+    `<div class="field"><label>当前库存</label><input class="input" value="${comma(p.stock)}" readonly style="background:#F7F9FC;color:#8B95A3"></div>
+     <div class="field"><label>本次入库数量<span class="req">*</span></label><input class="input" id="in-qty" type="number" placeholder="如 5000" autofocus></div>
+     <div class="field"><label>批次 / 备注</label><input class="input" id="in-note" placeholder="如 2026-12 批次，深圳仓"></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="doAddStock('${id}')">确认入库</button>`);
+}
+function doAddStock(id) {
+  const n = +el('in-qty').value;
+  if (!(n > 0)) return toast2('请输入有效数量', 'err');
+  const p = DB.product(id);
+  DB.upsertProduct({ ...p, stock: p.stock + n });
+  closeModal();
+  toast2(`已入库 ${comma(n)} 件`, 'ok');
+  render(); renderMenu(curKey());
+}
+
+/* ===================================================================
+   订单管理
+   =================================================================== */
+function orderFilter() {
+  let list = DB.orders();
+  if (state.ostatus) list = list.filter((o) => o.status === state.ostatus);
+  if (state.q) {
+    const q = state.q.toLowerCase();
+    list = list.filter((o) => (o.id + o.customer + o.company).toLowerCase().includes(q));
+  }
+  return list;
+}
+
+function vOrders() {
+  const tabs = ['', '待付款', '待发货', '待收货', '已完成', '已取消', '退款中'];
+  const all = orderFilter();
+  const pages = Math.max(1, Math.ceil(all.length / state.per));
+  if (state.page > pages) state.page = pages;
+  const list = all.slice((state.page - 1) * state.per, state.page * state.per);
+
+  return `
+  <div class="page-head">
+    <div><h1>订单管理</h1><div class="desc">共 ${DB.orders().length} 笔订单，当前筛选 ${all.length} 笔</div></div>
+    <div class="acts"><button class="btn btn-ghost" onclick="toast2('演示环境：订单导出 Excel')">导出订单</button></div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar2">
+      ${tabs.map((t) => `<button class="btn ${state.ostatus === t ? 'btn-navy' : 'btn-ghost'} btn-sm" onclick="state.ostatus='${t}';state.page=1;render()">${t || '全部'}</button>`).join('')}
+      <div class="sp"></div>
+      <div class="search2">
+        ${svgIc('<circle cx="11" cy="11" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>', 14)}
+        <input class="input" id="oq" placeholder="订单号 / 客户" value="${esc(state.q)}" onkeydown="if(event.key==='Enter'){state.q=this.value.trim();state.page=1;render()}">
+      </div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>订单号</th><th>客户</th><th>商品</th><th>金额</th><th>支付方式</th><th>状态</th><th>下单时间</th><th style="width:150px">操作</th></tr></thead>
+        <tbody>
+          ${list.length ? list.map((o) => `
+            <tr>
+              <td class="num" style="font-size:12px"><a href="javascript:;" onclick="viewOrder('${o.id}')" style="color:#2B6CB0">${o.id}</a></td>
+              <td>${esc(o.customer)}<br><span style="font-size:11px;color:#8B95A3">${esc(o.company)}</span></td>
+              <td style="font-size:12px;color:#5A6675;max-width:200px">${esc(o.items[0].name)}${o.items.length > 1 ? ` 等 ${o.items.length} 种` : ''}<br><span style="color:#8B95A3">共 ${o.items.reduce((s, x) => s + x.qty, 0)} 件</span></td>
+              <td class="num" style="font-weight:600">¥${money2(o.total)}</td>
+              <td style="font-size:12px">${esc(o.payMethod)}</td>
+              <td>${badgeOf(o.status)}</td>
+              <td style="font-size:12px;color:#8B95A3">${o.createdAt}</td>
+              <td>
+                <div class="ops">
+                  <button class="btn-text" onclick="viewOrder('${o.id}')">详情</button>
+                  ${o.status === '待发货' ? `<button class="btn-text" onclick="shipOrder('${o.id}')">发货</button>` : ''}
+                  ${o.status === '待付款' ? `<button class="btn-text danger" onclick="cancelOrder('${o.id}')">取消</button>` : ''}
+                </div>
+              </td>
+            </tr>`).join('') : `<tr><td colspan="8"><div class="empty2"><h4>暂无订单</h4><p>当前筛选条件下没有订单</p></div></td></tr>`}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager2">
+      <span>共 ${all.length} 条</span>
+      <div class="pgs">
+        <button ${state.page === 1 ? 'disabled' : ''} onclick="state.page--;render()">上一页</button>
+        ${Array.from({ length: pages }, (_, i) => i + 1).map((n) => `<button class="${n === state.page ? 'on' : ''}" onclick="state.page=${n};render()">${n}</button>`).join('')}
+        <button ${state.page === pages ? 'disabled' : ''} onclick="state.page++;render()">下一页</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function viewOrder(id) {
+  const o = DB.order(id);
+  if (!o) return;
+  const goods = o.items.reduce((s, x) => s + x.price * x.qty, 0);
+  const body = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      ${badgeOf(o.status)}
+      <span style="font-size:12.5px;color:#8B95A3">下单时间 ${o.createdAt}</span>
+    </div>
+
+    <div class="sec-title">客户信息</div>
+    <table class="tbl" style="border:1px solid var(--line);border-radius:4px;overflow:hidden">
+      <tr><td style="width:100px;color:#8B95A3">联系人</td><td>${esc(o.customer)}　${esc(o.phone)}</td></tr>
+      <tr><td style="color:#8B95A3">公司</td><td>${esc(o.company)}</td></tr>
+      <tr><td style="color:#8B95A3">收货地址</td><td style="line-height:1.7">${esc(o.addr)}</td></tr>
+    </table>
+
+    <div class="sec-title">商品明细</div>
+    <table class="tbl" style="border:1px solid var(--line)">
+      <thead><tr><th>商品</th><th>单价</th><th>数量</th><th style="text-align:right">小计</th></tr></thead>
+      <tbody>
+        ${o.items.map((x) => `<tr>
+          <td><b>${esc(x.name)}</b><br><span style="font-size:11px;color:#8B95A3">${esc(x.brand)} · ${esc(x.pkg || '')}</span></td>
+          <td class="num">¥${money2(x.price)}</td>
+          <td class="num">${comma(x.qty)}</td>
+          <td class="num" style="text-align:right">¥${money2(x.price * x.qty)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+
+    <div class="sec-title">金额与物流</div>
+    <table class="tbl" style="border:1px solid var(--line)">
+      <tr><td style="width:100px;color:#8B95A3">商品金额</td><td class="num">¥${money2(goods)}</td></tr>
+      <tr><td style="color:#8B95A3">运费</td><td class="num">¥${money2(o.freight)}</td></tr>
+      <tr><td style="color:#8B95A3">支付方式</td><td>${esc(o.payMethod)}</td></tr>
+      <tr><td style="color:#8B95A3">应付总额</td><td class="num" style="font-size:16px;font-weight:700;color:#E23B2E">¥${money2(o.total)}</td></tr>
+      ${o.express ? `<tr><td style="color:#8B95A3">物流</td><td>${esc(o.express.company)}　<span class="num">${esc(o.express.no)}</span></td></tr>` : ''}
+    </table>`;
+
+  const foot = `${o.status === '待发货' ? `<button class="btn btn-primary" onclick="closeDrawer();shipOrder('${o.id}')">去发货</button>` : ''}
+    <button class="btn btn-ghost" onclick="closeDrawer()">关闭</button>`;
+  openDrawer('订单详情 · ' + o.id, body, foot);
+}
+
+function shipOrder(id) {
+  const o = DB.order(id);
+  openModal('订单发货 · ' + o.id,
+    `<div class="field"><label>收货人</label><input class="input" value="${esc(o.customer)}　${esc(o.addr)}" readonly style="background:#F7F9FC;color:#5A6675"></div>
+     <div class="field"><label>快递公司<span class="req">*</span></label>
+       <select class="select" id="ex-co">
+         <option>顺丰速运</option><option>京东物流</option><option>德邦快递</option><option>中通快递</option><option>圆通速递</option><option>自提</option>
+       </select></div>
+     <div class="field"><label>运单号<span class="req">*</span></label>
+       <input class="input" id="ex-no" placeholder="请输入运单号" value="SF${Date.now().toString().slice(-10)}"></div>
+     <div class="hint">发货后订单状态变为「待收货」，前台会员中心可看到物流信息。</div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="doShip('${id}')">确认发货</button>`);
+}
+function doShip(id) {
+  const co = el('ex-co').value, no = el('ex-no').value.trim();
+  if (!no) return toast2('请填写运单号', 'err');
+  DB.shipOrder(id, co, no);
+  closeModal();
+  toast2('已发货，运单号 ' + no, 'ok');
+  render(); renderMenu(curKey());
+}
+function cancelOrder(id) {
+  DB.updateOrder(id, { status: '已取消' });
+  toast2('订单已取消');
+  render(); renderMenu(curKey());
+}
+
+/* ===================================================================
+   发货 / 售后
+   =================================================================== */
+function vShipments() {
+  const list = DB.orders().filter((o) => o.status === '待发货');
+  return `
+  <div class="page-head">
+    <div><h1>发货管理</h1><div class="desc">${list.length} 笔订单等待发货，16:00 前需完成当天件</div></div>
+  </div>
+  ${list.length ? list.map((o) => `
+    <div class="card" style="margin-bottom:10px">
+      <div class="card-head">
+        <h3 style="font-size:13px">${o.id} <span style="font-weight:400;color:#8B95A3;margin-left:8px">${o.createdAt}</span></h3>
+        <span class="badge info">待发货</span>
+      </div>
+      <div class="card-body" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="flex:1;min-width:260px">
+          <div style="font-size:13px;font-weight:600">${esc(o.customer)} · ${esc(o.company)}</div>
+          <div style="font-size:12px;color:#8B95A3;margin-top:3px">${esc(o.addr)}</div>
+        </div>
+        <div style="font-size:12.5px;color:#5A6675">${o.items.map((x) => `${esc(x.name)} × ${x.qty}`).join('；')}</div>
+        <div class="num" style="font-size:16px;font-weight:700">¥${money2(o.total)}</div>
+        <button class="btn btn-primary" onclick="shipOrder('${o.id}')">发货</button>
+      </div>
+    </div>`).join('') : `<div class="card"><div class="empty2"><h4>没有待发货订单</h4><p>所有订单都已处理完毕</p></div></div>`}`;
+}
+
+function vAftersales() {
+  const list = DB.orders().filter((o) => o.status === '退款中' || o.status === '已退款');
+  return `
+  <div class="page-head">
+    <div><h1>售后管理</h1><div class="desc">退款申请与已处理记录</div></div>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>订单号</th><th>客户</th><th>金额</th><th>状态</th><th>申请时间</th><th style="width:150px">操作</th></tr></thead>
+        <tbody>
+          ${list.length ? list.map((o) => `<tr>
+            <td class="num" style="font-size:12px">${o.id}</td>
+            <td>${esc(o.customer)}<br><span style="font-size:11px;color:#8B95A3">${esc(o.company)}</span></td>
+            <td class="num">¥${money2(o.total)}</td>
+            <td>${badgeOf(o.status)}</td>
+            <td style="font-size:12px;color:#8B95A3">${o.createdAt}</td>
+            <td>${o.status === '退款中' ? `<button class="btn-text" onclick="approveRefund('${o.id}')">同意退款</button><button class="btn-text danger" onclick="toast2('已驳回')">驳回</button>` : '<span style="color:#8B95A3;font-size:12px">已处理</span>'}</td>
+          </tr>`).join('') : `<tr><td colspan="6"><div class="empty2"><h4>暂无售后申请</h4><p>一切正常</p></div></td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+function approveRefund(id) {
+  DB.updateOrder(id, { status: '已退款' });
+  toast2('已同意退款，款项将原路退回', 'ok');
+  render(); renderMenu(curKey());
+}
+
+/* ===================================================================
+   客户 / 文章
+   =================================================================== */
+function vCustomers() {
+  const list = DB.customers();
+  return `
+  <div class="page-head">
+    <div><h1>客户管理</h1><div class="desc">共 ${list.length} 位采购客户</div></div>
+    <div class="acts"><button class="btn btn-ghost" onclick="toast2('演示环境：客户导出')">导出客户</button></div>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>客户</th><th>公司</th><th>手机</th><th>等级</th><th>订单数</th><th>累计采购</th><th>注册时间</th></tr></thead>
+        <tbody>
+          ${list.map((c) => `<tr>
+            <td><b>${esc(c.n)}</b></td>
+            <td style="font-size:12.5px">${esc(c.co)}</td>
+            <td class="num" style="font-size:12px">${esc(c.ph)}</td>
+            <td><span class="badge ${c.lv === '金牌' ? 'warn' : c.lv === '银牌' ? 'info' : 'off'}">${c.lv}</span></td>
+            <td class="num">${c.orders}</td>
+            <td class="num" style="font-weight:600">¥${comma(c.amt)}</td>
+            <td style="font-size:12px;color:#8B95A3">${c.d}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function vArticles() {
+  const list = DB.articles();
+  return `
+  <div class="page-head">
+    <div><h1>文章公告</h1><div class="desc">首页公告位与 SEO 内容源，共 ${list.length} 篇</div></div>
+    <div class="acts"><button class="btn btn-primary" onclick="editArticle()">写新文章</button></div>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>标题</th><th>分类</th><th>状态</th><th>浏览</th><th>日期</th><th>作者</th><th style="width:150px">操作</th></tr></thead>
+        <tbody>
+          ${list.map((a, i) => `<tr>
+            <td><b style="font-weight:600">${esc(a.t)}</b></td>
+            <td><span class="badge info">${a.cat}</span></td>
+            <td>${a.st === '已发布' ? '<span class="badge on">已发布</span>' : '<span class="badge off">草稿</span>'}</td>
+            <td class="num">${a.v || 0}</td>
+            <td style="font-size:12px;color:#8B95A3">${a.d}</td>
+            <td style="font-size:12.5px">${esc(a.a)}</td>
+            <td><div class="ops">
+              <button class="btn-text" onclick="editArticle(${i})">编辑</button>
+              <button class="btn-text" onclick="toggleArticle(${i})">${a.st === '已发布' ? '下线' : '发布'}</button>
+              <button class="btn-text danger" onclick="delArticle(${i})">删除</button>
+            </div></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function editArticle(i) {
+  const isNew = i == null;
+  const a = isNew ? { t: '', cat: '公告', st: '草稿', a: '运营中心' } : DB.articles()[i];
+  openModal(isNew ? '写新文章' : '编辑文章',
+    `<div class="field"><label>标题<span class="req">*</span></label><input class="input" id="a-t" value="${esc(a.t)}"></div>
+     <div class="form-grid">
+       <div class="field"><label>分类</label><select class="select" id="a-cat">
+         ${['公告', '上新', '技术', '服务'].map((c) => `<option ${a.cat === c ? 'selected' : ''}>${c}</option>`).join('')}
+       </select></div>
+       <div class="field"><label>状态</label><select class="select" id="a-st">
+         <option ${a.st === '已发布' ? 'selected' : ''}>已发布</option>
+         <option ${a.st === '草稿' ? 'selected' : ''}>草稿</option>
+       </select></div>
+     </div>
+     <div class="field"><label>正文</label><textarea class="textarea" id="a-body" rows="6" placeholder="正文内容，发布后展示在前台资讯页">${esc(a.body || '')}</textarea></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="saveArticle(${isNew ? 'null' : i})">保存</button>`);
+}
+function saveArticle(i) {
+  const list = DB.articles();
+  const t = el('a-t').value.trim();
+  if (!t) return toast2('请填写标题', 'err');
+  const item = { t, cat: el('a-cat').value, st: el('a-st').value, body: el('a-body').value, a: '运营中心', d: new Date().toISOString().slice(0, 10), v: i == null ? 0 : (list[i].v || 0) };
+  if (i == null) list.unshift(item); else list[i] = { ...list[i], ...item };
+  DB.saveArticles(list);
+  closeModal(); toast2('已保存', 'ok'); render();
+}
+function toggleArticle(i) {
+  const list = DB.articles();
+  list[i].st = list[i].st === '已发布' ? '草稿' : '已发布';
+  DB.saveArticles(list); render();
+}
+function delArticle(i) {
+  const list = DB.articles();
+  list.splice(i, 1);
+  DB.saveArticles(list); toast2('已删除'); render();
+}
+
+/* ===================================================================
+   系统设置
+   =================================================================== */
+function vSettings() {
+  const s = DB.settings();
+  return `
+  <div class="page-head">
+    <div><h1>系统设置</h1><div class="desc">店铺信息、运费规则、支付与物流渠道</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-head"><h3>店铺信息</h3></div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="field"><label>店铺名称</label><input class="input" id="s-name" value="${esc(s.shopName)}"></div>
+        <div class="field"><label>绑定域名</label><input class="input" id="s-domain" value="${esc(s.domain)}"></div>
+        <div class="field"><label>客服电话</label><input class="input" id="s-tel" value="${esc(s.tel)}"></div>
+        <div class="field"><label>业务邮箱</label><input class="input" id="s-email" value="${esc(s.email)}"></div>
+        <div class="field full"><label>公司地址</label><input class="input" id="s-addr" value="${esc(s.address)}"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-head"><h3>运费规则</h3><span class="more">前台购物车按此计算</span></div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="field"><label>包邮门槛（元）</label><input class="input" id="s-free" type="number" value="${s.freeShip}"></div>
+        <div class="field"><label>未满额运费（元）</label><input class="input" id="s-fee" type="number" value="${s.shipFee}"></div>
+        <div class="field"><label>低库存预警阈值（件）</label><input class="input" id="s-low" type="number" value="${s.lowStock}"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-head"><h3>支付渠道</h3><span class="more">需在后台配置商户号与密钥后才能真收款</span></div>
+    <div class="card-body">
+      <div class="check-row" style="flex-direction:column;gap:12px">
+        <label><input type="checkbox" id="pay-wx" ${s.pay.wx ? 'checked' : ''}> 微信支付（Native 扫码 / H5）<span class="badge on" style="margin-left:6px">已开通</span></label>
+        <label><input type="checkbox" id="pay-ali" ${s.pay.ali ? 'checked' : ''}> 支付宝（电脑网站支付）<span class="badge on" style="margin-left:6px">已开通</span></label>
+        <label><input type="checkbox" id="pay-bank" ${s.pay.bank ? 'checked' : ''}> 对公转账</label>
+        <label><input type="checkbox" id="pay-credit" ${s.pay.credit ? 'checked' : ''}> 月结账期（需企业资质审核）</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-head"><h3>物流渠道</h3></div>
+    <div class="card-body">
+      <div class="check-row" style="flex-direction:column;gap:12px">
+        <label><input type="checkbox" id="sh-sf" ${s.ship.sf ? 'checked' : ''}> 顺丰速运</label>
+        <label><input type="checkbox" id="sh-sfe" ${s.ship.sfe ? 'checked' : ''}> 顺丰特快</label>
+        <label><input type="checkbox" id="sh-pick" ${s.ship.pick ? 'checked' : ''}> 到店自提</label>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:10px">
+    <button class="btn btn-primary" onclick="saveSettings()">保存设置</button>
+    <button class="btn btn-ghost" onclick="if(confirm('确定恢复演示数据？所有修改将丢失')){localStorage.clear();location.reload()}">恢复演示数据</button>
+  </div>`;
+}
+
+function saveSettings() {
+  DB.saveSettings({
+    shopName: el('s-name').value, domain: el('s-domain').value,
+    tel: el('s-tel').value, email: el('s-email').value, address: el('s-addr').value,
+    freeShip: +el('s-free').value, shipFee: +el('s-fee').value, lowStock: +el('s-low').value,
+    pay: { wx: el('pay-wx').checked, ali: el('pay-ali').checked, bank: el('pay-bank').checked, credit: el('pay-credit').checked },
+    ship: { sf: el('sh-sf').checked, sfe: el('sh-sfe').checked, pick: el('sh-pick').checked }
+  });
+  toast2('设置已保存', 'ok');
+}
+
+/* ---------- 会话 ---------- */
+function curKey() { return ((location.hash || '#/dashboard').replace(/^#\/?/, '')).split('/')[0] || 'dashboard'; }
+function logout() {
+  localStorage.removeItem(K.session);
+  toast2('已退出登录');
+  setTimeout(() => location.href = 'index.html', 600);
+}
+
+/* ---------- 启动 ---------- */
+if (!localStorage.getItem(K.session)) {
+  location.replace('index.html');
+} else {
+  route();
+}

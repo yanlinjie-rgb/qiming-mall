@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>确认订单 — 启明芯城 CHIPSTAR</title>
+<link rel="icon" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261203">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261203">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261203">
+</head>
+<body data-page="products">
+
+<div id="site-header"></div>
+
+<main class="wrap">
+  <div class="crumb"><a href="index.html">首页</a><span class="sep">/</span><a href="cart.html">购物车</a><span class="sep">/</span><span class="cur">确认订单</span></div>
+
+  <div class="steps" id="steps">
+    <div class="st done"><span class="n">✓</span>我的购物车</div>
+    <div class="line"></div>
+    <div class="st on"><span class="n">2</span>填写订单信息</div>
+    <div class="line"></div>
+    <div class="st"><span class="n">3</span>支付并完成</div>
+  </div>
+
+  <div id="co-root"></div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/data.js?v=20261203"></script>
+<script src="assets/js/app.js?v=20261203"></script>
+<script>
+/* ---------- 取待结算商品 ---------- */
+const pickedIds = JSON.parse(localStorage.getItem('qs_picked') || '[]');
+let items = Cart.detail().filter((x) => !pickedIds.length || pickedIds.includes(x.id));
+if (!items.length) items = Cart.detail();
+
+/* 购物车为空时，不渲染结算表单 */
+if (!items.length) {
+  document.addEventListener('DOMContentLoaded', () => {});
+  window.addEventListener('load', () => {
+    document.getElementById('steps').style.display = 'none';
+    document.getElementById('co-root').innerHTML = `
+      <div class="panel empty">
+        <h4>没有待结算的商品</h4>
+        <p>先去挑点料，或回到购物车勾选商品后再来结算。</p>
+        <div style="margin-top:18px;display:flex;gap:10px;justify-content:center">
+          <a class="btn btn-primary" href="products.html">去选购</a>
+          <a class="btn btn-ghost" href="cart.html">回购物车</a>
+        </div>
+      </div>`;
+  });
+}
+
+const ADDRS = [
+  { id: 'a1', who: '王工', tel: '138****8866', region: '广东省 深圳市 福田区', detail: '华强北路 1002 号 赛格广场 25 楼 A 座', def: true },
+  { id: 'a2', who: '李经理', tel: '135****2210', region: '广东省 东莞市 长安镇', detail: '振安中路 68 号 天工科技园 3 栋 5 楼', def: false }
+];
+const SHIP = [
+  { id: 'sf', name: '顺丰标准快递', desc: '广东省内次日达，省外 2-3 天', fee: 12, tag: '推荐' },
+  { id: 'sfe', name: '顺丰特快', desc: '主要城市次日 12:00 前送达', fee: 22, tag: '' },
+  { id: 'pick', name: '到店自提', desc: '深圳市福田区华强北路门店，工作日 9:00-18:00', fee: 0, tag: '免运费' }
+];
+const PAY = [
+  { id: 'wx', name: '微信支付', desc: '扫码即时到账', color: '#09BB07', ico: '微' },
+  { id: 'ali', name: '支付宝', desc: '支持花呗分期', color: '#1677FF', ico: '支' },
+  { id: 'bank', name: '对公转账', desc: '需上传付款凭证，到账后发货', color: '#18375A', ico: '银' },
+  { id: 'credit', name: '月结账期', desc: '需通过企业资质审核', color: '#8A6A2E', ico: '账' }
+];
+
+let curAddr = 'a1', curShip = 'sf', curPay = 'wx', curInv = 'none';
+
+function calc() {
+  const goods = items.reduce((s, x) => s + x.sum, 0);
+  const ship = SHIP.find((s) => s.id === curShip).fee;
+  const discount = goods >= 500 ? 20 : 0;
+  return { goods, ship, discount, pay: Math.max(0, goods + ship - discount) };
+}
+
+function render() {
+  const c = calc();
+  const invOn = curInv === 'normal' || curInv === 'special';
+
+  $('#co-root').innerHTML = `
+  <div class="checkout-layout">
+    <div>
+      <!-- 地址 -->
+      <div class="co-block">
+        <div class="co-head"><span class="idx">1</span>收货信息</div>
+        <div class="co-body">
+          ${ADDRS.map((a) => `
+            <div class="addr-card ${curAddr === a.id ? 'on' : ''}" onclick="pickAddr('${a.id}')">
+              <div class="who">${a.who}<span class="tel">${a.tel}</span>${a.def ? '<span class="def">默认</span>' : ''}</div>
+              <div class="ad">${a.region} ${a.detail}</div>
+            </div>`).join('')}
+          <div class="addr-add" onclick="toast('新增收货地址功能将在会员中心开放')">+ 使用新地址</div>
+        </div>
+      </div>
+
+      <!-- 配送 -->
+      <div class="co-block">
+        <div class="co-head"><span class="idx">2</span>配送方式</div>
+        <div class="co-body">
+          <div class="opt-list">
+            ${SHIP.map((s) => `
+              <div class="opt-row ${curShip === s.id ? 'on' : ''}" onclick="pickShip('${s.id}')">
+                <div class="radio"></div>
+                <div><div class="t1">${s.name} ${s.tag ? `<span class="chip ${s.tag === '免运费' ? 'green' : 'orange'}" style="margin-left:6px">${s.tag}</span>` : ''}</div>
+                  <div class="t2">${s.desc}</div></div>
+                <div class="free">${s.fee === 0 ? '免运费' : '¥' + s.fee.toFixed(2)}</div>
+              </div>`).join('')}
+          </div>
+          <div style="margin-top:14px;font-size:12px;color:var(--text-3)">
+            预计发货：<b style="color:var(--down)">今天 18:00 前</b>（工作日 16:00 前下单当天发货）
+          </div>
+        </div>
+      </div>
+
+      <!-- 支付 -->
+      <div class="co-block">
+        <div class="co-head"><span class="idx">3</span>支付方式</div>
+        <div class="co-body">
+          <div class="opt-list">
+            ${PAY.map((p) => `
+              <div class="opt-row ${curPay === p.id ? 'on' : ''}" onclick="pickPay('${p.id}')">
+                <div class="radio"></div>
+                <div class="pay-ico" style="background:${p.color}">${p.ico}</div>
+                <div><div class="t1">${p.name}</div><div class="t2">${p.desc}</div></div>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <!-- 发票 -->
+      <div class="co-block">
+        <div class="co-head"><span class="idx">4</span>发票信息</div>
+        <div class="co-body">
+          <div class="opt-list">
+            <div class="opt-row ${curInv === 'none' ? 'on' : ''}" onclick="pickInv('none')">
+              <div class="radio"></div><div><div class="t1">暂不开票</div><div class="t2">可在订单完成后 30 天内补开</div></div>
+            </div>
+            <div class="opt-row ${curInv === 'normal' ? 'on' : ''}" onclick="pickInv('normal')">
+              <div class="radio"></div><div><div class="t1">增值税普通发票（电子）</div><div class="t2">开票后发送至预留邮箱</div></div>
+            </div>
+            <div class="opt-row ${curInv === 'special' ? 'on' : ''}" onclick="pickInv('special')">
+              <div class="radio"></div><div><div class="t1">增值税专用发票</div><div class="t2">需提供一般纳税人资质，可用于抵扣</div></div>
+            </div>
+          </div>
+          ${invOn ? `
+          <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="field" style="margin:0"><label>单位名称<span class="req">*</span></label><input class="input" placeholder="请输入企业全称"></div>
+            <div class="field" style="margin:0"><label>纳税人识别号<span class="req">*</span></label><input class="input" placeholder="请输入统一社会信用代码"></div>
+            ${curInv === 'special' ? `
+            <div class="field" style="margin:0"><label>注册地址</label><input class="input" placeholder="营业执照登记地址"></div>
+            <div class="field" style="margin:0"><label>开户行及账号</label><input class="input" placeholder="如：招商银行深圳分行 7559****"></div>` : ''}
+          </div>` : ''}
+        </div>
+      </div>
+
+      <!-- 商品 -->
+      <div class="co-block">
+        <div class="co-head"><span class="idx">5</span>商品清单<span style="margin-left:auto;font-size:12px;font-weight:400;color:var(--text-3)">共 ${items.reduce((s, x) => s + x.qty, 0)} 件</span></div>
+        <div class="co-items">
+          ${items.map((it) => `
+            <div class="co-item">
+              <div class="th">${artSVG(it.p.art)}</div>
+              <div>
+                <div class="nm">${it.p.name}</div>
+                <div class="mt">${it.p.brand} · ${it.p.pkg}</div>
+              </div>
+              <div class="q">¥${money(it.unit)} × ${it.qty}<b>¥${money(it.sum)}</b></div>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <!-- 备注 -->
+      <div class="co-block">
+        <div class="co-head"><span class="idx">6</span>订单备注</div>
+        <div class="co-body">
+          <textarea class="textarea" id="remark" placeholder="如需分批发货、指定批次年份、贴片前提供样品确认等，请在此说明"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 摘要 -->
+    <div>
+      <div class="sum-card">
+        <div class="hd">订单摘要</div>
+        <div class="bd">
+          <div class="sum-row"><span>商品金额</span><b>¥${money(c.goods)}</b></div>
+          <div class="sum-row"><span>运费</span><b>${c.ship === 0 ? '¥0.00' : '¥' + c.ship.toFixed(2)}</b></div>
+          <div class="sum-row"><span>优惠</span><b style="color:var(--down)">${c.discount ? '-¥' + c.discount.toFixed(2) : '¥0.00'}</b></div>
+          <div class="sum-row"><span>发票</span><b style="font-size:12px">${curInv === 'none' ? '暂不开票' : (curInv === 'normal' ? '电子普票' : '增值税专票')}</b></div>
+          <div class="sum-row big"><span>应付总额</span><b>¥${money(c.pay)}</b></div>
+        </div>
+        <div class="ft">
+          <button class="btn btn-primary btn-lg btn-block" onclick="submitOrder()">提交订单</button>
+          <div class="sum-note">
+            提交订单即表示同意《启明芯城交易条款》。<br>
+            满 ¥500 立减 ¥20 活动已自动抵扣。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function pickAddr(id) { curAddr = id; render(); }
+function pickShip(id) { curShip = id; render(); }
+function pickPay(id) { curPay = id; render(); }
+function pickInv(id) { curInv = id; render(); }
+
+/* ---------- 提交 ---------- */
+function submitOrder() {
+  const c = calc();
+  const no = 'QS' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + Math.floor(1000 + Math.random() * 9000);
+  const payName = PAY.find((p) => p.id === curPay).name;
+  const shipName = SHIP.find((s) => s.id === curShip).name;
+
+  // 从购物车移除已下单商品
+  const ids = items.map((x) => x.id);
+  Cart.write(Cart.read().filter((x) => !ids.includes(x.id)));
+  localStorage.removeItem('qs_picked');
+
+  // 记录一笔订单，供会员中心展示
+  const orders = JSON.parse(localStorage.getItem('qs_orders') || '[]');
+  orders.unshift({ no, pay: c.pay, payName, shipName, time: new Date().toLocaleString('zh-CN'), items: items.map((x) => ({ id: x.id, name: x.p.name, qty: x.qty, sum: x.sum })) });
+  localStorage.setItem('qs_orders', JSON.stringify(orders));
+
+  $('#steps').innerHTML = `
+    <div class="st done"><span class="n">✓</span>我的购物车</div><div class="line"></div>
+    <div class="st done"><span class="n">✓</span>填写订单信息</div><div class="line"></div>
+    <div class="st on"><span class="n">3</span>支付并完成</div>`;
+
+  $('#co-root').innerHTML = `
+    <div class="done-box">
+      <div class="ok"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2>订单提交成功</h2>
+      <p>我们已收到你的订单，${curShip === 'pick' ? '请到门店提货' : '仓库将在今天 18:00 前完成拣货发出'}。</p>
+      <div class="meta">
+        <div>订单号<b>${no}</b></div>
+        <div>应付金额<b style="color:var(--up)">¥${money(c.pay)}</b></div>
+        <div>支付方式<b style="font-size:13px">${payName}</b></div>
+        <div>配送方式<b style="font-size:13px">${shipName}</b></div>
+      </div>
+      <div style="margin-top:26px;display:flex;gap:12px;justify-content:center">
+        <a class="btn btn-primary" href="member.html">查看我的订单</a>
+        <a class="btn btn-ghost" href="products.html">继续采购</a>
+      </div>
+      <p style="font-size:12px;color:var(--text-3);margin-top:18px">演示环境：本单未真实发起扣款，支付网关将在后台管理系统接入。</p>
+    </div>`;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  Cart.badge();
+}
+
+render();
+</script>
+</body>
+</html>

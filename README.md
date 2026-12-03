@@ -1,0 +1,105 @@
+# 启明芯城 CHIPSTAR — 电子元器件商城
+
+面向研发与中小批量生产的电子元器件现货商城，对标立创商城的交互结构。纯静态前端 + 本地数据驱动的后台管理系统，零构建、零依赖，可直接托管在 GitHub Pages / Cloudflare Pages / 任意静态服务器。
+
+> 当前为**演示版本**：支付、物流、短信等外部服务均为占位交互，商品与订单数据存放在浏览器 localStorage。
+
+---
+
+## 在线预览
+
+- 前台商城：`https://<你的用户名>.github.io/qiming-mall/`
+- 商家后台：`https://<你的用户名>.github.io/qiming-mall/admin/`
+  - 账号 `admin` ／ 密码 `admin888`（另需输入页面上的 4 位验证码）
+
+---
+
+## 页面结构
+
+### 前台（`/`）
+
+| 文件 | 说明 |
+|---|---|
+| `index.html` | 首页：分类树、轮播、热销 Tab、品牌墙、应用方案、BOM 上传区 |
+| `products.html` | 商品列表：**多列联动筛选**（目录/品牌/归属地/封装/分类专属参数）+ 排序 + 清单/瀑布切换 |
+| `product.html` | 商品详情：阶梯价随数量实时计算、规格书下载、技术文档、替代型号、FAQ |
+| `brand.html` | 品牌专区：公司简介、官网、主营产品、该品牌在售商品 |
+| `cart.html` | 购物车：勾选、改数量、阶梯价重算、满 ¥99 包邮 |
+| `checkout.html` | 结算：收货地址、配送、支付、发票、订单摘要 |
+| `login.html` | 登录 / 注册 |
+| `member.html` | 会员中心：订单概览、状态筛选、再次购买 |
+
+### 后台（`/admin/`）
+
+单页应用（hash 路由），10 个模块：
+
+仪表盘（7 日销售折线、订单状态分布、热销榜）、商品管理（增删改查、上下架、参数编辑、规格书上传）、分类管理、库存管理（低库存预警、入库）、订单管理（详情、发货、取消）、发货管理、售后管理、客户管理、文章公告、系统设置。
+
+**前后台数据联动**：后台修改商品后会写入 `localStorage.qs_front_products`，前台加载时优先采用，下架商品自动从前台移除。
+
+---
+
+## 目录结构
+
+```
+.
+├── index.html / products.html / product.html / brand.html
+├── cart.html / checkout.html / login.html / member.html
+├── admin/
+│   ├── index.html            后台登录
+│   ├── app.html              后台主界面
+│   └── assets/{css,js}
+├── assets/
+│   ├── css/                  style(基础) home(首页) shop(列表详情) trade(交易)
+│   ├── js/
+│   │   ├── data.js           商品/品牌/分类数据（换成接口 JSON 即可对接后端）
+│   │   └── app.js            公共组件、购物车、封装 SVG 生成器
+│   ├── img/logo.png
+│   └── docs/                 40 份演示用 datasheet PDF
+└── _build-datasheets.js      根据 data.js 批量生成 PDF 的脚本
+```
+
+---
+
+## 本地运行
+
+静态站不需要构建，但**必须用 HTTP 方式打开**（`file://` 下部分浏览器会限制 localStorage）：
+
+```bash
+python -m http.server 8080
+# 然后访问 http://127.0.0.1:8080
+```
+
+重新生成规格书 PDF（可选）：
+
+```bash
+node _build-datasheets.js
+```
+
+---
+
+## 技术说明
+
+**商品图片不用实拍图**。13 种封装的 SVG 生成器（`app.js` 里的 `ART`）：QFP / SOIC / SOT / TO-220 / 贴片 / 电解 / 电感 / 模块 / 排针 / Type-C / 继电器 / DIP / OLED。按商品的 `art` 字段调用，风格统一、体积小、不依赖外部图床。
+
+**筛选是标准分面搜索**。计算某一列的候选值时先排除该列自身条件，所以勾选品牌后其它列会自动收窄到剩余可选值。
+
+**阶梯价**：由单价自动推导为 1+ / 10+(94%) / 100+(88%) / 1000+(82%) 四档，购物车按实际数量匹配对应档位。
+
+**数据层**：`assets/js/data.js`（前台）+ `admin/assets/js/store.js`（后台）。接真实后端时只需把这两处的读写换成接口调用，界面层不用动。
+
+---
+
+## 已知限制
+
+- 支付、物流查询、短信验证码、BOM 解析均为占位交互
+- 后台数据存于浏览器 localStorage，换电脑/清缓存即重置为初始演示数据
+- 演示用 datasheet PDF 每一页都带 DISCLAIMER，**不可作为设计或采购依据**，正式上线需替换为原厂文件
+
+---
+
+## 部署
+
+GitHub Pages：仓库 Settings → Pages → Source 选择 `main` 分支根目录即可。仓库内的 `.nojekyll` 用于跳过 Jekyll 处理。
+
+其他选择：Cloudflare Pages、阿里云 OSS 静态托管、腾讯云 COS + CDN。

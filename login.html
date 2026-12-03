@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 / 注册 — 启明芯城 CHIPSTAR</title>
+<link rel="icon" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261203">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261203">
+<style>
+  .login-page { max-width: 1000px; margin: 0 auto; }
+  .quick-login { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+  .quick-login a { height: 40px; border: 1px solid var(--line); border-radius: var(--r-s); display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; color: var(--text-2); }
+  .quick-login a:hover { border-color: var(--navy); color: var(--navy); }
+</style>
+</head>
+<body data-page="">
+
+<div id="site-header"></div>
+
+<main class="wrap">
+  <div class="crumb"><a href="index.html">首页</a><span class="sep">/</span><span class="cur">登录 / 注册</span></div>
+
+  <div class="login-page">
+    <div class="login-wrap">
+      <!-- 左：品牌 -->
+      <div class="login-hero">
+        <h2>登录启明芯城<br>让<em>找料</em>这件事快一点</h2>
+        <p>账号打通采购、配单与售后，历史订单与 BOM 记录随时可查。</p>
+        <ul>
+          <li><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>会员专属阶梯价，比页面价更低</li>
+          <li><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>BOM 配单一键复购，省下重复询价</li>
+          <li><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>订单物流实时跟踪，发货自动提醒</li>
+          <li><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>企业客户支持月结账期与专票</li>
+        </ul>
+        <div class="deco">
+          <svg viewBox="0 0 200 200" fill="none">
+            <circle cx="100" cy="100" r="78" stroke="rgba(255,255,255,.12)"/>
+            <circle cx="100" cy="100" r="52" stroke="rgba(250,112,26,.35)"/>
+            <circle cx="100" cy="100" r="24" fill="rgba(250,112,26,.18)"/>
+            <path d="M100 22v156M22 100h156" stroke="rgba(255,255,255,.07)"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 右：表单 -->
+      <div class="login-form">
+        <div class="ltabs">
+          <button class="on" data-tab="login">账号登录</button>
+          <button data-tab="reg">注册新账号</button>
+        </div>
+
+        <!-- 登录 -->
+        <div id="pane-login">
+          <div class="field">
+            <label>手机号 / 邮箱</label>
+            <input class="input" id="li-acc" type="text" placeholder="请输入手机号或邮箱" value="13800138000">
+          </div>
+          <div class="field">
+            <label>密码</label>
+            <input class="input" id="li-pwd" type="password" placeholder="请输入登录密码" value="123456">
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:12.5px">
+            <label style="display:flex;align-items:center;gap:6px;color:var(--text-3)"><input type="checkbox" checked style="accent-color:var(--orange)">记住账号</label>
+            <a href="#" style="color:var(--navy)">忘记密码？</a>
+          </div>
+          <button class="btn btn-primary btn-lg btn-block" onclick="doLogin()">登 录</button>
+          <div class="quick-login">
+            <a href="javascript:;" onclick="toast('演示环境：微信登录需接入开放平台')">
+              <svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#09BB07"/><path d="M5 6.5a2 2 0 1 1 4 0" stroke="#fff" stroke-width="1.2" fill="none"/></svg>微信
+            </a>
+            <a href="javascript:;" onclick="toast('演示环境：企业微信登录待接入')">企业微信</a>
+            <a href="javascript:;" onclick="toast('演示环境：手机验证码登录待接入')">验证码登录</a>
+          </div>
+          <div class="login-foot">还没有账号？<a href="javascript:;" onclick="switchTab('reg')">立即免费注册</a></div>
+        </div>
+
+        <!-- 注册 -->
+        <div id="pane-reg" style="display:none">
+          <div class="field">
+            <label>手机号<span class="req">*</span></label>
+            <input class="input" type="text" placeholder="请输入手机号">
+          </div>
+          <div class="field">
+            <label>短信验证码<span class="req">*</span></label>
+            <div class="code-row">
+              <input class="input" type="text" placeholder="6 位验证码">
+              <button class="btn btn-ghost" onclick="sendCode(this)">获取验证码</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>设置密码<span class="req">*</span></label>
+            <input class="input" type="password" placeholder="8-20 位，含字母与数字">
+          </div>
+          <div class="field">
+            <label>公司名称（选填）</label>
+            <input class="input" type="text" placeholder="填写后可申请企业账期与专票">
+          </div>
+          <label class="agree"><input type="checkbox" checked>我已阅读并同意<a href="#">《用户注册协议》</a>与<a href="#">《隐私政策》</a></label>
+          <button class="btn btn-primary btn-lg btn-block" onclick="toast('注册成功，已为你自动登录','ok');setTimeout(()=>location.href='member.html',900)">注 册</button>
+          <div class="login-foot">已有账号？<a href="javascript:;" onclick="switchTab('login')">直接登录</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/data.js?v=20261203"></script>
+<script src="assets/js/app.js?v=20261203"></script>
+<script>
+function switchTab(k) {
+  $$('.ltabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === k));
+  $('#pane-login').style.display = k === 'login' ? 'block' : 'none';
+  $('#pane-reg').style.display = k === 'reg' ? 'block' : 'none';
+}
+$$('.ltabs button').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+if (location.hash === '#reg') switchTab('reg');
+
+function doLogin() {
+  const acc = $('#li-acc').value.trim();
+  if (!acc) return toast('请输入手机号或邮箱', 'err');
+  localStorage.setItem('qs_user', acc);
+  toast('登录成功，欢迎回来', 'ok');
+  setTimeout(() => location.href = 'member.html', 700);
+}
+function sendCode(btn) {
+  btn.disabled = true;
+  let n = 60;
+  btn.textContent = n + 's 后重发';
+  const t = setInterval(() => {
+    n--;
+    btn.textContent = n + 's 后重发';
+    if (n <= 0) { clearInterval(t); btn.disabled = false; btn.textContent = '获取验证码'; }
+  }, 1000);
+  toast('验证码已发送（演示环境不实际下发）', 'ok');
+}
+</script>
+</body>
+</html>

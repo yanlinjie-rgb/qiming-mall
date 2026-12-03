@@ -1,0 +1,231 @@
+/* ===================================================================
+   启明芯城 后台 — 数据层
+   数据存 localStorage，接口化设计：接真后端时只需替换本文件的读写实现
+   =================================================================== */
+
+const K = {
+  products: 'qs_admin_products',
+  orders: 'qs_admin_orders',
+  customers: 'qs_admin_customers',
+  articles: 'qs_admin_articles',
+  settings: 'qs_admin_settings',
+  session: 'qs_admin_session',
+  seeded: 'qs_admin_seeded_v2'
+};
+
+const read = (k, def) => {
+  try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; }
+  catch (e) { return def; }
+};
+const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+/* ---------- 格式化 ---------- */
+const money2 = (n) => (n == null || isNaN(n) ? '0.00' : n >= 1 ? n.toFixed(2) : n.toFixed(4));
+const comma = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const shortNum = (n) => n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + '万' : comma(n);
+
+/* ---------- 种子数据 ---------- */
+const SEED_ORDERS = [
+  { c: '王工', co: '深圳市恒锐电子有限公司', ph: '138****8866', st: '待发货', pm: '微信支付', items: [['C1001', 250], ['C1023', 2000]], addr: '广东省 深圳市 福田区 华强北路 1002 号赛格广场 25 楼 A 座', d: 0 },
+  { c: '李经理', co: '东莞天工智能科技', ph: '135****2210', st: '待发货', pm: '对公转账', items: [['C1011', 500], ['C1024', 4000]], addr: '广东省 东莞市 长安镇 振安中路 68 号天工科技园 3 栋', d: 0 },
+  { c: '陈工', co: '广州云芯物联', ph: '137****5521', st: '待收货', pm: '支付宝', items: [['C1004', 650]], addr: '广东省 广州市 天河区 天河北路 233 号中信广场', d: 1 },
+  { c: '赵主管', co: '佛山顺德美的电子配套', ph: '139****7788', st: '待收货', pm: '微信支付', items: [['C1034', 100], ['C1033', 500]], addr: '广东省 佛山市 顺德区 北滘镇 工业大道', d: 2 },
+  { c: '刘工', co: '深圳前海智控', ph: '186****3344', st: '已完成', pm: '微信支付', items: [['C1002', 740], ['C1016', 3000]], addr: '广东省 深圳市 南山区 前海自贸区', d: 3 },
+  { c: '周经理', co: '惠州华阳通用', ph: '158****9900', st: '已完成', pm: '对公转账', items: [['C1015', 200]], addr: '广东省 惠州市 仲恺高新区 和畅五路', d: 3 },
+  { c: '吴工', co: '中山古镇灯饰方案', ph: '133****1234', st: '已完成', pm: '支付宝', items: [['C1012', 2500], ['C1027', 1500]], addr: '广东省 中山市 古镇镇 灯饰大道', d: 4 },
+  { c: '郑工', co: '珠海格力电器研发', ph: '189****4455', st: '待付款', pm: '待支付', items: [['C1003', 250]], addr: '广东省 珠海市 香洲区 金鸡西路', d: 4 },
+  { c: '孙工', co: '深圳创维-RGB', ph: '150****6677', st: '已完成', pm: '微信支付', items: [['C1037', 100], ['C1038', 200]], addr: '广东省 深圳市 宝安区 石岩街道', d: 5 },
+  { c: '马工', co: '广州视源股份', ph: '136****8899', st: '已取消', pm: '微信支付', items: [['C1031', 1000]], addr: '广东省 广州市 黄埔区 科学城', d: 5 },
+  { c: '胡工', co: '东莞华为机器', ph: '134****2200', st: '已完成', pm: '对公转账', items: [['C1009', 2500], ['C1010', 3000]], addr: '广东省 东莞市 松山湖', d: 6 },
+  { c: '林工', co: '深圳大疆创新', ph: '188****3311', st: '待发货', pm: '支付宝', items: [['C1029', 2000], ['C1030', 5000]], addr: '广东省 深圳市 南山区 高新南九道', d: 0 },
+  { c: '黄经理', co: '惠州比亚迪电子', ph: '159****4433', st: '已完成', pm: '对公转账', items: [['C1021', 5000], ['C1022', 3000]], addr: '广东省 惠州市 大亚湾', d: 6 },
+  { c: '徐工', co: '深圳汇顶科技', ph: '185****7711', st: '待收货', pm: '微信支付', items: [['C1013', 45]], addr: '广东省 深圳市 南山区 科技园', d: 2 },
+  { c: '何工', co: '中山明阳电气', ph: '132****5588', st: '退款中', pm: '微信支付', items: [['C1018', 3000]], addr: '广东省 中山市 火炬开发区', d: 1 }
+];
+
+const SEED_CUSTOMERS = [
+  { n: '王工', co: '深圳市恒锐电子有限公司', ph: '138****8866', lv: '金牌', orders: 26, amt: 186420, d: '2024-03-12' },
+  { n: '李经理', co: '东莞天工智能科技', ph: '135****2210', lv: '金牌', orders: 18, amt: 124800, d: '2025-01-08' },
+  { n: '陈工', co: '广州云芯物联', ph: '137****5521', lv: '银牌', orders: 9, amt: 42800, d: '2025-06-20' },
+  { n: '赵主管', co: '佛山顺德美的电子配套', ph: '139****7788', lv: '金牌', orders: 34, amt: 312600, d: '2023-11-02' },
+  { n: '刘工', co: '深圳前海智控', ph: '186****3344', lv: '银牌', orders: 12, amt: 68400, d: '2025-09-15' },
+  { n: '周经理', co: '惠州华阳通用', ph: '158****9900', lv: '金牌', orders: 21, amt: 156200, d: '2024-07-19' },
+  { n: '郑工', co: '珠海格力电器研发', ph: '189****4455', lv: '普通', orders: 3, amt: 8600, d: '2026-02-11' },
+  { n: '林工', co: '深圳大疆创新', ph: '188****3311', lv: '金牌', orders: 15, amt: 98400, d: '2024-12-03' }
+];
+
+const SEED_ARTICLES = [
+  { t: '2026 年春节放假及发货安排', cat: '公告', st: '已发布', v: 2860, d: '2026-11-28', a: '运营中心' },
+  { t: '新增 GigaDevice 全系现货，GD32 可直接替换 STM32', cat: '上新', st: '已发布', v: 1420, d: '2026-11-26', a: '采购部' },
+  { t: 'DC-DC 选型：电感值到底怎么算', cat: '技术', st: '已发布', v: 3980, d: '2026-11-20', a: '技术支持' },
+  { t: 'BOM 配单支持替代料推荐，附风险等级说明', cat: '服务', st: '已发布', v: 960, d: '2026-11-15', a: '运营中心' },
+  { t: '贴片电容直流偏压下的容值衰减，选型别只看标称值', cat: '技术', st: '草稿', v: 0, d: '2026-12-02', a: '技术支持' },
+  { t: '12 月账期客户对账通知', cat: '公告', st: '草稿', v: 0, d: '2026-12-03', a: '财务部' }
+];
+
+/* ---------- 初始化 ---------- */
+function seedIfEmpty() {
+  if (localStorage.getItem(K.seeded)) return;
+
+  /* 商品：从公开商品库复制，补后台字段 */
+  /* 故意压低几个型号的库存，让「库存预警」有演示样本 */
+  const LOW = { C1011: 3200, C1016: 1800, C1022: 860, C1033: 450, C1014: 2600 };
+  const prods = (typeof PRODUCTS !== 'undefined' ? PRODUCTS : []).map((p, i) => ({
+    id: p.id, name: p.name, brand: p.brand, brandCn: p.brandCn,
+    cat: p.cat, cat2: p.cat2, art: p.art, pkg: p.pkg, mpq: p.mpq, unit: p.unit,
+    price: p.price, stock: LOW[p.id] != null ? LOW[p.id] : p.stock, sold: p.sold, flags: p.flags || [],
+    params: p.params, desc: p.desc,
+    status: i % 13 === 12 ? '下架' : '上架',
+    doc: 'assets/docs/' + p.id + '.pdf',
+    updated: new Date(Date.now() - i * 36e5 * 7).toISOString().slice(0, 10)
+  }));
+  write(K.products, prods);
+
+  /* 订单 */
+  const orders = SEED_ORDERS.map((o, i) => {
+    const items = o.items.map(([id, qty]) => {
+      const p = prods.find((x) => x.id === id) || prods[0];
+      return { id, name: p.name, brand: p.brand, pkg: p.pkg, qty, price: p.price };
+    });
+    const goods = items.reduce((s, x) => s + x.price * x.qty, 0);
+    const dt = new Date(Date.now() - o.d * 864e5 - i * 36e5);
+    return {
+      id: 'QS' + dt.toISOString().slice(0, 10).replace(/-/g, '') + String(1000 + i).slice(-4),
+      customer: o.c, company: o.co, phone: o.ph,
+      items, goods: +goods.toFixed(2),
+      freight: goods >= 99 ? 0 : 12,
+      total: +(goods + (goods >= 99 ? 0 : 12)).toFixed(2),
+      status: o.st, payMethod: o.pm,
+      addr: o.addr,
+      express: o.st === '待收货' || o.st === '已完成' ? { company: '顺丰速运', no: 'SF' + (7300000000 + i * 137) } : null,
+      createdAt: dt.toISOString().slice(0, 16).replace('T', ' ')
+    };
+  });
+  write(K.orders, orders);
+  write(K.customers, SEED_CUSTOMERS);
+  write(K.articles, SEED_ARTICLES);
+  write(K.settings, {
+    shopName: '启明芯城 CHIPSTAR',
+    domain: 'www.chipstar.cn',
+    tel: '400-826-1120',
+    email: 'sales@chipstar.cn',
+    address: '深圳市福田区华强北路 1002 号赛格广场 25 楼',
+    freeShip: 99, shipFee: 12,
+    pay: { wx: true, ali: true, bank: true, credit: false },
+    ship: { sf: true, sfe: true, pick: true },
+    lowStock: 5000
+  });
+  localStorage.setItem(K.seeded, '1');
+}
+
+/* ---------- API ---------- */
+const DB = {
+  /* 商品 */
+  products() { return read(K.products, []); },
+  saveProducts(list) { write(K.products, list); },
+  product(id) { return DB.products().find((p) => p.id === id); },
+  upsertProduct(p) {
+    const list = DB.products();
+    const i = list.findIndex((x) => x.id === p.id);
+    p.updated = new Date().toISOString().slice(0, 10);
+    if (i >= 0) list[i] = { ...list[i], ...p };
+    else list.unshift(p);
+    DB.saveProducts(list);
+    syncToFront();
+    return p;
+  },
+  deleteProduct(id) {
+    DB.saveProducts(DB.products().filter((p) => p.id !== id));
+    syncToFront();
+  },
+  toggleProduct(id) {
+    const list = DB.products();
+    const p = list.find((x) => x.id === id);
+    if (p) { p.status = p.status === '上架' ? '下架' : '上架'; DB.saveProducts(list); syncToFront(); }
+    return p;
+  },
+  nextProductId() {
+    const nums = DB.products().map((p) => +String(p.id).replace(/\D/g, '')).filter((n) => !isNaN(n));
+    return 'C' + (Math.max(1000, ...nums) + 1);
+  },
+
+  /* 订单 */
+  orders() { return read(K.orders, []); },
+  saveOrders(list) { write(K.orders, list); },
+  order(id) { return DB.orders().find((o) => o.id === id); },
+  updateOrder(id, patch) {
+    const list = DB.orders();
+    const o = list.find((x) => x.id === id);
+    if (o) Object.assign(o, patch);
+    DB.saveOrders(list);
+    return o;
+  },
+  shipOrder(id, company, no) {
+    return DB.updateOrder(id, { status: '待收货', express: { company, no } });
+  },
+
+  /* 客户 / 内容 / 设置 */
+  customers() { return read(K.customers, []); },
+  articles() { return read(K.articles, []); },
+  saveArticles(list) { write(K.articles, list); },
+  settings() { return read(K.settings, {}); },
+  saveSettings(s) { write(K.settings, { ...DB.settings(), ...s }); },
+
+  /* 统计 */
+  stats() {
+    const orders = DB.orders();
+    const prods = DB.products();
+    const today = new Date().toISOString().slice(0, 10);
+    const todayOrders = orders.filter((o) => o.createdAt.slice(0, 10) === today && o.status !== '已取消');
+    const todayAmt = todayOrders.reduce((s, o) => s + o.total, 0);
+    const waitShip = orders.filter((o) => o.status === '待发货').length;
+    const waitPay = orders.filter((o) => o.status === '待付款').length;
+    const lowStock = prods.filter((p) => p.stock > 0 && p.stock < 5000).length;
+    const totalAmt = orders.filter((o) => o.status !== '已取消').reduce((s, o) => s + o.total, 0);
+    return { todayOrders: todayOrders.length, todayAmt, waitShip, waitPay, lowStock, totalAmt, orderCount: orders.length, prodCount: prods.length };
+  },
+
+  /* 近 7 天销售 */
+  sales7() {
+    const orders = DB.orders().filter((o) => o.status !== '已取消' && o.status !== '待付款');
+    const out = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 864e5);
+      const key = d.toISOString().slice(0, 10);
+      const list = orders.filter((o) => o.createdAt.slice(0, 10) === key);
+      out.push({
+        date: key.slice(5),
+        amt: list.reduce((s, o) => s + o.total, 0),
+        cnt: list.length
+      });
+    }
+    return out;
+  }
+};
+
+/* 把后台改动同步给前台（前台会读这个键覆盖静态数据） */
+function syncToFront() {
+  const list = DB.products().map((p) => ({
+    id: p.id, name: p.name, brand: p.brand, brandCn: p.brandCn, cat: p.cat, cat2: p.cat2,
+    art: p.art, pkg: p.pkg, mpq: p.mpq, unit: p.unit, price: p.price, stock: p.stock,
+    sold: p.sold, flags: p.flags, params: p.params, desc: p.desc, status: p.status
+  }));
+  localStorage.setItem('qs_front_products', JSON.stringify(list));
+}
+
+/* ---------- Toast ---------- */
+function toast2(msg, type = '') {
+  let box = document.getElementById('toast-box');
+  if (!box) { box = document.createElement('div'); box.id = 'toast-box'; document.body.appendChild(box); }
+  const el = document.createElement('div');
+  el.className = 'toast2 ' + type;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity .3s, transform .3s';
+    el.style.opacity = '0'; el.style.transform = 'translateY(-8px)';
+    setTimeout(() => el.remove(), 320);
+  }, 2200);
+}
+
+seedIfEmpty();

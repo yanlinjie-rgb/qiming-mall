@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商品详情 — 启明芯城 CHIPSTAR</title>
+<link rel="icon" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261203">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261203">
+</head>
+<body data-page="products">
+
+<div id="site-header"></div>
+
+<main class="wrap" id="app">
+  <div class="crumb" id="crumb"></div>
+  <div id="pd-root"></div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/data.js?v=20261203"></script>
+<script src="assets/js/app.js?v=20261203"></script>
+<script>
+/* ---------- 取商品 ---------- */
+const pid = new URLSearchParams(location.search).get('id');
+const P0 = findProduct(pid) || PRODUCTS[0];
+
+let qtyNow = Math.max(1, P0.mpq >= 100 ? P0.mpq : 1);
+
+/* ---------- 封装外形图 ---------- */
+function pkgSVG(p) {
+  const isQFP = /QFP|QFN/.test(p.pkg);
+  const isMod = p.art === 'module' || p.art === 'header' || p.art === 'usb' || p.art === 'oled';
+  const w = isMod ? 200 : 160, h = isQFP ? 160 : 120;
+  const x = (300 - w) / 2, y = (300 - h) / 2;
+  return `<svg viewBox="0 0 300 300" fill="none">
+    <g opacity=".5" stroke="#B9C4D2" stroke-width="1">
+      <path d="M20 20h26M20 20v26M280 20h-26M280 20v26M20 280h26M20 280v-26M280 280h-26M280 280v-26"/>
+    </g>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#E7ECF3" stroke="#9FAFC2" stroke-width="1.4"/>
+    <rect x="${x + 16}" y="${y + 16}" width="${w - 32}" height="${h - 32}" rx="3" fill="none" stroke="#BCC8D6" stroke-dasharray="4 4"/>
+    <circle cx="${x + 26}" cy="${y + 26}" r="4" fill="#8FA0B5"/>
+    <path d="M${x} ${y - 22}h${w}" stroke="#8D97A5" stroke-width="1"/>
+    <path d="M${x} ${y - 26}v8M${x + w} ${y - 26}v8" stroke="#8D97A5" stroke-width="1"/>
+    <text x="150" y="${y - 32}" text-anchor="middle" font-size="11" fill="#5B6675" font-family="monospace">${p.pkg.split(' ')[0]}</text>
+    <text x="150" y="282" text-anchor="middle" font-size="10.5" fill="#A9B2BF">封装外形示意 · 具体尺寸以原厂图纸为准</text>
+  </svg>`;
+}
+
+/* ---------- 二维码（装饰） ---------- */
+function qrSVG(seed) {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) % 99991;
+  const g = 13, cell = 4;
+  let rects = '';
+  for (let y = 0; y < g; y++) {
+    for (let x = 0; x < g; x++) {
+      const inBox = (x < 4 && y < 4) || (x > g - 5 && y < 4) || (x < 4 && y > g - 5);
+      if (inBox) continue;
+      h = (h * 1103515245 + 12345) % 2147483648;
+      if ((h >> 8) % 100 < 46) rects += `<rect x="${x * cell}" y="${y * cell}" width="${cell}" height="${cell}"/>`;
+    }
+  }
+  const eye = (ox, oy) => `<rect x="${ox * cell}" y="${oy * cell}" width="${4 * cell}" height="${4 * cell}" fill="none" stroke="#18375A" stroke-width="${cell}"/>
+    <rect x="${(ox + 1.4) * cell}" y="${(oy + 1.4) * cell}" width="${1.2 * cell}" height="${1.2 * cell}"/>`;
+  return `<svg viewBox="0 0 ${g * cell} ${g * cell}" width="100%" fill="#18375A">
+    ${rects}${eye(0, 0)}${eye(g - 4, 0)}${eye(0, g - 4)}</svg>`;
+}
+
+/* ---------- 阶梯价表 ---------- */
+function ladderTable(p) {
+  return `<table class="pd-ladder">
+    <tr><th>数量</th><th>单价（含税）</th><th>相对单价</th></tr>
+    ${p.ladder.map(([q, pr], i) => `<tr>
+      <td>${intcomma(q)}${i === p.ladder.length - 1 ? '+' : ' ~'} ${i === p.ladder.length - 1 ? '' : intcomma(p.ladder[i + 1][0] - 1)}</td>
+      <td>¥${money(pr)}</td>
+      <td>${i === 0 ? '标准价' : '-' + Math.round((1 - pr / p.price) * 100) + '%'}</td>
+    </tr>`).join('')}
+  </table>`;
+}
+
+/* ---------- 替代型号 ---------- */
+function altList(p) {
+  const alts = PRODUCTS.filter((x) => x.id !== p.id && (x.cat2 === p.cat2 || x.cat === p.cat)).slice(0, 3);
+  return alts.map((a) => `
+    <tr>
+      <td><a href="product.html?id=${a.id}">${a.name}</a></td>
+      <td>${a.brand}</td>
+      <td>${a.pkg}</td>
+      <td class="num">¥${money(a.price)}</td>
+      <td>${intcomma(a.stock)}</td>
+      <td><span class="chip ${a.pkg.split('-')[0] === p.pkg.split('-')[0] ? 'green' : 'orange'}">${a.pkg.split('-')[0] === p.pkg.split('-')[0] ? 'Pin 兼容' : '需改板'}</span></td>
+    </tr>`).join('');
+}
+
+/* ---------- 渲染 ---------- */
+$('#crumb').innerHTML = `<a href="index.html">首页</a><span class="sep">/</span>
+  <a href="products.html">全部商品</a><span class="sep">/</span>
+  <a href="products.html?cat=${P0.cat}">${(CATS.find((c) => c.key === P0.cat) || {}).name}</a><span class="sep">/</span>
+  <span class="cur">${P0.name}</span>`;
+
+$('#app').innerHTML += `
+<div class="pd-top">
+  <!-- 图 -->
+  <div class="pd-gallery">
+    <div class="main" id="main-img">${artSVG(P0.art)}</div>
+    <div class="pd-thumbs">
+      <div class="t on" data-k="0">${artSVG(P0.art)}</div>
+      <div class="t" data-k="1">${pkgSVG(P0)}</div>
+    </div>
+  </div>
+
+  <!-- 信息 -->
+  <div class="pd-info">
+    <h1>${P0.name}</h1>
+    <div class="pd-brandrow">
+      <a class="b brand-link" href="brand.html?b=${encodeURIComponent(P0.brand)}">${P0.brand}</a>
+      <a class="brand-link2" href="brand.html?b=${encodeURIComponent(P0.brand)}">${P0.brandCn}</a>
+      <a class="brand-more" href="brand.html?b=${encodeURIComponent(P0.brand)}">品牌页 ›</a>
+      <span class="sep">|</span>
+      <span>商品编号 ${P0.id}</span>
+      <span class="sep">|</span>
+      <span>${P0.cat2}</span>
+    </div>
+    <div class="pd-badges">
+      <span class="chip green">原厂正品</span>
+      <span class="chip">RoHS</span>
+      <span class="chip">${P0.pkg}</span>
+      <span class="chip">整盘 ${P0.mpq} ${P0.unit}</span>
+      ${(P0.flags || []).includes('hot') ? '<span class="chip orange">热销</span>' : ''}
+      ${(P0.flags || []).includes('new') ? '<span class="chip orange">新上架</span>' : ''}
+    </div>
+
+    <div class="pd-docline">
+      <a class="doc-link" href="assets/docs/${P0.id}.pdf" download="${P0.name}_Datasheet.pdf">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 11v5M9.8 14l2.2 2.2 2.2-2.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        数据手册 Datasheet
+        <b>PDF</b>
+      </a>
+      <span class="sep2"></span>
+      <a class="doc-link plain" href="javascript:;" onclick="showTab(5)">
+        全部技术文档（4）
+        <svg width="12" height="12" viewBox="0 0 10 10" fill="none"><path d="M3.5 1.5L7 5l-3.5 3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </div>
+
+    <div class="pd-attrs">
+      ${P0.params.slice(0, 6).map((x) => `<div class="a"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}
+    </div>
+
+    <div class="pd-pricebox">
+      ${ladderTable(P0)}
+    </div>
+
+    <div class="pd-buy">
+      <div class="qty">
+        <button onclick="stepQty(-1)">−</button>
+        <input id="qty" type="number" value="${qtyNow}" min="1" onchange="onQty(this.value)">
+        <button onclick="stepQty(1)">+</button>
+      </div>
+      <button class="btn btn-primary" onclick="addNow()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 4h2.2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.55L21 8H6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 10.5v4M10.5 12.5h4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        加入购物车
+      </button>
+      <button class="btn btn-navy" onclick="buyNow()">立即购买</button>
+      <div class="pd-tip">
+        单价 <b id="unit-now">¥${money(unitPrice(P0, qtyNow))}</b>
+        <span style="color:#D5DBE3">|</span> 合计 <b id="sum-now">¥${money(unitPrice(P0, qtyNow) * qtyNow)}</b>
+        <span style="color:#D5DBE3">|</span> 满 ¥99 包邮
+      </div>
+      <div class="pd-hint" id="ladder-hint"></div>
+    </div>
+  </div>
+
+  <!-- 侧栏 -->
+  <div class="pd-side">
+    <h4>库存与交期</h4>
+    <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div>现货 <b class="num">${intcomma(P0.stock)}</b> ${P0.unit}（深圳仓）</div></div>
+    <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div>16:00 前下单 <b>当天发货</b></div></div>
+    <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div>最小包装 <b>${P0.mpq}</b> ${P0.unit}，可拆零</div></div>
+    <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div>已售 <b class="num">${intcomma(P0.sold)}</b> ${P0.unit}</div></div>
+    <div class="divider"></div>
+    <h4>服务保障</h4>
+    <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 1.8l4.8 1.7v4c0 2.9-2 5.2-4.8 6.5C5.2 12.7 3.2 10.4 3.2 7.5v-4z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><div>原厂授权渠道，可提供 COC / 追溯</div></div>
+    <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.6v4l2.4 1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><div>7 天无理由退换（未拆封）</div></div>
+    <div class="divider"></div>
+    <div class="qrcode">
+      <div class="box">${qrSVG(P0.id)}</div>
+      <p>微信扫码 · 联系工程师选型</p>
+    </div>
+  </div>
+</div>
+
+<!-- 详情 -->
+<div class="pd-detail">
+  <div class="tabs" id="pd-tabs">
+    <button class="on" data-t="0">商品详情</button>
+    <button data-t="1">技术参数</button>
+    <button data-t="2">封装与包装</button>
+    <button data-t="3">替代型号</button>
+    <button data-t="4">常见问题</button>
+    <button data-t="5">技术文档</button>
+  </div>
+  <div class="pd-content" id="pd-content"></div>
+</div>`;
+
+/* ---------- tab 内容 ---------- */
+const TAB_HTML = [
+  `<h3>产品描述</h3><p>${P0.desc}</p>
+   <h3>核心特性</h3>
+   <p style="color:#1F2733">
+     · ${P0.params.slice(0, 3).map((x) => x[0] + ' ' + x[1]).join('，')}<br>
+     · 封装 ${P0.pkg}，适配常规 SMT 贴片工艺<br>
+     · 工作温度范围覆盖工业级应用场景<br>
+     · 原厂原包装，提供批次追溯与 COC 证明
+   </p>
+   <h3>典型应用</h3>
+   <p>${P0.cat2}相关方案，涵盖消费电子、工业控制、通信设备与物联网终端。选型时请重点核对工作电压、封装尺寸与温度等级是否满足设计要求。</p>`,
+
+  `<h3>完整技术参数</h3>
+   <table class="spec-table">
+     <tr><th>商品编号</th><td>${P0.id}</td></tr>
+     <tr><th>型号</th><td>${P0.name}</td></tr>
+     <tr><th>品牌</th><td>${P0.brand}（${P0.brandCn}）</td></tr>
+     <tr><th>分类</th><td>${P0.cat2}</td></tr>
+     ${P0.params.map((x) => `<tr><th>${x[0]}</th><td>${x[1]}</td></tr>`).join('')}
+     <tr><th>封装</th><td>${P0.pkg}</td></tr>
+     <tr><th>最小包装</th><td>${P0.mpq} ${P0.unit}</td></tr>
+     <tr><th>环保属性</th><td>RoHS  compliant</td></tr>
+   </table>`,
+
+  `<h3>封装信息</h3>
+   <p>本商品封装为 <b>${P0.pkg}</b>。PCB 设计时请以原厂最新数据手册中的推荐焊盘尺寸（Land Pattern）为准，注意焊盘长度、宽度与间距公差，避免出现立碑、连锡或虚焊。</p>
+   <div style="max-width:340px;margin:18px 0">${pkgSVG(P0)}</div>
+   <h3>包装方式</h3>
+   <p>标准包装：${P0.mpq} ${P0.unit} / 盘（卷带编带），适合自动贴片机生产。小批量订单按数量分装于防静电袋，附标签注明型号、批次与数量。</p>
+   <h3>存储建议</h3>
+   <p>未开封状态下建议存放于温度 5~30℃、相对湿度 &lt;60% RH 的环境中。MSL 等级较高的器件开封后请在规定时间内完成回流焊，超期需按规范烘烤。</p>`,
+
+  `<h3>可替代型号参考</h3>
+   <p>以下型号为同类别可参考的替代方案。<b>是否为 Pin-to-Pin 完全兼容，请务必核对原厂数据手册后再切换</b>，封装一致不代表电气参数完全等效。</p>
+   <table class="alt-table">
+     <tr><th>型号</th><th>品牌</th><th>封装</th><th>单价</th><th>库存</th><th>兼容性判断</th></tr>
+     ${altList(P0)}
+   </table>
+   <p style="margin-top:14px;font-size:12.5px;color:#8D97A5">兼容性判断为系统基于封装名的初步归类，仅供筛选参考，不构成技术结论。需要工程师确认替代风险，可联系在线客服。</p>`,
+
+  `<h3>常见问题</h3>
+   <dl>
+     <div class="faq-item"><dt><span class="q">Q</span>1 只也卖吗？</dt><dd>可以。全站支持一件起订、拆零供应，研发打样无需整盘采购。小批量按防静电袋分装。</dd></div>
+     <div class="faq-item"><dt><span class="q">Q</span>价格是否含税？能开专票吗？</dt><dd>页面展示均为含税单价。下单时选择"增值税专用发票"并填写开票信息，出货后 3 个工作日内开具。</dd></div>
+     <div class="faq-item"><dt><span class="q">Q</span>怎么确认是原厂正品？</dt><dd>所有物料来自原厂或授权代理渠道，可提供 COC（合格证明）与批次追溯信息。若检测为非正品，假一赔十。</dd></div>
+     <div class="faq-item"><dt><span class="q">Q</span>下单后多久发货？</dt><dd>深圳仓现货，工作日 16:00 前下单当天发出，16:00 后顺延至下一工作日。默认顺丰，满 ¥99 包邮。</dd></div>
+     <div class="faq-item"><dt><span class="q">Q</span>能帮忙确认这个型号能不能替代我板子上的料吗？</dt><dd>可以。把原型号、封装截图和板子上的实际工作条件发给工程师，我们会逐项比对电压、电流、引脚定义与温度等级后给出结论。</dd></div>
+   </dl>`,
+
+  `<h3>技术文档</h3>
+   <p>以下资料由启明芯城整理提供。数据手册为原厂发布版本的镜像，<b>设计定型前请以原厂官网最新版本为准</b>；封装图纸与认证文件可联系在线客服索取加盖公章的正式版。</p>
+   <table class="doc-table">
+     <tr><th>文档名称</th><th>类型</th><th>语言</th><th>版本</th><th>大小</th><th>操作</th></tr>
+     <tr>
+       <td><b>${P0.name} Datasheet</b></td><td>数据手册</td><td>英文</td><td>Rev.A</td><td>PDF</td>
+       <td><a class="doc-dl" href="assets/docs/${P0.id}.pdf" download="${P0.name}_Datasheet.pdf">下载</a><span class="sep3">|</span><a href="assets/docs/${P0.id}.pdf" target="_blank" rel="noopener">在线预览</a></td>
+     </tr>
+     <tr>
+       <td>${P0.name} 封装图纸（Package Drawing）</td><td>封装图纸</td><td>英文</td><td>Rev.A</td><td>PDF</td>
+       <td><a href="javascript:;" onclick="toast('封装图纸请联系在线客服索取','')">申请</a></td>
+     </tr>
+     <tr>
+       <td>RoHS 符合性声明（CoC）</td><td>认证文件</td><td>中/英</td><td>—</td><td>PDF</td>
+       <td><a href="javascript:;" onclick="toast('RoHS 声明随货可提供，也可联系客服先行索取','')">申请</a></td>
+     </tr>
+     <tr>
+       <td>${P0.cat2} 选型与应用建议</td><td>应用笔记</td><td>中文</td><td>—</td><td>在线</td>
+       <td><a href="javascript:;" onclick="toast('应用笔记整理中，可先咨询工程师','')">查看</a></td>
+     </tr>
+   </table>
+   <div class="doc-note">
+     <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4M8 4.6v.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+     <span>本站数据手册仅供选型参考。批量采购前，请向业务确认物料批次、生产年份与包装形式。</span>
+   </div>`
+];
+
+function showTab(i) {
+  $$('#pd-tabs button').forEach((b, k) => b.classList.toggle('on', k === i));
+  $('#pd-content').innerHTML = TAB_HTML[i];
+}
+showTab(0);
+$$('#pd-tabs button').forEach((b) => b.addEventListener('click', () => showTab(+b.dataset.t)));
+
+/* ---------- 图切换 ---------- */
+$$('.pd-thumbs .t').forEach((t) => t.addEventListener('click', () => {
+  $$('.pd-thumbs .t').forEach((x) => x.classList.remove('on'));
+  t.classList.add('on');
+  $('#main-img').innerHTML = t.dataset.k === '0' ? artSVG(P0.art) : pkgSVG(P0);
+}));
+
+/* ---------- 数量 ---------- */
+function paintPrice() {
+  $('#qty').value = qtyNow;
+  const u = unitPrice(P0, qtyNow);
+  $('#unit-now').textContent = '¥' + money(u);
+  $('#sum-now').textContent = '¥' + money(u * qtyNow);
+  const next = P0.ladder.find(([q]) => q > qtyNow);
+  const hint = $('#ladder-hint');
+  if (next) {
+    hint.textContent = `再买 ${intcomma(next[0] - qtyNow)} ${P0.unit}，单价可降至 ¥${money(next[1])}`;
+    hint.style.display = 'flex';
+  } else {
+    hint.textContent = '已达到最优阶梯价';
+    hint.style.display = 'flex';
+  }
+}
+function stepQty(d) { qtyNow = Math.max(1, qtyNow + d); paintPrice(); }
+function onQty(v) { qtyNow = Math.max(1, parseInt(v) || 1); paintPrice(); }
+function addNow() { Cart.add(P0.id, qtyNow); }
+function buyNow() { Cart.add(P0.id, qtyNow); setTimeout(() => location.href = 'checkout.html', 500); }
+
+/* ---------- 相关推荐 ---------- */
+const rec = PRODUCTS.filter((p) => p.id !== P0.id).slice(0, 5);
+$('#app').insertAdjacentHTML('beforeend', `
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">相关推荐</div>
+      <a class="more-link" href="products.html?cat=${P0.cat}">查看更多 →</a>
+    </div>
+    <div class="p-grid-5">${rec.map(cardHTML).join('')}</div>
+  </div>`);
+
+document.title = P0.name + ' — 启明芯城 CHIPSTAR';
+</script>
+</body>
+</html>

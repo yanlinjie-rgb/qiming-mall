@@ -1,0 +1,508 @@
+/* ===================================================================
+   启明芯城 — 前端商品数据（模板演示用）
+   后期接后端时，只需把 PRODUCTS / CATS 换成接口返回的 JSON 即可
+   =================================================================== */
+
+/* 生成四档阶梯价：1+ / 10+ / 100+ / 1000+ */
+function L(p) {
+  const r = (x) => {
+    if (x >= 10) return +x.toFixed(2);
+    if (x >= 1) return +x.toFixed(3);
+    if (x >= 0.1) return +x.toFixed(4);
+    return +x.toFixed(4);
+  };
+  return [[1, r(p)], [10, r(p * 0.94)], [100, r(p * 0.88)], [1000, r(p * 0.82)]];
+}
+
+/* ---------- 分类树 ---------- */
+const CATS = [
+  {
+    key: 'ic', name: '集成电路 IC',
+    icon: 'M8 8h8v8H8zM12 3v5M12 16v5M3 12h5M16 12h5',
+    groups: [
+      { h: '处理器 / 存储', links: ['STM32 单片机', 'GD32 单片机', '8 位 MCU', 'ESP32 / ESP8266', 'EEPROM / Flash'] },
+      { h: '电源管理', links: ['DC-DC 降压', 'DC-DC 升压', 'LDO 线性稳压', '充电管理 IC', '电压基准'] },
+      { h: '信号链 / 接口', links: ['运算放大器', '比较器', 'USB 转串口', 'RS232 / RS485', '电平转换'] }
+    ]
+  },
+  {
+    key: 'dis', name: '分立器件',
+    icon: 'M4 12h4M16 12h4M8 7v10l7-5zM15 7v10',
+    groups: [
+      { h: '二极管', links: ['肖特基二极管', '开关二极管', '稳压二极管', 'TVS 瞬态抑制', '整流桥'] },
+      { h: '三极管', links: ['NPN 小信号', 'PNP 小信号', '数字三极管', '达林顿管'] },
+      { h: '场效应管', links: ['N 沟道 MOSFET', 'P 沟道 MOSFET', '功率 MOS', 'IGBT'] }
+    ]
+  },
+  {
+    key: 'pas', name: '被动元件',
+    icon: 'M3 12h7M14 12h7M10 6v12M14 6v12',
+    groups: [
+      { h: '电容', links: ['贴片陶瓷电容 MLCC', '钽电容', '铝电解电容', '薄膜电容', '安规电容'] },
+      { h: '电阻', links: ['贴片厚膜电阻', '合金采样电阻', '高压电阻', '电位器', '排阻'] },
+      { h: '电感 / 磁珠', links: ['功率电感', '叠层电感', '共模电感', '磁珠', '变压器'] }
+    ]
+  },
+  {
+    key: 'con', name: '连接器',
+    icon: 'M7 9h10v5a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3zM10 9V5M14 9V5',
+    groups: [
+      { h: '板对板 / 线对板', links: ['排针排母', '简牛 / 牛角', 'FPC / FFC 座', '板对板连接器'] },
+      { h: '接口连接器', links: ['USB Type-C', 'USB Type-A', 'HDMI 座', 'RJ45 网口', 'DC 电源座'] },
+      { h: '接线端子', links: ['螺钉式端子', '弹簧式端子', '插拔式端子', '栅栏端子'] }
+    ]
+  },
+  {
+    key: 'sen', name: '传感器',
+    icon: 'M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0zM5 7a9 9 0 0 0 0 10M19 7a9 9 0 0 1 0 10',
+    groups: [
+      { h: '环境感知', links: ['温湿度传感器', '温度传感器', '气压传感器', '气体传感器'] },
+      { h: '运动 / 姿态', links: ['六轴 IMU', '加速度计', '霍尔传感器', '干簧管'] },
+      { h: '光 / 声 / 距离', links: ['光敏传感器', '红外对管', '超声波测距', '麦克风'] }
+    ]
+  },
+  {
+    key: 'mod', name: '电源与模块',
+    icon: 'M13 3L6 13h5l-1 8 7-10h-5z',
+    groups: [
+      { h: '电源模块', links: ['DC-DC 降压模块', '隔离电源模块', 'AC-DC 模块', '锂电池充电模块'] },
+      { h: '无线模块', links: ['WiFi 模块', '蓝牙模块', 'LoRa 模块', '4G / Cat.1 模块'] },
+      { h: '显示 / 功能模块', links: ['OLED 显示屏', 'TFT 彩屏', '继电器模块', '开发板'] }
+    ]
+  },
+  {
+    key: 'too', name: '工具与辅料',
+    icon: 'M14.6 3.2a5 5 0 0 0-4.7 6.9L4 15.9 8.1 20l5.8-5.9a5 5 0 1 0 .7-10.9z',
+    groups: [
+      { h: '焊接耗材', links: ['焊锡丝', '锡膏', '助焊剂', '吸锡带', '热风枪'] },
+      { h: '测试工具', links: ['万用表', '示波器', '逻辑分析仪', '烧录器'] },
+      { h: '辅料', links: ['导热硅脂', '三防漆', '高温胶带', '防静电手环'] }
+    ]
+  }
+];
+
+/* ---------- 商品库 ---------- */
+const PRODUCTS = [
+  {
+    id: 'C1001', name: 'STM32F103C8T6', brand: 'ST', brandCn: '意法半导体',
+    cat: 'ic', cat2: '单片机/MCU', art: 'ic', pkg: 'LQFP-48', mpq: 250, unit: '个',
+    price: 5.85, stock: 128600, sold: 8642, flags: ['hot'],
+    params: [['内核', 'ARM Cortex-M3'], ['主频', '72 MHz'], ['Flash', '64 KB'], ['SRAM', '20 KB'],
+             ['工作电压', '2.0 ~ 3.6 V'], ['I/O 数量', '37'], ['工作温度', '-40 ~ +85 ℃']],
+    desc: 'STM32F103C8T6 是意法半导体主流增强型 ARM Cortex-M3 内核微控制器，72MHz 主频、64KB Flash、20KB SRAM，集成 2 路 12 位 ADC、3 路 USART、2 路 SPI、2 路 I2C、CAN 与 USB 全速接口。LQFP-48 封装，适合工控板、电机驱动、数据采集等通用嵌入式场景。'
+  },
+  {
+    id: 'C1002', name: 'STM32G030F6P6', brand: 'ST', brandCn: '意法半导体',
+    cat: 'ic', cat2: '单片机/MCU', art: 'ic', pkg: 'TSSOP-20', mpq: 740, unit: '个',
+    price: 3.20, stock: 45200, sold: 3210, flags: ['new'],
+    params: [['内核', 'ARM Cortex-M0+'], ['主频', '64 MHz'], ['Flash', '32 KB'], ['SRAM', '8 KB'],
+             ['工作电压', '2.0 ~ 3.6 V'], ['I/O 数量', '16'], ['工作温度', '-40 ~ +85 ℃']],
+    desc: 'STM32G0 系列入门级 Cortex-M0+ MCU，性价比突出，内置 12 位 ADC 与多路定时器，适合小家电、传感器节点、LED 控制等成本敏感型设计。'
+  },
+  {
+    id: 'C1003', name: 'GD32F103C8T6', brand: 'GigaDevice', brandCn: '兆易创新',
+    cat: 'ic', cat2: '单片机/MCU', art: 'ic', pkg: 'LQFP-48', mpq: 250, unit: '个',
+    price: 4.60, stock: 96400, sold: 6120, flags: ['hot'],
+    params: [['内核', 'ARM Cortex-M3'], ['主频', '108 MHz'], ['Flash', '64 KB'], ['SRAM', '20 KB'],
+             ['工作电压', '2.6 ~ 3.6 V'], ['I/O 数量', '37'], ['工作温度', '-40 ~ +85 ℃']],
+    desc: '兆易创新 GD32F103 系列，与 STM32F103 引脚兼容、主频更高（108MHz），可直接替换升级，广泛用于现有 STM32 方案的国产化替代。'
+  },
+  {
+    id: 'C1004', name: 'ESP32-WROOM-32E (4MB)', brand: 'Espressif', brandCn: '乐鑫科技',
+    cat: 'mod', cat2: '无线模块', art: 'module', pkg: 'SMD-38', mpq: 650, unit: '个',
+    price: 13.60, stock: 23800, sold: 4520, flags: ['hot'],
+    params: [['芯片', 'ESP32-D0WD-V3'], ['无线', 'WiFi 802.11 b/g/n + BLE 4.2'], ['Flash', '4 MB'],
+             ['工作电压', '3.0 ~ 3.6 V'], ['天线', '板载 PCB 天线'], ['工作温度', '-40 ~ +85 ℃']],
+    desc: '乐鑫 ESP32-WROOM-32E 模组，双核 240MHz Xtensa LX6，集成 WiFi 与蓝牙双模，4MB SPI Flash，板载 PCB 天线并通过 SRRC/FCC/CE 认证，是物联网终端最主流的联网方案。'
+  },
+  {
+    id: 'C1005', name: 'ESP-12F (ESP8266)', brand: 'Ai-Thinker', brandCn: '安信可',
+    cat: 'mod', cat2: '无线模块', art: 'module', pkg: 'SMD-22', mpq: 800, unit: '个',
+    price: 6.20, stock: 51200, sold: 7830, flags: [],
+    params: [['芯片', 'ESP8266EX'], ['无线', 'WiFi 802.11 b/g/n'], ['Flash', '4 MB'],
+             ['工作电压', '3.0 ~ 3.6 V'], ['接口', 'UART / HSPI / I2C'], ['工作温度', '-40 ~ +85 ℃']],
+    desc: '安信可 ESP-12F 是 ESP8266 系列中引脚最全、最常用的模组，板载 4MB Flash，支持 AT 指令与 SDK 二次开发，适合智能插座、传感器上报等轻量联网场景。'
+  },
+  {
+    id: 'C1006', name: 'CH340C', brand: 'WCH', brandCn: '沁恒微电子',
+    cat: 'ic', cat2: '接口芯片', art: 'soic', pkg: 'SOP-16', mpq: 50, unit: '个',
+    price: 2.10, stock: 186000, sold: 15200, flags: ['hot'],
+    params: [['功能', 'USB 转串口'], ['接口', 'USB 2.0 全速 / UART'], ['波特率', '50 bps ~ 2 Mbps'],
+             ['工作电压', '3.3 V / 5 V'], ['内置晶振', '是'], ['工作温度', '-40 ~ +85 ℃']],
+    desc: '沁恒 CH340C 内置晶振，无需外部 12MHz 晶体即可工作，外围极简。支持 3.3V/5V 供电，兼容 CH340G 引脚，是 USB 转 TTL 最常用的国产方案。'
+  },
+  {
+    id: 'C1007', name: 'MAX3232ESE+T', brand: 'Maxim', brandCn: '亚德诺',
+    cat: 'ic', cat2: '接口芯片', art: 'soic', pkg: 'SOIC-16', mpq: 50, unit: '个',
+    price: 3.80, stock: 32600, sold: 2180, flags: [],
+    params: [['功能', 'RS-232 收发器'], ['通道', '2 收 2 发'], ['数据率', '250 kbps'],
+             ['工作电压', '3.0 ~ 5.5 V'], ['外置电容', '4 × 0.1μF'], ['工作温度', '-40 ~ +85 ℃']],
+    desc: 'MAX3232 双通道 RS-232 电平转换芯片，3.0~5.5V 宽压工作，仅需 4 个 0.1μF 电荷泵电容，用于 MCU 与 PC 串口之间的电平转换。'
+  },
+  {
+    id: 'C1008', name: 'NE555DR', brand: 'TI', brandCn: '德州仪器',
+    cat: 'ic', cat2: '逻辑/定时', art: 'soic', pkg: 'SOIC-8', mpq: 2500, unit: '个',
+    price: 0.28, stock: 420000, sold: 32600, flags: [],
+    params: [['功能', '单定时器'], ['供电范围', '4.5 ~ 16 V'], ['输出电流', '±200 mA'],
+             ['静态电流', '3 mA'], ['工作温度', '-40 ~ +85 ℃'], ['封装', 'SOIC-8']],
+    desc: '经典 555 定时器，可配置为单稳态、无稳态、施密特触发等模式，用于延时、振荡、PWM 发生等通用电路。'
+  },
+  {
+    id: 'C1009', name: 'LM358DR', brand: 'TI', brandCn: '德州仪器',
+    cat: 'ic', cat2: '运放/比较器', art: 'soic', pkg: 'SOIC-8', mpq: 2500, unit: '个',
+    price: 0.26, stock: 386000, sold: 28900, flags: [],
+    params: [['通道', '双运放'], ['带宽', '1.2 MHz'], ['压摆率', '0.5 V/μs'],
+             ['供电范围', '3 ~ 32 V（单/双电源）'], ['输入失调', '2 mV'], ['工作温度', '-40 ~ +85 ℃']],
+    desc: 'LM358 双运放，单电源 3~32V 宽压工作，可做信号放大、滤波、比较、恒流源等，是通用模拟电路最常备的运放之一。'
+  },
+  {
+    id: 'C1010', name: 'TL431AIDBZR', brand: 'TI', brandCn: '德州仪器',
+    cat: 'ic', cat2: '电源管理', art: 'sot', pkg: 'SOT-23-3', mpq: 3000, unit: '个',
+    price: 0.19, stock: 268000, sold: 18600, flags: [],
+    params: [['类型', '可调并联稳压源'], ['基准电压', '2.495 V'], ['精度', '±1%'],
+             ['输出范围', '2.5 ~ 36 V'], ['灌电流', '1 ~ 100 mA'], ['工作温度', '-40 ~ +125 ℃']],
+    desc: 'TL431 精密可调基准源，常用作开关电源反馈、ADC 基准、过压保护阈值设定，SOT-23 小封装适合高密度布板。'
+  },
+  {
+    id: 'C1011', name: 'AMS1117-3.3', brand: 'AMS', brandCn: 'AMC',
+    cat: 'ic', cat2: '电源管理', art: 'sot', pkg: 'SOT-223', mpq: 2500, unit: '个',
+    price: 0.32, stock: 520000, sold: 68200, flags: ['hot'],
+    params: [['类型', 'LDO 线性稳压'], ['输出电压', '3.3 V (固定)'], ['最大电流', '1 A'],
+             ['压差', '1.1 V @ 1A'], ['输入电压', '≤ 15 V'], ['工作温度', '-40 ~ +125 ℃']],
+    desc: 'AMS1117-3.3 是应用最广的 1A 低压差线性稳压器，固定 3.3V 输出，外围仅需输入输出各一颗电容。注意压差约 1.1V，输入 5V 转 3.3V 时需考虑散热。'
+  },
+  {
+    id: 'C1012', name: 'MP1584EN', brand: 'MPS', brandCn: '芯源系统',
+    cat: 'ic', cat2: '电源管理', art: 'soic', pkg: 'SOIC-8', mpq: 2500, unit: '个',
+    price: 1.05, stock: 76400, sold: 9800, flags: ['new'],
+    params: [['类型', '同步降压 DC-DC'], ['输入电压', '4.5 ~ 28 V'], ['输出电流', '3 A'],
+             ['开关频率', '100 kHz ~ 1.5 MHz 可调'], ['基准电压', '0.8 V'], ['工作温度', '-40 ~ +125 ℃']],
+    desc: 'MPS MP1584 高效率同步降压转换器，4.5~28V 宽输入、3A 输出，开关频率可调，是 12V/24V 转 5V 系统的主流方案。'
+  },
+  {
+    id: 'C1013', name: 'LM2596S-5.0', brand: 'TI', brandCn: '德州仪器',
+    cat: 'ic', cat2: '电源管理', art: 'to220', pkg: 'TO-263-5', mpq: 45, unit: '个',
+    price: 2.35, stock: 42800, sold: 7300, flags: [],
+    params: [['类型', '降压 DC-DC'], ['输入电压', '4.5 ~ 40 V'], ['输出', '5.0 V 固定'],
+             ['输出电流', '3 A'], ['开关频率', '150 kHz'], ['工作温度', '-40 ~ +125 ℃']],
+    desc: 'LM2596 经典降压开关稳压器，内置开关管，外围仅需电感、二极管与电容，5V/3A 输出，工业与车载场景使用极广。'
+  },
+  {
+    id: 'C1014', name: 'TPS5430DDAR', brand: 'TI', brandCn: '德州仪器',
+    cat: 'ic', cat2: '电源管理', art: 'soic', pkg: 'SOIC-8', mpq: 2500, unit: '个',
+    price: 4.60, stock: 18600, sold: 2140, flags: [],
+    params: [['类型', '降压 DC-DC'], ['输入电压', '5.5 ~ 36 V'], ['输出电流', '3 A'],
+             ['开关频率', '500 kHz'], ['基准电压', '1.221 V'], ['工作温度', '-40 ~ +125 ℃']],
+    desc: 'TPS5430 高集成 3A 降压转换器，500kHz 高开关频率可减小电感体积，内置补偿网络，适合空间受限的工业电源设计。'
+  },
+  {
+    id: 'C1015', name: 'IRF540NPBF', brand: 'Infineon', brandCn: '英飞凌',
+    cat: 'dis', cat2: '场效应管', art: 'to220', pkg: 'TO-220AB', mpq: 50, unit: '个',
+    price: 1.65, stock: 62400, sold: 8100, flags: [],
+    params: [['类型', 'N 沟道 MOSFET'], ['Vds', '100 V'], ['Id', '33 A'],
+             ['Rds(on)', '44 mΩ @ Vgs=10V'], ['Vgs(th)', '2 ~ 4 V'], ['功耗', '130 W']],
+    desc: 'IRF540N 是应用最广的 100V/33A N 沟道功率 MOSFET，低导通电阻，适合电机驱动、开关电源、大电流负载开关。TO-220 封装便于加装散热片。'
+  },
+  {
+    id: 'C1016', name: 'IRLML6402TRPBF', brand: 'Infineon', brandCn: '英飞凌',
+    cat: 'dis', cat2: '场效应管', art: 'sot', pkg: 'SOT-23-3', mpq: 3000, unit: '个',
+    price: 0.23, stock: 216000, sold: 26400, flags: [],
+    params: [['类型', 'P 沟道 MOSFET'], ['Vds', '-20 V'], ['Id', '-3.7 A'],
+             ['Rds(on)', '65 mΩ @ Vgs=-4.5V'], ['Vgs(th)', '-0.9 V'], ['功耗', '1.3 W']],
+    desc: 'IRLML6402 低压 P 沟道 MOSFET，-20V/-3.7A，栅极阈值低，可直接由 3.3V GPIO 驱动，常用作电源通路切换与反接保护。'
+  },
+  {
+    id: 'C1017', name: '2N7002', brand: 'CJ', brandCn: '长电科技',
+    cat: 'dis', cat2: '场效应管', art: 'sot', pkg: 'SOT-23-3', mpq: 3000, unit: '个',
+    price: 0.05, stock: 860000, sold: 128000, flags: [],
+    params: [['类型', 'N 沟道 MOSFET'], ['Vds', '60 V'], ['Id', '115 mA'],
+             ['Rds(on)', '7.5 Ω @ Vgs=10V'], ['Vgs(th)', '1 ~ 2.5 V'], ['功耗', '200 mW']],
+    desc: '2N7002 小信号 N 沟道 MOS，SOT-23 封装，用于电平转换、小电流开关、LED 驱动，是最通用的贴片 MOS 之一。'
+  },
+  {
+    id: 'C1018', name: 'S8050 (J3Y)', brand: 'CJ', brandCn: '长电科技',
+    cat: 'dis', cat2: '三极管', art: 'sot', pkg: 'SOT-23-3', mpq: 3000, unit: '个',
+    price: 0.04, stock: 1200000, sold: 156000, flags: [],
+    params: [['类型', 'NPN 小信号三极管'], ['Vceo', '25 V'], ['Ic', '500 mA'],
+             ['hFE', '120 ~ 400'], ['功耗', '300 mW'], ['封装', 'SOT-23']],
+    desc: 'S8050 NPN 通用小功率三极管，Ic 达 500mA，常用于继电器驱动、LED 驱动、信号放大。'
+  },
+  {
+    id: 'C1019', name: 'SS34', brand: 'CJ', brandCn: '长电科技',
+    cat: 'dis', cat2: '二极管', art: 'smd', pkg: 'SMA (DO-214AC)', mpq: 5000, unit: '个',
+    price: 0.06, stock: 940000, sold: 142000, flags: ['hot'],
+    params: [['类型', '肖特基二极管'], ['Vrrm', '40 V'], ['If', '3 A'],
+             ['Vf', '0.5 V @ 3A'], ['封装', 'SMA'], ['工作温度', '-55 ~ +150 ℃']],
+    desc: 'SS34 3A/40V 肖特基二极管，低正向压降、快速恢复，用于开关电源续流、反接保护、整流电路。'
+  },
+  {
+    id: 'C1020', name: '1N4148W', brand: 'CJ', brandCn: '长电科技',
+    cat: 'dis', cat2: '二极管', art: 'smd', pkg: 'SOD-123', mpq: 3000, unit: '个',
+    price: 0.03, stock: 2400000, sold: 286000, flags: [],
+    params: [['类型', '高速开关二极管'], ['Vrrm', '100 V'], ['If', '150 mA'],
+             ['trr', '4 ns'], ['封装', 'SOD-123'], ['工作温度', '-55 ~ +150 ℃']],
+    desc: '1N4148W 贴片高速开关二极管，100V/150mA，反向恢复时间 4ns，用于信号隔离、钳位、续流。'
+  },
+  {
+    id: 'C1021', name: 'SMAJ12A', brand: 'Littelfuse', brandCn: '力特',
+    cat: 'dis', cat2: '二极管', art: 'smd', pkg: 'SMA (DO-214AC)', mpq: 5000, unit: '个',
+    price: 0.21, stock: 168000, sold: 14200, flags: [],
+    params: [['类型', 'TVS 瞬态抑制（单向）'], ['Vbr', '13.3 ~ 14.7 V'], ['Vwm', '12 V'],
+             ['Ppk', '400 W'], ['封装', 'SMA'], ['工作温度', '-55 ~ +150 ℃']],
+    desc: 'SMAJ12A 单向 TVS 二极管，400W 峰值脉冲功率，12V 工作电压，用于电源输入端浪涌与 ESD 防护。'
+  },
+  {
+    id: 'C1022', name: 'SMBJ5.0A', brand: 'Littelfuse', brandCn: '力特',
+    cat: 'dis', cat2: '二极管', art: 'smd', pkg: 'SMB (DO-214AA)', mpq: 3000, unit: '个',
+    price: 0.29, stock: 96000, sold: 8600, flags: [],
+    params: [['类型', 'TVS 瞬态抑制（单向）'], ['Vbr', '6.4 ~ 7.0 V'], ['Vwm', '5 V'],
+             ['Ppk', '600 W'], ['封装', 'SMB'], ['工作温度', '-55 ~ +150 ℃']],
+    desc: 'SMBJ5.0A 600W 单向 TVS，5V 工作电压，常用于 USB 接口、MCU IO 口的浪涌防护。'
+  },
+  {
+    id: 'C1023', name: '0805 10μF 25V X5R', brand: 'Samsung', brandCn: '三星电机',
+    cat: 'pas', cat2: '贴片电容', art: 'smd', pkg: '0805 (2012)', mpq: 2000, unit: '个',
+    price: 0.046, stock: 1820000, sold: 320000, flags: ['hot'],
+    params: [['容值', '10 μF'], ['耐压', '25 V'], ['介质', 'X5R'], ['精度', '±10%'],
+             ['封装', '0805'], ['工作温度', '-55 ~ +85 ℃']],
+    desc: '三星 0805 10μF/25V X5R 贴片陶瓷电容，大容量小体积，用于电源去耦与滤波。注意 X5R 直流偏压下容值会衰减，精密滤波建议留余量。'
+  },
+  {
+    id: 'C1024', name: '0603 100nF 50V X7R', brand: 'Yageo', brandCn: '国巨',
+    cat: 'pas', cat2: '贴片电容', art: 'smd', pkg: '0603 (1608)', mpq: 4000, unit: '个',
+    price: 0.0085, stock: 6200000, sold: 860000, flags: [],
+    params: [['容值', '100 nF'], ['耐压', '50 V'], ['介质', 'X7R'], ['精度', '±10%'],
+             ['封装', '0603'], ['工作温度', '-55 ~ +125 ℃']],
+    desc: '国巨 0603 100nF/50V X7R，IC 电源脚标准去耦电容，-55~125℃ 宽温稳定，是 BOM 里用量最大的元件之一。'
+  },
+  {
+    id: 'C1025', name: '0805 10KΩ 1% 1/8W', brand: 'Yageo', brandCn: '国巨',
+    cat: 'pas', cat2: '贴片电阻', art: 'smd', pkg: '0805 (2012)', mpq: 5000, unit: '个',
+    price: 0.0062, stock: 8600000, sold: 1240000, flags: [],
+    params: [['阻值', '10 kΩ'], ['精度', '±1%'], ['功率', '1/8 W'], ['温漂', '±100 ppm/℃'],
+             ['封装', '0805'], ['工作温度', '-55 ~ +155 ℃']],
+    desc: '国巨 0805 厚膜贴片电阻 10KΩ ±1%，上拉/下拉、分压最常用阻值，编带盘装适合 SMT 贴片。'
+  },
+  {
+    id: 'C1026', name: '1206 0.1Ω 1% 合金采样电阻', brand: 'UniOhm', brandCn: '厚声',
+    cat: 'pas', cat2: '贴片电阻', art: 'smd', pkg: '1206 (3216)', mpq: 4000, unit: '个',
+    price: 0.028, stock: 324000, sold: 42600, flags: [],
+    params: [['阻值', '0.1 Ω'], ['精度', '±1%'], ['功率', '1 W'], ['温漂', '±50 ppm/℃'],
+             ['封装', '1206'], ['类型', '合金电流采样']],
+    desc: '1206 合金电流采样电阻，0.1Ω ±1%、1W 功率、低温漂，用于电源输出电流检测与电池管理。'
+  },
+  {
+    id: 'C1027', name: '10μH 2A 功率电感', brand: 'Sunlord', brandCn: '顺络电子',
+    cat: 'pas', cat2: '电感', art: 'ind', pkg: 'CD54 (5.8×5.2mm)', mpq: 1500, unit: '个',
+    price: 0.23, stock: 142000, sold: 18600, flags: [],
+    params: [['电感量', '10 μH'], ['额定电流', '2 A'], ['直流电阻', '68 mΩ'],
+             ['精度', '±20%'], ['类型', '绕线屏蔽'], ['工作温度', '-40 ~ +125 ℃']],
+    desc: '顺络 CD54 绕线功率电感，10μH/2A，磁屏蔽结构漏磁小，是 DC-DC 降压电路的常用储能电感。'
+  },
+  {
+    id: 'C1028', name: '220μF 25V 铝电解电容', brand: 'NCC', brandCn: '黑金刚',
+    cat: 'pas', cat2: '铝电解电容', art: 'cap', pkg: '插件 D8×12mm', mpq: 500, unit: '个',
+    price: 0.36, stock: 86000, sold: 12400, flags: [],
+    params: [['容值', '220 μF'], ['耐压', '25 V'], ['精度', '±20%'], ['寿命', '8000 h @ 105℃'],
+             ['ESR', '低阻抗'], ['封装', '直插 D8×12']],
+    desc: '黑金刚低阻抗铝电解电容，220μF/25V，105℃ 长寿命 8000 小时，用于电源输入输出滤波与储能。'
+  },
+  {
+    id: 'C1029', name: 'DS18B20', brand: 'Maxim', brandCn: '亚德诺',
+    cat: 'sen', cat2: '温度传感器', art: 'sot', pkg: 'TO-92', mpq: 2000, unit: '个',
+    price: 3.90, stock: 62800, sold: 9400, flags: ['hot'],
+    params: [['类型', '单总线数字温度传感器'], ['测温范围', '-55 ~ +125 ℃'], ['精度', '±0.5 ℃ (-10~85℃)'],
+             ['分辨率', '9 ~ 12 bit 可设'], ['供电', '3.0 ~ 5.5 V'], ['接口', '1-Wire']],
+    desc: 'DS18B20 单总线数字温度传感器，无需外部 ADC，一根数据线可挂多颗，出厂唯一 64 位 ID，广泛用于测温、恒温控制、冷链监测。'
+  },
+  {
+    id: 'C1030', name: 'MPU-6050', brand: 'TDK InvenSense', brandCn: 'TDK 应美盛',
+    cat: 'sen', cat2: '运动传感器', art: 'ic', pkg: 'QFN-24', mpq: 5000, unit: '个',
+    price: 6.80, stock: 23400, sold: 3820, flags: [],
+    params: [['类型', '六轴姿态传感器'], ['陀螺量程', '±250 ~ ±2000 °/s'], ['加速度量程', '±2 ~ ±16 g'],
+             ['接口', 'I2C / SPI'], ['供电', '2.375 ~ 3.46 V'], ['内置', 'DMP 运动处理单元']],
+    desc: 'MPU-6050 集成三轴陀螺仪与三轴加速度计，内置 DMP 可硬件解算姿态，广泛用于无人机、平衡车、体感手柄。'
+  },
+  {
+    id: 'C1031', name: 'USB Type-C 16P 母座', brand: 'Luxshare', brandCn: '立讯精密',
+    cat: 'con', cat2: 'USB 连接器', art: 'usb', pkg: 'SMD 贴板式', mpq: 1000, unit: '个',
+    price: 0.58, stock: 286000, sold: 42600, flags: ['hot'],
+    params: [['针数', '16 Pin'], ['接口', 'USB 2.0 Type-C'], ['额定电流', '3 A'],
+             ['插拔寿命', '10000 次'], ['安装方式', '沉板 SMD'], ['工作温度', '-30 ~ +85 ℃']],
+    desc: '16Pin USB Type-C 母座，支持正反插与 3A 供电，沉板贴片安装，适用于小家电、开发板、消费电子的充电与数据接口。'
+  },
+  {
+    id: 'C1032', name: '2.54mm 单排排针 1×40P', brand: 'BOOMELE', brandCn: '博穆',
+    cat: 'con', cat2: '排针排母', art: 'header', pkg: '直插 1×40P', mpq: 1000, unit: '个',
+    price: 0.19, stock: 620000, sold: 186000, flags: [],
+    params: [['间距', '2.54 mm'], ['针数', '1 × 40P'], ['针长', '11.5 mm'],
+             ['材质', '黄铜镀金'], ['额定电流', '3 A'], ['工作温度', '-40 ~ +105 ℃']],
+    desc: '2.54mm 标准单排排针，40 针可掰断使用，黄铜镀金针脚抗氧化，用于模块引出、调试接口、DUPPONT 连接。'
+  },
+  {
+    id: 'C1033', name: 'KF301-2P 接线端子', brand: 'KEFA', brandCn: '科发',
+    cat: 'con', cat2: '接线端子', art: 'header', pkg: '直插 5.08mm', mpq: 500, unit: '个',
+    price: 0.26, stock: 142000, sold: 26400, flags: [],
+    params: [['间距', '5.08 mm'], ['位数', '2P'], ['额定电流', '15 A'],
+             ['额定电压', '300 V'], ['接线方式', '螺钉压接'], ['可接线径', '22 ~ 14 AWG']],
+    desc: 'KF301 螺钉式接线端子，5.08mm 间距 2 位，15A 大电流承载，用于电源输入、电机接线、工业控制板。'
+  },
+  {
+    id: 'C1034', name: 'SRD-05VDC-SL-C 继电器', brand: 'Songle', brandCn: '松乐',
+    cat: 'con', cat2: '继电器', art: 'relay', pkg: 'DIP 5 脚', mpq: 100, unit: '个',
+    price: 1.38, stock: 76400, sold: 12800, flags: [],
+    params: [['线圈电压', '5 V DC'], ['触点形式', 'SPDT (1C)'], ['触点容量', '10 A / 250VAC'],
+             ['线圈功率', '0.36 W'], ['吸合时间', '≤10 ms'], ['电气寿命', '10 万次']],
+    desc: '松乐 SRD 系列 5V 继电器，10A/250VAC 触点容量，一组转换触点，是智能开关、家电控制最常用的继电器。'
+  },
+  {
+    id: 'C1035', name: 'TLP521-1 光耦', brand: 'Toshiba', brandCn: '东芝',
+    cat: 'dis', cat2: '光耦', art: 'dip', pkg: 'DIP-4', mpq: 100, unit: '个',
+    price: 0.48, stock: 96000, sold: 14200, flags: [],
+    params: [['类型', '光电晶体管耦合器'], ['隔离电压', '5000 Vrms'], ['CTR', '50 ~ 600%'],
+             ['正向电流', '25 mA'], ['集电极电压', '55 V'], ['封装', 'DIP-4']],
+    desc: 'TLP521-1 通用光耦，5000Vrms 隔离电压，用于强弱电隔离、开关量输入检测、PLC 数字量通道。'
+  },
+  {
+    id: 'C1036', name: 'LM7805CT', brand: 'TI', brandCn: '德州仪器',
+    cat: 'ic', cat2: '电源管理', art: 'to220', pkg: 'TO-220', mpq: 45, unit: '个',
+    price: 1.20, stock: 86400, sold: 19600, flags: [],
+    params: [['类型', '线性稳压 LDO'], ['输出电压', '5.0 V 固定'], ['最大电流', '1.5 A'],
+             ['压差', '2 V @ 1A'], ['输入电压', '≤ 35 V'], ['工作温度', '0 ~ +125 ℃']],
+    desc: 'LM7805 三端固定稳压器，5V/1.5A 输出，外围极简、抗干扰强，适合继电器、显示模块等对纹波敏感的负载。压差较大，输入电压高时注意散热。'
+  },
+  {
+    id: 'C1037', name: '0.96 寸 OLED 显示屏 SSD1306', brand: '中景园', brandCn: '中景园电子',
+    cat: 'mod', cat2: '显示模块', art: 'oled', pkg: '模块 4Pin', mpq: 100, unit: '个',
+    price: 8.60, stock: 28600, sold: 6200, flags: ['new'],
+    params: [['尺寸', '0.96 英寸'], ['分辨率', '128 × 64'], ['驱动 IC', 'SSD1306'],
+             ['接口', 'I2C (4Pin)'], ['供电', '3.3 ~ 5 V'], ['颜色', '白光 / 蓝光可选']],
+    desc: '0.96 寸 OLED 显示模块，SSD1306 驱动、128×64 分辨率、I2C 四线接口，自发光无背光、对比度高，是仪表与便携设备最常用的小屏。'
+  },
+  {
+    id: 'C1038', name: 'TTP223 单键触摸模块', brand: 'Generic', brandCn: '通用',
+    cat: 'mod', cat2: '功能模块', art: 'module', pkg: '模块 3Pin', mpq: 200, unit: '个',
+    price: 1.15, stock: 64200, sold: 9800, flags: [],
+    params: [['功能', '单通道电容触摸'], ['供电', '2.0 ~ 5.5 V'], ['输出', '高低电平可选'],
+             ['灵敏度', '可调（板载电容）'], ['功耗', '低功耗模式 <3 μA'], ['尺寸', '11×15 mm']],
+    desc: 'TTP223 电容式单键触摸模块，可直接替代机械按键，支持自锁/点动模式切换，用于面板开关、玩具、小家电。'
+  },
+  {
+    id: 'C1039', name: 'SS8050 直插三极管', brand: 'CJ', brandCn: '长电科技',
+    cat: 'dis', cat2: '三极管', art: 'dip', pkg: 'TO-92', mpq: 1000, unit: '个',
+    price: 0.052, stock: 480000, sold: 96000, flags: [],
+    params: [['类型', 'NPN 三极管'], ['Vceo', '25 V'], ['Ic', '1.5 A'],
+             ['hFE', '120 ~ 400'], ['功耗', '1 W'], ['封装', 'TO-92']],
+    desc: 'SS8050 直插 NPN 三极管，1.5A 集电极电流，TO-92 封装便于手工焊接与打样验证。'
+  },
+  {
+    id: 'C1040', name: 'NRF24L01+ 2.4G 无线模块', brand: 'Nordic', brandCn: 'Nordic',
+    cat: 'mod', cat2: '无线模块', art: 'module', pkg: '模块 8Pin', mpq: 100, unit: '个',
+    price: 5.40, stock: 42600, sold: 7400, flags: [],
+    params: [['频段', '2.4 GHz ISM'], ['速率', '250k / 1M / 2M bps'], ['通信距离', '开阔 100 m'],
+             ['接口', 'SPI'], ['供电', '1.9 ~ 3.6 V'], ['通道数', '125 个可跳频']],
+    desc: 'NRF24L01+ 2.4G 无线收发模块，SPI 接口、低功耗、支持多点组网与自动重传，适合遥控、无线传感网络。'
+  }
+];
+
+/* ---------- 品牌库（品牌页数据源） ---------- */
+const BRANDS = [
+  {
+    name: 'TI', cn: '德州仪器', en: 'Texas Instruments', origin: '美国', site: 'https://www.ti.com.cn',
+    main: ['模拟 IC', '电源管理', '运放/比较器', 'MCU'],
+    desc: '全球最大的模拟半导体厂商之一，产品线覆盖电源管理、信号链、嵌入式处理器与无线连接。运放、基准源、DC-DC 等通用型号现货充足，是工业与汽车电子设计的常用选择。'
+  },
+  {
+    name: 'ST', cn: '意法半导体', en: 'STMicroelectronics', origin: '瑞士', site: 'https://www.st.com',
+    main: ['STM32 MCU', '功率器件', 'MEMS 传感器', '汽车电子'],
+    desc: 'STM32 系列的母公司，ARM Cortex-M 生态最完整的供应商之一。除 MCU 外，在 MOSFET、IGBT、MEMS 传感器和车载芯片领域也有很高的市场份额。'
+  },
+  {
+    name: 'Infineon', cn: '英飞凌', en: 'Infineon Technologies', origin: '德国', site: 'https://www.infineon.com',
+    main: ['功率 MOSFET', 'IGBT', '电源管理', '车规芯片'],
+    desc: '功率半导体领域的主要玩家，MOSFET 与 IGBT 产品线覆盖面广，从消费级小信号管到工业大功率模块都有。IRF/IRL 系列是电源与电机驱动设计的常用料。'
+  },
+  {
+    name: 'NXP', cn: '恩智浦', en: 'NXP Semiconductors', origin: '荷兰', site: 'https://www.nxp.com.cn',
+    main: ['汽车电子', '安全芯片', 'MCU', '接口芯片'],
+    desc: '汽车电子与安全识别领域的头部厂商，LPC/i.MX 系列 MCU 在工业与车载场景应用广泛，NFC 与安全认证芯片在门锁、支付终端里很常见。'
+  },
+  {
+    name: 'Microchip', cn: '微芯科技', en: 'Microchip Technology', origin: '美国', site: 'https://www.microchip.com',
+    main: ['PIC/AVR MCU', '模拟器件', '存储器', '无线模块'],
+    desc: '8 位与 16 位 MCU 的老牌厂商，PIC 与 AVR 系列在工业控制、家电中大量使用。产品生命周期长，很多型号适合需要长期供货的工业项目。'
+  },
+  {
+    name: 'Espressif', cn: '乐鑫科技', en: 'Espressif Systems', origin: '中国', site: 'https://www.espressif.com.cn',
+    main: ['WiFi SoC', '蓝牙 SoC', 'ESP32 模组', 'ESP8266 模组'],
+    desc: '国内物联网芯片代表厂商，ESP8266 / ESP32 系列把 WiFi 联网方案的成本压到极低，配套 SDK 与社区生态成熟，是智能家居与小型联网设备的主流选择。'
+  },
+  {
+    name: 'GigaDevice', cn: '兆易创新', en: 'GigaDevice', origin: '中国', site: 'https://www.gigadevice.com.cn',
+    main: ['GD32 MCU', 'NOR Flash', 'DRAM', '传感器'],
+    desc: '国产 MCU 与存储的代表厂商。GD32 系列与 STM32 引脚兼容、主频更高，是现有 STM32 方案国产化替代的常见选项；NOR Flash 全球份额领先。'
+  },
+  {
+    name: 'WCH', cn: '沁恒微电子', en: 'WCH', origin: '中国', site: 'https://www.wch.cn',
+    main: ['USB 转串口', '以太网芯片', '蓝牙芯片', 'MCU'],
+    desc: '接口芯片领域的国产厂商，CH340 系列 USB 转串口芯片几乎是开发板的标配。近年也在做 RISC-V 内核 MCU 与以太网 PHY。'
+  },
+  {
+    name: 'Yageo', cn: '国巨', en: 'Yageo', origin: '中国台湾', site: 'https://www.yageo.com',
+    main: ['贴片电阻', 'MLCC', '合金电阻', '天线'],
+    desc: '全球被动元件主要供应商之一，厚膜电阻与 MLCC 产能规模大、交期稳定。常规阻值容值的通用料价格和供应都比较可控。'
+  },
+  {
+    name: 'Samsung', cn: '三星电机', en: 'Samsung Electro-Mechanics', origin: '韩国', site: 'https://www.samsungsem.com',
+    main: ['MLCC', '电感', '基板', '摄像头模组'],
+    desc: 'MLCC 全球份额领先的厂商，高容值小尺寸产品线齐全。大容量陶瓷电容在消费电子与通信设备中使用广泛。'
+  },
+  {
+    name: 'Murata', cn: '村田制作所', en: 'Murata', origin: '日本', site: 'https://www.murata.com',
+    main: ['MLCC', '滤波器', '无线模块', '电感'],
+    desc: '被动元件与射频器件的老牌日系厂商，MLCC 以高可靠性和小尺寸见长，射频滤波器与无线模块在通信与车载领域应用很多。'
+  },
+  {
+    name: 'Sunlord', cn: '顺络电子', en: 'Sunlord', origin: '中国', site: 'https://www.sunlordinc.com',
+    main: ['功率电感', '叠层电感', '磁珠', '变压器'],
+    desc: '国产电感与磁性器件的主要供应商，功率电感在 DC-DC 电源方案中用量大，交期和价格相比日系更有优势。'
+  },
+  {
+    name: 'MPS', cn: '芯源系统', en: 'Monolithic Power Systems', origin: '美国', site: 'https://www.monolithicpower.com',
+    main: ['DC-DC 降压', 'DC-DC 升压', '电源模块', '电池管理'],
+    desc: '专注电源管理的无晶圆厂半导体公司，高集成度降压/升压转换器在消费电子与工业设备中应用广泛，外围元件少、效率高。'
+  },
+  {
+    name: 'Maxim', cn: '亚德诺（原美信）', en: 'Maxim Integrated (ADI)', origin: '美国', site: 'https://www.analog.com',
+    main: ['接口芯片', '传感器', '电源管理', '时钟芯片'],
+    desc: '原美信半导体，2021 年并入亚德诺（ADI）。RS-232/RS-485 接口芯片、DS18B20 温度传感器等型号在工业与仪表领域使用极广。'
+  },
+  {
+    name: 'Littelfuse', cn: '力特', en: 'Littelfuse', origin: '美国', site: 'https://www.littelfuse.com',
+    main: ['TVS 二极管', '保险丝', '压敏电阻', 'ESD 保护'],
+    desc: '电路保护器件专业厂商，TVS 与保险丝产品线完整。SMAJ / SMBJ 等瞬态抑制二极管是电源与接口防护的常用料。'
+  },
+  {
+    name: 'CJ', cn: '长电科技', en: 'JCET', origin: '中国', site: 'https://www.jcetglobal.com',
+    main: ['二极管', '三极管', 'MOSFET', '封装测试'],
+    desc: '国内封装测试龙头，同时供应分立器件成品。1N4148、SS34、S8050 这类通用二极管三极管性价比高，适合大批量生产使用。'
+  }
+];
+
+/* 品牌视觉色（用于品牌字标与品牌墙） */
+const BRAND_COLOR = {
+  TI: '#C8102E', ST: '#03234B', Infineon: '#0A5CA8', NXP: '#007A33', Microchip: '#EE2E24',
+  Espressif: '#E8432E', GigaDevice: '#1B5FA8', WCH: '#1A8C46', Yageo: '#00539B',
+  Samsung: '#1428A0', Murata: '#E60012', Sunlord: '#0B4F9C', MPS: '#005EB8',
+  Maxim: '#C8102E', Littelfuse: '#E4002B', CJ: '#1D4E89'
+};
+
+/* 品牌英文名 → 中文名 / 归属地 速查 */
+const BRAND_MAP = {};
+BRANDS.forEach((b) => { BRAND_MAP[b.name] = b; });
+
+/* 按 id 查找 */
+function findProduct(id) { return PRODUCTS.find((p) => p.id === id); }
+
+/* 阶梯价最低档 */
+function minPrice(p) { return p.price * 0.82; }

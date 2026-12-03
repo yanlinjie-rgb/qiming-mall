@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>启明芯城 · 商家后台</title>
+<link rel="icon" href="../assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261203">
+</head>
+<body>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img src="../assets/img/logo.png" alt="CHIPSTAR">
+      <span>商家后台</span>
+    </div>
+    <nav class="nav" id="menu"></nav>
+    <div class="foot">
+      <a href="../index.html" target="_blank">查看前台商城 ↗</a>
+      <div style="margin-top:6px">v1.0 · 演示环境</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb2" id="crumb2"></div>
+      <div class="sp"></div>
+      <a class="tb-act" href="../index.html" target="_blank">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M14 4h6v6M20 4l-8.5 8.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        前台商城
+      </a>
+      <button class="tb-act" onclick="toast2('演示环境：暂无新消息')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10.5 21a1.8 1.8 0 0 0 3 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        通知
+      </button>
+      <div class="who">
+        <div class="av">管</div>
+        <div>
+          <b>管理员</b>
+          <span>超级管理员</span>
+        </div>
+        <button class="tb-act" style="margin-left:4px" onclick="logout()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M15 17l5-5-5-5M20 12H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="content" id="view"></div>
+  </div>
+</div>
+
+<div class="mask" id="mask" onclick="closeAll()"></div>
+
+<div class="drawer" id="drawer">
+  <div class="dh">
+    <h3 id="drawer-title">详情</h3>
+    <button class="x" onclick="closeDrawer()">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="db" id="drawer-body"></div>
+  <div class="df" id="drawer-foot"></div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="mh" id="modal-title">提示</div>
+  <div class="mb" id="modal-body"></div>
+  <div class="mf" id="modal-foot"></div>
+</div>
+
+<script src="../assets/js/data.js?v=20261203"></script>
+<script src="../assets/js/app.js?v=20261203"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/app.js?v=20261203"></script>
+</body>
+</html>

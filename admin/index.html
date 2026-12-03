@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商家登录 · 启明芯城后台</title>
+<link rel="icon" href="../assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261203">
+</head>
+<body>
+
+<div class="login-page">
+  <div class="login-side">
+    <img class="lg" src="../assets/img/logo.png" alt="CHIPSTAR">
+    <h1>启明芯城<br><em>商家后台</em>管理中心</h1>
+    <p>商品上架、BOM 配单、订单发货、库存预警，一个后台管完。</p>
+    <ul>
+      <li><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>商品批量维护，阶梯价自动计算</li>
+      <li><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>订单状态流转，发货填单号即同步前台</li>
+      <li><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>库存低于阈值自动预警</li>
+      <li><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>规格书上传后前台详情页自动展示</li>
+    </ul>
+    <div class="deco">
+      <svg viewBox="0 0 300 300" fill="none">
+        <circle cx="150" cy="150" r="120" stroke="rgba(255,255,255,.10)"/>
+        <circle cx="150" cy="150" r="82" stroke="rgba(250,112,26,.28)"/>
+        <circle cx="150" cy="150" r="40" fill="rgba(250,112,26,.14)"/>
+        <path d="M150 30v240M30 150h240" stroke="rgba(255,255,255,.06)"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="login-box">
+    <h2>登录后台</h2>
+    <div class="sub">请使用管理员账号登录，普通客户请前往前台会员中心</div>
+
+    <div class="field">
+      <label>管理员账号</label>
+      <input class="input" id="acc" value="admin" autocomplete="username">
+    </div>
+    <div class="field">
+      <label>登录密码</label>
+      <input class="input" id="pwd" type="password" value="admin888" autocomplete="current-password">
+    </div>
+    <div class="field">
+      <label>验证码</label>
+      <div class="captcha-row">
+        <input class="input" id="code" placeholder="请输入右侧 4 位字符" maxlength="4">
+        <div class="captcha-box" id="captcha" onclick="newCaptcha()">----</div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-lg btn-block" style="margin-top:6px" onclick="doLogin()">登 录</button>
+
+    <div class="login-tip">
+      演示账号：<b>admin</b> ／ 密码：<b>admin888</b>（验证码区分大小写）<br>
+      数据保存在浏览器本地，清除浏览器数据会重置为初始演示数据。
+    </div>
+  </div>
+</div>
+
+<script>
+let codeNow = '';
+function newCaptcha() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  codeNow = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  document.getElementById('captcha').textContent = codeNow;
+}
+newCaptcha();
+
+function doLogin() {
+  const acc = document.getElementById('acc').value.trim();
+  const pwd = document.getElementById('pwd').value;
+  const code = document.getElementById('code').value.trim().toUpperCase();
+  if (!acc || !pwd) return alert('请输入账号和密码');
+  if (code !== codeNow) { alert('验证码不正确'); newCaptcha(); document.getElementById('code').value = ''; return; }
+  if (acc !== 'admin' || pwd !== 'admin888') { alert('账号或密码错误'); newCaptcha(); return; }
+  localStorage.setItem('qs_admin_session', JSON.stringify({ user: acc, at: Date.now() }));
+  location.href = 'app.html';
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>

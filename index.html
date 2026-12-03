@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>启明芯城 CHIPSTAR — 电子元器件现货商城 | 一件起订 · 当天发货</title>
+<meta name="description" content="启明芯城 CHIPSTAR 是面向研发与中小批量生产的电子元器件现货商城，覆盖集成电路、分立器件、被动元件、连接器与传感器，支持 BOM 一键配单与拆零供应。">
+<link rel="icon" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261203">
+<link rel="stylesheet" href="assets/css/home.css?v=20261203">
+</head>
+<body data-page="home">
+
+<div id="site-header"></div>
+
+<main>
+  <!-- ============ 首屏 ============ -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <!-- 分类 -->
+        <ul class="home-cats" id="home-cats"></ul>
+
+        <!-- 轮播 -->
+        <div class="banner" id="banner"></div>
+
+        <!-- 右侧 -->
+        <div class="hero-side">
+          <div class="user-card">
+            <div class="greet">
+              <div class="avatar">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 20c.6-4 3.6-6 7.5-6s6.9 2 7.5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              </div>
+              <div><b>Hi，欢迎来到启明芯城</b><span>登录后可查订单与专属价</span></div>
+            </div>
+            <div class="acts">
+              <a class="btn btn-primary" href="login.html">登录</a>
+              <a class="btn btn-ghost" href="login.html#reg">注册</a>
+            </div>
+          </div>
+
+          <div class="quick">
+            <a href="index.html#bom">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              BOM 配单
+            </a>
+            <a href="member.html">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="3.5" width="16" height="17" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              我的订单
+            </a>
+            <a href="products.html">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2.6l8.6 4.3v10.2L12 21.4 3.4 17.1V6.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.4 6.9L12 11.2l8.6-4.3" stroke="currentColor" stroke-width="1.6"/></svg>
+              样品申请
+            </a>
+            <a href="member.html#invoice">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 3.5h14v17l-2.3-1.6-2.3 1.6-2.4-1.6-2.3 1.6L7.3 19 5 20.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8h7M8.5 12h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              发票管理
+            </a>
+          </div>
+
+          <div class="notice">
+            <div class="notice-head"><b>公告与资讯</b><a href="#">更多</a></div>
+            <ul>
+              <li><span class="tag">公告</span><a href="#">2026 年春节放假及发货安排</a></li>
+              <li><span class="tag">上新</span><a href="#">新增 GigaDevice 全系现货</a></li>
+              <li><span class="tag">技术</span><a href="#">DC-DC 选型：电感怎么算</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 服务承诺 -->
+      <div class="promise">
+        <div class="it">
+          <div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2.8l7.2 2.6v6c0 4.4-3 7.8-7.2 9.8-4.2-2-7.2-5.4-7.2-9.8v-6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.8 12l2.3 2.3 4.2-4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div><h4>原厂正品</h4><p>授权渠道直供 · 假一赔十</p></div>
+        </div>
+        <div class="it">
+          <div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2.6l8.6 4.3v10.2L12 21.4 3.4 17.1V6.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.4 6.9L12 11.2l8.6-4.3M12 11.2v10.2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+          <div><h4>一件起订</h4><p>拆零供应 · 研发打样友好</p></div>
+        </div>
+        <div class="it">
+          <div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M2 6.5h11v10H2zM13 9.5h4.6L21 13v3.5h-8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="1.8" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="18" r="1.8" stroke="currentColor" stroke-width="1.6"/></svg></div>
+          <div><h4>当天发货</h4><p>16:00 前下单 · 顺丰直达</p></div>
+        </div>
+        <div class="it">
+          <div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="2.6" y="13" width="4" height="6" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="17.4" y="13" width="4" height="6" rx="1.6" stroke="currentColor" stroke-width="1.6"/></svg></div>
+          <div><h4>技术支持</h4><p>选型替代 · 失效分析</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 热销现货 ============ -->
+  <section class="section">
+    <div class="wrap">
+      <div class="hot-panel">
+        <div class="hot-head">
+          <div class="section-title" style="font-size:18px">热销现货<span class="section-sub">工程师最常买的料</span></div>
+          <div class="hot-tabs" id="hot-tabs">
+            <button class="on" data-cat="all">全部</button>
+            <button data-cat="ic">集成电路</button>
+            <button data-cat="pas">被动元件</button>
+            <button data-cat="dis">分立器件</button>
+            <button data-cat="mod">电源与模块</button>
+          </div>
+        </div>
+        <div class="p-grid-5" id="hot-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 品牌 ============ -->
+  <section class="section" id="brand">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-title">品牌专区<span class="section-sub">原厂授权 · 可提供 COC</span></div>
+        <a class="more-link" href="products.html">查看全部品牌 →</a>
+      </div>
+      <div class="brand-grid" id="brand-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ 应用方案 ============ -->
+  <section class="section" id="solution">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-title">应用方案<span class="section-sub">按行业选料，少走弯路</span></div>
+        <a class="more-link" href="products.html">浏览方案物料 →</a>
+      </div>
+      <div class="sol-grid" id="sol-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ BOM ============ -->
+  <section class="section" id="bom">
+    <div class="wrap">
+      <div class="bom-banner">
+        <div class="bom-left">
+          <div class="tag">BOM SERVICE</div>
+          <h3>上传 BOM，10 分钟出配单结果</h3>
+          <p>支持 Excel / CSV / PDF 格式，工程师逐行核对封装、参数与生命周期状态，缺货物料自动推荐可替代型号并标注风险。</p>
+          <div style="margin-top:18px;display:flex;gap:12px">
+            <a class="btn btn-primary" href="products.html">立即配单</a>
+            <a class="btn" href="#" style="background:rgba(255,255,255,.12);color:#fff">下载 BOM 模板</a>
+          </div>
+        </div>
+        <div class="bom-drop" id="bom-drop">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <b>拖拽文件到此处</b>
+          <span>支持 .xlsx / .csv / .pdf，单个 ≤ 10MB</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 新品 ============ -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-title">新品上架<span class="section-sub">本周新增现货</span></div>
+        <a class="more-link" href="products.html?sort=new">更多新品 →</a>
+      </div>
+      <div class="new-grid" id="new-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ 优势 ============ -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head"><div class="section-title">为什么选择启明芯城</div></div>
+      <div class="adv-grid">
+        <div class="adv">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 17l5.5-5.5 4 4L21 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h6v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h4>现货深度，看得见</h4>
+          <p>常用型号常备库存 50 万只以上，库存数据实时同步，下单即锁定，避免"下单后告知缺货"。</p>
+        </div>
+        <div class="adv">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          <h4>工程师做客服</h4>
+          <p>封装尺寸、引脚定义、替代型号的问题，由懂电路的工程师直接答复，不用来回转接。</p>
+        </div>
+        <div class="adv">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 11h18M7 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          <h4>小批量同样给价</h4>
+          <p>阶梯价公开透明，1 只、100 只、整盘均有明确价格，中小批量不用靠"询价"猜。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/data.js?v=20261203"></script>
+<script src="assets/js/app.js?v=20261203"></script>
+<script>
+/* ---------------- 左侧分类 ---------------- */
+$('#home-cats').innerHTML = CATS.map((c) => `
+  <li>
+    <a href="products.html?cat=${c.key}">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="${c.icon}" stroke="#8D97A5" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>${c.name}</span>
+      <svg class="arrow" width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M3.5 1.5L7 5l-3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <div class="megapanel">
+      <div class="mega-cols">
+        ${c.groups.map((g) => `<div><h5>${g.h}</h5>${g.links.map((l) => `<a href="products.html?cat=${c.key}&q=${encodeURIComponent(l)}">${l}</a>`).join('')}</div>`).join('')}
+      </div>
+    </div>
+  </li>`).join('');
+
+/* ---------------- 轮播 ---------------- */
+const DECOR = `
+<svg viewBox="0 0 320 260" fill="none">
+  <g opacity=".9">
+    <circle cx="176" cy="126" r="96" stroke="rgba(255,255,255,.10)" stroke-width="1" stroke-dasharray="3 5"/>
+    <circle cx="176" cy="126" r="70" stroke="rgba(250,112,26,.28)" stroke-width="1"/>
+    <circle cx="176" cy="126" r="118" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+  </g>
+  <g stroke="rgba(255,255,255,.16)" stroke-width="1.2" stroke-linecap="round">
+    <path d="M60 40h34v40"/><path d="M290 60h-32v34"/><path d="M54 210h40v-32"/><path d="M296 200h-30v-26"/>
+  </g>
+  <g fill="rgba(250,112,26,.85)">
+    <circle cx="94" cy="40" r="2.6"/><circle cx="258" cy="94" r="2.6"/><circle cx="94" cy="178" r="2.6"/><circle cx="266" cy="174" r="2.6"/>
+  </g>
+  <g transform="translate(176 126) rotate(-8)">
+    <rect x="-52" y="-52" width="104" height="104" rx="10" fill="#1B3350" stroke="#3C6491" stroke-width="1.4"/>
+    <rect x="-40" y="-40" width="80" height="80" rx="5" fill="none" stroke="rgba(255,255,255,.14)"/>
+    <g fill="#7E9AB8">
+      ${Array.from({length:6},(_,i)=>`<rect x="${-44+i*16}" y="-64" width="7" height="12" rx="1.5"/><rect x="${-44+i*16}" y="52" width="7" height="12" rx="1.5"/>`).join('')}
+      ${Array.from({length:6},(_,i)=>`<rect x="-64" y="${-44+i*16}" width="12" height="7" rx="1.5"/><rect x="52" y="${-44+i*16}" width="12" height="7" rx="1.5"/>`).join('')}
+    </g>
+    <g fill="rgba(255,255,255,.5)">
+      <rect x="-28" y="-14" width="34" height="2.6" rx="1.3"/>
+      <rect x="-28" y="-6" width="52" height="2.6" rx="1.3"/>
+      <rect x="-28" y="2" width="24" height="2.6" rx="1.3"/>
+      <rect x="-28" y="10" width="40" height="2.6" rx="1.3"/>
+    </g>
+    <circle cx="-34" cy="-34" r="3.4" fill="#FA701A"/>
+  </g>
+</svg>`;
+
+const SLIDES = [
+  {
+    bg: 'linear-gradient(115deg,#0E2439 0%,#17395C 48%,#1E4874 100%)',
+    eyebrow: '电源管理专场',
+    title: '电源方案 <em>一站式</em><br>现货直供',
+    desc: 'DC-DC 降压 / 升压、LDO、电压基准与 MOS，主流型号常年备货 50 万只以上，支持拆零。',
+    ctas: [{ t: '立即选购', href: 'products.html?q=电源', cls: 'btn-primary' }, { t: '选型参考', href: 'products.html', cls: 'btn-white' }]
+  },
+  {
+    bg: 'linear-gradient(115deg,#12263C 0%,#1B3E63 40%,#2A5C8C 100%)',
+    eyebrow: '新客专享',
+    title: '首单立减 <em>¥30</em><br>一件起订',
+    desc: '研发打样不必整盘买。全品类支持拆零，16:00 前下单当天发货，顺丰次日达。',
+    ctas: [{ t: '注册领券', href: 'login.html#reg', cls: 'btn-primary' }, { t: '配送说明', href: '#', cls: 'btn-white' }]
+  },
+  {
+    bg: 'linear-gradient(115deg,#0F2743 0%,#1A4370 45%,#1C4E7E 100%)',
+    eyebrow: 'BOM 配单服务',
+    title: '上传 BOM<br><em>10 分钟</em>出方案',
+    desc: '工程师逐行核对封装与参数，缺货料自动推荐可替代型号，并标注替代风险等级。',
+    ctas: [{ t: '上传 BOM', href: '#bom', cls: 'btn-primary' }, { t: '联系工程师', href: '#', cls: 'btn-white' }]
+  }
+];
+
+$('#banner').innerHTML = SLIDES.map((s, i) => `
+  <div class="slide ${i === 0 ? 'on' : ''}" data-i="${i}">
+    <div class="slide-bg" style="background:${s.bg}"></div>
+    <div class="slide-art">${DECOR}</div>
+    <div class="slide-content">
+      <div class="slide-eyebrow">${s.eyebrow}</div>
+      <h2>${s.title}</h2>
+      <p>${s.desc}</p>
+      <div class="slide-cta">${s.ctas.map((c) => `<a class="btn ${c.cls}" href="${c.href}">${c.t}</a>`).join('')}</div>
+    </div>
+  </div>`).join('') + `<div class="dots">${SLIDES.map((_, i) => `<i class="${i === 0 ? 'on' : ''}" data-i="${i}"></i>`).join('')}</div>`;
+
+let cur = 0, timer = null;
+const slides = $$('#banner .slide'), dots = $$('#banner .dots i');
+function go(i) {
+  cur = (i + slides.length) % slides.length;
+  slides.forEach((s, k) => s.classList.toggle('on', k === cur));
+  dots.forEach((d, k) => d.classList.toggle('on', k === cur));
+}
+function auto() { timer = setInterval(() => go(cur + 1), 5200); }
+dots.forEach((d) => d.addEventListener('click', () => { clearInterval(timer); go(+d.dataset.i); auto(); }));
+auto();
+
+/* ---------------- 热销 ---------------- */
+const sorted = [...PRODUCTS].sort((a, b) => b.sold - a.sold);
+/* 「全部」用手工拣选的跨品类热销组合，比纯销量排序更有代表性 */
+const PICK_ALL = ['C1001', 'C1011', 'C1023', 'C1019', 'C1006', 'C1024', 'C1015', 'C1003', 'C1029', 'C1025'];
+function renderHot(cat) {
+  const list = cat === 'all'
+    ? PICK_ALL.map(findProduct).filter(Boolean)
+    : sorted.filter((p) => p.cat === cat).slice(0, 10);
+  $('#hot-list').innerHTML = list.map(cardHTML).join('');
+}
+renderHot('all');
+$$('#hot-tabs button').forEach((b) => b.addEventListener('click', () => {
+  $$('#hot-tabs button').forEach((x) => x.classList.remove('on'));
+  b.classList.add('on');
+  renderHot(b.dataset.cat);
+}));
+
+/* ---------------- 品牌 ---------------- */
+$('#brand-list').innerHTML = BRANDS.map((b) => `
+  <a class="brand-card" href="brand.html?b=${encodeURIComponent(b.name)}">
+    <b style="color:${BRAND_COLOR[b.name] || '#18375A'}">${b.name}</b>
+    <span>${b.cn}</span>
+  </a>`).join('');
+
+/* ---------------- 应用方案 ---------------- */
+const SOLUTIONS = [
+  {
+    t: '消费电子', d: '小家电、充电类、TWS 方案 BOM',
+    bg: 'linear-gradient(135deg,#1B5FA8 0%,#123E6E 100%)',
+    ico: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="6" y="2.5" width="12" height="19" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M10 5.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="18" r="1.2" fill="currentColor"/></svg>'
+  },
+  {
+    t: '工业控制', d: 'PLC、传感器采集、电机驱动',
+    bg: 'linear-gradient(135deg,#2A4E77 0%,#16304D 100%)',
+    ico: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M7 9h4M7 13h7M7 17h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="17" cy="9" r="1.6" stroke="currentColor" stroke-width="1.6"/></svg>'
+  },
+  {
+    t: '汽车电子', d: '车灯、车载充电、车身控制',
+    bg: 'linear-gradient(135deg,#8A4A16 0%,#4A2A0E 100%)',
+    ico: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M3 15l2-4.5A3 3 0 0 1 7.7 8.5h8.6A3 3 0 0 1 19 10.5L21 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="15" width="20" height="4" rx="1.6" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="19" r="1.4" fill="currentColor"/><circle cx="17" cy="19" r="1.4" fill="currentColor"/></svg>'
+  },
+  {
+    t: '物联网', d: 'WiFi / BLE / LoRa 联网终端',
+    bg: 'linear-gradient(135deg,#3F5C8C 0%,#22385C 100%)',
+    ico: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M4 9.5a12 12 0 0 1 16 0M7 13a8 8 0 0 1 10 0M10 16.5a4 4 0 0 1 4 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="20" r="1.4" fill="currentColor"/></svg>'
+  }
+];
+$('#sol-list').innerHTML = SOLUTIONS.map((s) => `
+  <a class="sol-card" href="products.html">
+    <div class="bg" style="background:${s.bg}"></div>
+    <div style="color:#fff">${s.ico}</div>
+    <div>
+      <h4>${s.t}</h4>
+      <p>${s.d}</p>
+    </div>
+    <span class="go">进入方案 →</span>
+  </a>`).join('');
+
+/* ---------------- 新品 ---------------- */
+const news = PRODUCTS.filter((p) => (p.flags || []).includes('new'))
+  .concat(PRODUCTS.filter((p) => !(p.flags || []).includes('new')).slice(-2)).slice(0, 4);
+$('#new-list').innerHTML = news.map((p) => `
+  <a class="new-card" href="product.html?id=${p.id}">
+    <div class="thumb">${artSVG(p.art)}</div>
+    <div class="info">
+      <b>${p.name}</b>
+      <em>${p.brand} · ${p.pkg}</em>
+      <div class="p">¥${money(p.price)}</div>
+    </div>
+  </a>`).join('');
+
+/* ---------------- BOM 拖拽 ---------------- */
+const drop = $('#bom-drop');
+['dragenter', 'dragover'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('drag'); }));
+['dragleave', 'drop'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.remove('drag'); }));
+drop.addEventListener('drop', (ev) => {
+  const f = ev.dataTransfer.files[0];
+  if (f) toast('已接收文件：' + f.name + '，工程师将在 10 分钟内回复配单结果', 'ok');
+});
+drop.addEventListener('click', () => toast('演示环境：BOM 上传功能将在后台管理系统中开放'));
+</script>
+</body>
+</html>
