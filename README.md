@@ -8,8 +8,8 @@
 
 ## 在线预览
 
-- 前台商城：`https://<你的用户名>.github.io/qiming-mall/`
-- 商家后台：`https://<你的用户名>.github.io/qiming-mall/admin/`
+- **前台商城**：https://yanlinjie-rgb.github.io/qiming-mall/
+- **商家后台**：https://yanlinjie-rgb.github.io/qiming-mall/admin/
   - 账号 `admin` ／ 密码 `admin888`（另需输入页面上的 4 位验证码）
 
 ---
