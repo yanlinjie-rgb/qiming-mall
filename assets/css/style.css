@@ -183,28 +183,60 @@ table { border-collapse: collapse; width: 100%; }
 
 /* ---------- 7. Category dropdown ---------- */
 .catpanel {
-  position: absolute; left: 0; top: 100%; width: 220px; background: #fff;
+  position: absolute; left: 0; top: 100%; width: 240px; background: #fff;
   border: 1px solid var(--line); border-top: none; box-shadow: var(--shadow-2);
   z-index: 60; padding: 6px 0; border-radius: 0 0 var(--r-s) var(--r-s);
+  max-height: 488px; overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: thin; scrollbar-color: #D5DBE3 transparent;
 }
+.catpanel::-webkit-scrollbar { width: 5px; }
+.catpanel::-webkit-scrollbar-thumb { background: #D5DBE3; border-radius: 3px; }
 .catpanel > li { position: relative; }
 .catpanel > li > a {
-  display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 40px;
+  display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 38px;
   font-size: 13.5px; color: var(--text); border-left: 2px solid transparent;
 }
 .catpanel > li > a:hover { color: var(--orange); background: var(--orange-tint); border-left-color: var(--orange); }
 .catpanel .arrow { margin-left: auto; color: var(--text-3); }
 
+/* ---------- 商品分类二级面板：大分类 + 子分类 ---------- */
 .megapanel {
-  display: none; position: absolute; left: 220px; top: -6px; width: 740px; min-height: 340px;
-  background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-2);
-  padding: 20px 24px; z-index: 61; border-radius: 0 var(--r-s) var(--r-s) var(--r-s);
+  display: none; position: fixed; left: 0; top: 0; width: 760px; max-height: 520px;
+  background: #fff; border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(24,55,90,.16);
+  z-index: 200; border-radius: var(--r-s); overflow: hidden;
+  flex-direction: column;
 }
-.catpanel > li:hover .megapanel { display: block; }
-.mega-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 24px; }
-.mega-cols h5 { font-size: 12px; color: var(--text-3); font-weight: 600; margin-bottom: 8px; letter-spacing: .5px; }
-.mega-cols a { display: block; font-size: 13px; color: var(--text-2); padding: 4px 0; }
-.mega-cols a:hover { color: var(--orange); }
+.catpanel > li:hover .megapanel,
+.home-cats > li:hover .megapanel { display: flex; }
+.is-scrolling-panel .megapanel { display: none !important; }
+
+.mega-body {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 22px;
+  align-content: start;
+  scrollbar-width: thin; scrollbar-color: #D5DBE3 transparent;
+}
+.mega-body::-webkit-scrollbar { width: 5px; }
+.mega-body::-webkit-scrollbar-thumb { background: #D5DBE3; border-radius: 3px; }
+.mega-group { padding: 0 0 12px; }
+.mega-group h5 {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12.5px; color: var(--navy); font-weight: 700; letter-spacing: .2px;
+  padding-bottom: 6px; margin-bottom: 7px; border-bottom: 1px solid var(--line-2);
+}
+.mega-group h5 em { font-style: normal; font-size: 10.5px; color: #B4BCC7; font-family: var(--mono); font-weight: 400; }
+.mega-links { display: flex; flex-wrap: wrap; gap: 2px 13px; }
+.mega-links a { font-size: 12.5px; color: var(--text-2); line-height: 1.95; white-space: nowrap; }
+.mega-links a:hover { color: var(--orange); }
+
+.mega-foot {
+  flex-shrink: 0; padding: 9px 18px; background: #FAFBFD; border-top: 1px solid var(--line-2);
+}
+.mega-foot a {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.5px; color: var(--navy); font-weight: 600;
+}
+.mega-foot a:hover { color: var(--orange); }
 
 /* ---------- 8. Product card ---------- */
 .card {

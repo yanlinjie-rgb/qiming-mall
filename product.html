@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261211">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261211">
+<link rel="stylesheet" href="assets/css/style.css?v=20261219">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261219">
 </head>
 <body data-page="products">
 
@@ -22,12 +22,15 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261211"></script>
-<script src="assets/js/app.js?v=20261211"></script>
+<script src="assets/js/data.js?v=20261219"></script>
+<script src="assets/js/app.js?v=20261219"></script>
 <script>
 /* ---------- 取商品 ---------- */
 const pid = new URLSearchParams(location.search).get('id');
 const P0 = findProduct(pid) || PRODUCTS[0];
+/* 三级分类名（主分类 / 大分类 / 子分类），供头部与参数表使用 */
+const CAT0 = CATS.find((c) => c.key === P0.cat) || {};
+const catName = CAT0.name || '全部商品';
 
 let qtyNow = Math.max(1, P0.mpq >= 100 ? P0.mpq : 1);
 
@@ -85,7 +88,7 @@ function ladderTable(p) {
 
 /* ---------- 替代型号 ---------- */
 function altList(p) {
-  const alts = PRODUCTS.filter((x) => x.id !== p.id && (x.cat2 === p.cat2 || x.cat === p.cat)).slice(0, 3);
+  const alts = PRODUCTS.filter((x) => x.id !== p.id && (x.cat3 === p.cat3 || x.cat2 === p.cat2 || x.cat === p.cat)).slice(0, 3);
   return alts.map((a) => `
     <tr>
       <td><a href="product.html?id=${a.id}">${a.name}</a></td>
@@ -124,7 +127,9 @@ $('#app').innerHTML += `
       <span class="sep">|</span>
       <span>商品编号 ${P0.id}</span>
       <span class="sep">|</span>
-      <span>${P0.cat2}</span>
+      <a class="cat-link" href="products.html?cat=${P0.cat}" title="${catName}">${catName}</a>
+      ${P0.cat2 ? `<span class="cat-sep">›</span><a class="cat-link" href="products.html?cat=${P0.cat}&sub=${encodeURIComponent(P0.cat3 || P0.cat2)}">${P0.cat2}</a>` : ''}
+      ${P0.cat3 ? `<span class="cat-sep">›</span><a class="cat-link c3" href="products.html?cat=${P0.cat}&sub=${encodeURIComponent(P0.cat3)}">${P0.cat3}</a>` : ''}
     </div>
     <div class="pd-badges">
       <span class="chip green">原厂正品</span>
@@ -219,14 +224,14 @@ const TAB_HTML = [
      · 原厂原包装，提供批次追溯与 COC 证明
    </p>
    <h3>典型应用</h3>
-   <p>${P0.cat2}相关方案，涵盖消费电子、工业控制、通信设备与物联网终端。选型时请重点核对工作电压、封装尺寸与温度等级是否满足设计要求。</p>`,
+   <p>${P0.cat3 || P0.cat2}相关方案，涵盖消费电子、工业控制、通信设备与物联网终端。选型时请重点核对工作电压、封装尺寸与温度等级是否满足设计要求。</p>`,
 
   `<h3>完整技术参数</h3>
    <table class="spec-table">
      <tr><th>商品编号</th><td>${P0.id}</td></tr>
      <tr><th>型号</th><td>${P0.name}</td></tr>
      <tr><th>品牌</th><td>${P0.brand}（${P0.brandCn}）</td></tr>
-     <tr><th>分类</th><td>${P0.cat2}</td></tr>
+     <tr><th>商品分类</th><td>${catName} › ${P0.cat2 || '—'}${P0.cat3 ? ' › ' + P0.cat3 : ''}</td></tr>
      ${P0.params.map((x) => `<tr><th>${x[0]}</th><td>${x[1]}</td></tr>`).join('')}
      <tr><th>封装</th><td>${P0.pkg}</td></tr>
      <tr><th>最小包装</th><td>${P0.mpq} ${P0.unit}</td></tr>
@@ -275,7 +280,7 @@ const TAB_HTML = [
        <td><a href="javascript:;" onclick="toast('RoHS 声明随货可提供，也可联系客服先行索取','')">申请</a></td>
      </tr>
      <tr>
-       <td>${P0.cat2} 选型与应用建议</td><td>应用笔记</td><td>中文</td><td>—</td><td>在线</td>
+       <td>${P0.cat3 || P0.cat2} 选型与应用建议</td><td>应用笔记</td><td>中文</td><td>—</td><td>在线</td>
        <td><a href="javascript:;" onclick="toast('应用笔记整理中，可先咨询工程师','')">查看</a></td>
      </tr>
    </table>

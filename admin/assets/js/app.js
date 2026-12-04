@@ -382,7 +382,7 @@ let editingParams = [];
 
 function editProduct(id) {
   const p = id ? DB.product(id) : {
-    id: DB.nextProductId(), name: '', brand: '', brandCn: '', cat: 'ic', cat2: '',
+    id: DB.nextProductId(), name: '', brand: '', brandCn: '', cat: CATS[0].key, cat2: '', cat3: '',
     art: 'ic', pkg: '', mpq: 100, unit: '个', price: 0, stock: 0, sold: 0,
     flags: [], params: [], desc: '', status: '上架', doc: ''
   };
@@ -398,10 +398,18 @@ function editProduct(id) {
       <div class="field"><label>品牌</label><input class="input" id="p-brand" value="${esc(p.brand)}" placeholder="如 ST"></div>
       <div class="field"><label>品牌中文名</label><input class="input" id="p-brandcn" value="${esc(p.brandCn || '')}" placeholder="如 意法半导体"></div>
       <div class="field"><label>所属分类</label>
-        <select class="select" id="p-cat">
+        <select class="select" id="p-cat" onchange="onCatChange()">
           ${CATS.map((c) => `<option value="${c.key}" ${p.cat === c.key ? 'selected' : ''}>${c.name}</option>`).join('')}
         </select></div>
-      <div class="field"><label>二级分类</label><input class="input" id="p-cat2" value="${esc(p.cat2 || '')}" placeholder="如 单片机/MCU"></div>
+      <div class="field"><label>大分类</label>
+        <select class="select" id="p-cat2" onchange="onCat2Change()">
+          ${((CATS.find((c) => c.key === p.cat) || CATS[0]).groups || []).map((g) => `<option value="${esc(g.h)}" ${p.cat2 === g.h ? 'selected' : ''}>${g.h}</option>`).join('')}
+        </select></div>
+      <div class="field"><label>三级分类</label>
+        <select class="select" id="p-cat3">
+          ${cat3Options(p.cat, p.cat2, p.cat3)}
+        </select>
+        <div class="hint">三级分类决定商品在筛选面板「目录」里的归属</div></div>
       <div class="field"><label>封装</label><input class="input" id="p-pkg" value="${esc(p.pkg)}" placeholder="如 LQFP-48"></div>
       <div class="field"><label>最小包装（MPQ）</label><input class="input" id="p-mpq" type="number" value="${p.mpq}"></div>
       <div class="field"><label>计价单位</label><input class="input" id="p-unit" value="${esc(p.unit || '个')}"></div>
@@ -481,7 +489,7 @@ function saveProduct(id, isNew) {
   const data = {
     id: el('p-id').value.trim() || DB.nextProductId(),
     name, brand: el('p-brand').value.trim(), brandCn: el('p-brandcn').value.trim(),
-    cat: el('p-cat').value, cat2: el('p-cat2').value.trim(),
+    cat: el('p-cat').value, cat2: el('p-cat2').value, cat3: el('p-cat3').value,
     pkg: el('p-pkg').value.trim(), mpq: +el('p-mpq').value || 1, unit: el('p-unit').value.trim() || '个',
     art: el('p-art').value, price,
     stock: +el('p-stock').value || 0, sold: +el('p-sold').value || 0,
@@ -494,6 +502,26 @@ function saveProduct(id, isNew) {
   closeDrawer();
   toast2(isNew ? '商品已创建' : '商品已更新', 'ok');
   render(); renderMenu(curKey());
+}
+
+/* 三级分类选项：根据主分类与大分类生成 */
+function cat3Options(catKey, cat2, cat3) {
+  const c = CATS.find((x) => x.key === catKey) || CATS[0];
+  const g = (c.groups || []).find((x) => x.h === cat2) || (c.groups || [])[0];
+  if (!g) return '<option value="">—</option>';
+  return g.links.map((l) => `<option value="${esc(l)}" ${cat3 === l ? 'selected' : ''}>${l}</option>`).join('');
+}
+function onCat2Change() {
+  const catKey = el('p-cat').value;
+  const cat2 = el('p-cat2').value;
+  el('p-cat3').innerHTML = cat3Options(catKey, cat2, '');
+}
+/* 切换主分类时同步刷新大分类与三级分类 */
+function onCatChange() {
+  const catKey = el('p-cat').value;
+  const c = CATS.find((x) => x.key === catKey) || CATS[0];
+  el('p-cat2').innerHTML = (c.groups || []).map((g) => `<option value="${esc(g.h)}">${g.h}</option>`).join('');
+  onCat2Change();
 }
 
 /* ===================================================================

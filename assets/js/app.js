@@ -372,6 +372,71 @@ const ICONS = {
   headset: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="2.6" y="13" width="4" height="6" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="17.4" y="13" width="4" height="6" rx="1.6" stroke="currentColor" stroke-width="1.6"/><path d="M20 19v1.2a2.8 2.8 0 0 1-2.8 2.8H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
 };
 
+/* ---------- 商品分类二级面板（大分类 + 子分类） ---------- */
+function megaPanelHTML(c) {
+  return `<div class="megapanel">
+    <div class="mega-body">
+      ${c.groups.map((g) => `
+        <div class="mega-group">
+          <h5>${g.h}<em>${g.links.length}</em></h5>
+          <div class="mega-links">
+            ${g.links.map((l) => `<a href="products.html?cat=${c.key}&sub=${encodeURIComponent(l)}">${l}</a>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>
+    <div class="mega-foot">
+      <a href="products.html?cat=${c.key}">查看「${c.name}」全部商品<svg width="11" height="11" viewBox="0 0 10 10" fill="none"><path d="M3.5 1.5L7 5l-3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+  </div>`;
+}
+
+/* 面板用 fixed 定位：分类列表可滚动，absolute 会被 overflow 裁掉 */
+function bindMegaPanels() {
+  document.querySelectorAll('.home-cats > li, .catpanel > li').forEach((li) => {
+    if (li.dataset.megaBound) return;
+    li.dataset.megaBound = '1';
+    li.addEventListener('mouseenter', () => {
+      const m = li.querySelector(':scope > .megapanel');
+      if (!m) return;
+      requestAnimationFrame(() => {
+        const r = li.getBoundingClientRect();
+        const mw = m.offsetWidth;
+        const vh = window.innerHeight;
+
+        // 顶部下限：不被站点头部盖住（滚动后头部移出视口时按 8 算）
+        const head = document.querySelector('.site-header') || document.querySelector('.nav');
+        const floor = head ? Math.max(8, head.getBoundingClientRect().bottom) : 8;
+
+        // 面板优先与当前分类行顶部对齐；下方空间不足时向上延伸（但不盖住头部），
+        // 高度始终限制在视口内，超出部分由面板内部滚动
+        let top = Math.max(r.top, floor);
+        let maxH = Math.min(520, vh - top - 10);
+        if (maxH < 320) {
+          maxH = Math.min(520, vh - floor - 10);
+          top = Math.max(floor, Math.min(r.top, vh - maxH - 10));
+        }
+        let left = r.right + 1;
+        if (left + mw > window.innerWidth - 10) left = Math.max(10, r.left - mw - 1);
+
+        m.style.top = top + 'px';
+        m.style.left = left + 'px';
+        m.style.maxHeight = Math.max(180, maxH) + 'px';
+      });
+    });
+  });
+
+  /* 滚动时先收起面板，避免 fixed 面板跟丢位置 */
+  if (!window.__megaScrollBound) {
+    window.__megaScrollBound = 1;
+    let t = null;
+    window.addEventListener('scroll', () => {
+      document.documentElement.classList.add('is-scrolling-panel');
+      clearTimeout(t);
+      t = setTimeout(() => document.documentElement.classList.remove('is-scrolling-panel'), 160);
+    }, true);
+  }
+}
+
 function buildHeader(activeKey) {
   const catLis = CATS.map((c, i) => `
     <li>
@@ -380,11 +445,7 @@ function buildHeader(activeKey) {
         <span>${c.name}</span>
         <svg class="arrow" width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M3.5 1.5L7 5l-3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
-      <div class="megapanel">
-        <div class="mega-cols">
-          ${c.groups.map((g) => `<div><h5>${g.h}</h5>${g.links.map((l) => `<a href="products.html?cat=${c.key}&q=${encodeURIComponent(l)}">${l}</a>`).join('')}</div>`).join('')}
-        </div>
-      </div>
+      ${megaPanelHTML(c)}
     </li>`).join('');
 
   const navLis = NAV_ITEMS.map((n) =>
@@ -591,6 +652,8 @@ function mount(pageKey) {
     wrap.addEventListener('mouseleave', () => { panel.style.display = 'none'; });
     panel.style.display = 'none';
   }
+
+  bindMegaPanels();
 }
 
 document.addEventListener('DOMContentLoaded', () => {

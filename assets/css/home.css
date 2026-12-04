@@ -4,16 +4,24 @@
 .hero-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr) 246px; gap: 12px; }
 
 /* 左侧分类栏 */
-.home-cats { background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); padding: 5px 0; height: 340px; position: relative; z-index: 30; }
+.home-cats {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-m);
+  padding: 5px 0; height: 340px; position: relative; z-index: 30;
+  overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: thin; scrollbar-color: #D5DBE3 transparent;
+}
+.home-cats::-webkit-scrollbar { width: 5px; }
+.home-cats::-webkit-scrollbar-thumb { background: #D5DBE3; border-radius: 3px; }
+.home-cats::-webkit-scrollbar-track { background: transparent; }
 .home-cats > li { position: relative; }
 .home-cats > li > a {
-  display: flex; align-items: center; gap: 9px; padding: 0 14px; height: 47px;
+  display: flex; align-items: center; gap: 9px; padding: 0 14px; height: 42px;
   font-size: 13.5px; color: var(--text); border-left: 2px solid transparent; transition: all .15s;
 }
 .home-cats > li > a:hover { background: var(--navy-tint); color: var(--navy); border-left-color: var(--orange); font-weight: 600; }
 .home-cats > li > a svg { flex-shrink: 0; }
 .home-cats > li > a .arrow { margin-left: auto; color: #C2C9D3; }
-.home-cats .megapanel { top: -6px; left: 100%; }
+
 
 /* 轮播 */
 .banner { position: relative; border-radius: var(--r-m); overflow: hidden; height: 340px; background: var(--navy-deep); }
