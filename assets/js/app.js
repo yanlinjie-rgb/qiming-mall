@@ -524,6 +524,14 @@ function brandLogo(name, size = 48, radius = 8) {
   return `<span class="bl-mini" style="height:${size}px;min-width:${size}px;padding:0 ${pad}px;border-radius:${radius}px;background:linear-gradient(140deg,${c} 0%,${c}d9 62%,${c}b3 100%);font-size:${fs}px;letter-spacing:${ls}">${name}</span>`;
 }
 
+/* ---------- 品牌字标（无 logo 图片时的兜底：白底 + 品牌色粗字） ---------- */
+function brandWordmark(name) {
+  const c = (typeof BRAND_COLOR !== 'undefined' && BRAND_COLOR[name]) || '#18375A';
+  const len = String(name).length;
+  const fs = len <= 2 ? 21 : len <= 4 ? 18 : len <= 6 ? 15.5 : 13.5;
+  return `<span class="bc-word" style="color:${c};font-size:${fs}px">${name}</span>`;
+}
+
 /* ---------- 搜索 ---------- */
 function doSearch(e) {
   e.preventDefault();

@@ -82,6 +82,10 @@ python -m http.server 8080
 # 然后访问 http://127.0.0.1:8080
 ```
 
+**品牌 LOGO**：首页品牌墙、品牌页头部、品牌专区均用品牌清单里的真实 LOGO（`brandimg/{品牌ID}.jpg`，白底 JPEG，配 `mix-blend-mode: multiply` 融入白背景）。清单里没有 LOGO 的品牌（ST 意法半导体、Sunlord 顺络电子、CJ 长电科技）用白底彩色字标兜底。改 LOGO 只需改 `assets/js/data.js` 里对应品牌的 `logo` 字段。
+
+**站点图标**：`assets/img/favicon.ico`（16~256 多尺寸）+ `favicon-16/32/48/96.png` + `apple-touch-icon.png`，深蓝 `#18375A` 大写 C。生成方式：Arial Black 渲染 → 按字形边界裁剪 → 等比缩放到画布宽度 80%，保证 16px 下仍可辨。
+
 **品牌专区的数据来源**：《启明芯城品牌清单.xlsx》（6690 条，含品牌名/首字母/公司简介/logo 路径）。构建时做了三件事：合并同名的中英文写法（如 `VISHAY` / `VISHAY (威世)` / `VISHAY/威世` 合为一条，6690 → 6093）、补齐清单缺失但站内有货的品牌（ST、Sunlord）、把公司简介按首字母切片避免首屏卡顿。重新生成：
 
 ```bash

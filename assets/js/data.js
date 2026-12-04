@@ -408,7 +408,7 @@ const PRODUCTS = [
 /* ---------- 品牌库（品牌页数据源） ---------- */
 const BRANDS = [
   {
-    name: 'TI', cn: '德州仪器', en: 'Texas Instruments', origin: '美国', site: 'https://www.ti.com.cn',
+    name: 'TI', cn: '德州仪器', en: 'Texas Instruments', origin: '美国', site: 'https://www.ti.com.cn', logo: 'brandimg/4832215.jpg',
     main: ['模拟 IC', '电源管理', '运放/比较器', 'MCU'],
     desc: '全球最大的模拟半导体厂商之一，产品线覆盖电源管理、信号链、嵌入式处理器与无线连接。运放、基准源、DC-DC 等通用型号现货充足，是工业与汽车电子设计的常用选择。'
   },
@@ -418,47 +418,47 @@ const BRANDS = [
     desc: 'STM32 系列的母公司，ARM Cortex-M 生态最完整的供应商之一。除 MCU 外，在 MOSFET、IGBT、MEMS 传感器和车载芯片领域也有很高的市场份额。'
   },
   {
-    name: 'Infineon', cn: '英飞凌', en: 'Infineon Technologies', origin: '德国', site: 'https://www.infineon.com',
+    name: 'Infineon', cn: '英飞凌', en: 'Infineon Technologies', origin: '德国', site: 'https://www.infineon.com', logo: 'brandimg/qm-infineon.jpg',
     main: ['功率 MOSFET', 'IGBT', '电源管理', '车规芯片'],
     desc: '功率半导体领域的主要玩家，MOSFET 与 IGBT 产品线覆盖面广，从消费级小信号管到工业大功率模块都有。IRF/IRL 系列是电源与电机驱动设计的常用料。'
   },
   {
-    name: 'NXP', cn: '恩智浦', en: 'NXP Semiconductors', origin: '荷兰', site: 'https://www.nxp.com.cn',
+    name: 'NXP', cn: '恩智浦', en: 'NXP Semiconductors', origin: '荷兰', site: 'https://www.nxp.com.cn', logo: 'brandimg/4832149.jpg',
     main: ['汽车电子', '安全芯片', 'MCU', '接口芯片'],
     desc: '汽车电子与安全识别领域的头部厂商，LPC/i.MX 系列 MCU 在工业与车载场景应用广泛，NFC 与安全认证芯片在门锁、支付终端里很常见。'
   },
   {
-    name: 'Microchip', cn: '微芯科技', en: 'Microchip Technology', origin: '美国', site: 'https://www.microchip.com',
+    name: 'Microchip', cn: '微芯科技', en: 'Microchip Technology', origin: '美国', site: 'https://www.microchip.com', logo: 'brandimg/4831150.jpg',
     main: ['PIC/AVR MCU', '模拟器件', '存储器', '无线模块'],
     desc: '8 位与 16 位 MCU 的老牌厂商，PIC 与 AVR 系列在工业控制、家电中大量使用。产品生命周期长，很多型号适合需要长期供货的工业项目。'
   },
   {
-    name: 'Espressif', cn: '乐鑫科技', en: 'Espressif Systems', origin: '中国', site: 'https://www.espressif.com.cn',
+    name: 'Espressif', cn: '乐鑫科技', en: 'Espressif Systems', origin: '中国', site: 'https://www.espressif.com.cn', logo: 'brandimg/3621908.jpg',
     main: ['WiFi SoC', '蓝牙 SoC', 'ESP32 模组', 'ESP8266 模组'],
     desc: '国内物联网芯片代表厂商，ESP8266 / ESP32 系列把 WiFi 联网方案的成本压到极低，配套 SDK 与社区生态成熟，是智能家居与小型联网设备的主流选择。'
   },
   {
-    name: 'GigaDevice', cn: '兆易创新', en: 'GigaDevice', origin: '中国', site: 'https://www.gigadevice.com.cn',
+    name: 'GigaDevice', cn: '兆易创新', en: 'GigaDevice', origin: '中国', site: 'https://www.gigadevice.com.cn', logo: 'brandimg/4831876.jpg',
     main: ['GD32 MCU', 'NOR Flash', 'DRAM', '传感器'],
     desc: '国产 MCU 与存储的代表厂商。GD32 系列与 STM32 引脚兼容、主频更高，是现有 STM32 方案国产化替代的常见选项；NOR Flash 全球份额领先。'
   },
   {
-    name: 'WCH', cn: '沁恒微电子', en: 'WCH', origin: '中国', site: 'https://www.wch.cn',
+    name: 'WCH', cn: '沁恒微电子', en: 'WCH', origin: '中国', site: 'https://www.wch.cn', logo: 'brandimg/4831616.jpg',
     main: ['USB 转串口', '以太网芯片', '蓝牙芯片', 'MCU'],
     desc: '接口芯片领域的国产厂商，CH340 系列 USB 转串口芯片几乎是开发板的标配。近年也在做 RISC-V 内核 MCU 与以太网 PHY。'
   },
   {
-    name: 'Yageo', cn: '国巨', en: 'Yageo', origin: '中国台湾', site: 'https://www.yageo.com',
+    name: 'Yageo', cn: '国巨', en: 'Yageo', origin: '中国台湾', site: 'https://www.yageo.com', logo: 'brandimg/4832326.jpg',
     main: ['贴片电阻', 'MLCC', '合金电阻', '天线'],
     desc: '全球被动元件主要供应商之一，厚膜电阻与 MLCC 产能规模大、交期稳定。常规阻值容值的通用料价格和供应都比较可控。'
   },
   {
-    name: 'Samsung', cn: '三星电机', en: 'Samsung Electro-Mechanics', origin: '韩国', site: 'https://www.samsungsem.com',
+    name: 'Samsung', cn: '三星电机', en: 'Samsung Electro-Mechanics', origin: '韩国', site: 'https://www.samsungsem.com', logo: 'brandimg/4831884.jpg',
     main: ['MLCC', '电感', '基板', '摄像头模组'],
     desc: 'MLCC 全球份额领先的厂商，高容值小尺寸产品线齐全。大容量陶瓷电容在消费电子与通信设备中使用广泛。'
   },
   {
-    name: 'Murata', cn: '村田制作所', en: 'Murata', origin: '日本', site: 'https://www.murata.com',
+    name: 'Murata', cn: '村田制作所', en: 'Murata', origin: '日本', site: 'https://www.murata.com', logo: 'brandimg/4832155.jpg',
     main: ['MLCC', '滤波器', '无线模块', '电感'],
     desc: '被动元件与射频器件的老牌日系厂商，MLCC 以高可靠性和小尺寸见长，射频滤波器与无线模块在通信与车载领域应用很多。'
   },
@@ -468,17 +468,17 @@ const BRANDS = [
     desc: '国产电感与磁性器件的主要供应商，功率电感在 DC-DC 电源方案中用量大，交期和价格相比日系更有优势。'
   },
   {
-    name: 'MPS', cn: '芯源系统', en: 'Monolithic Power Systems', origin: '美国', site: 'https://www.monolithicpower.com',
+    name: 'MPS', cn: '芯源系统', en: 'Monolithic Power Systems', origin: '美国', site: 'https://www.monolithicpower.com', logo: 'brandimg/4832206.jpg',
     main: ['DC-DC 降压', 'DC-DC 升压', '电源模块', '电池管理'],
     desc: '专注电源管理的无晶圆厂半导体公司，高集成度降压/升压转换器在消费电子与工业设备中应用广泛，外围元件少、效率高。'
   },
   {
-    name: 'Maxim', cn: '亚德诺（原美信）', en: 'Maxim Integrated (ADI)', origin: '美国', site: 'https://www.analog.com',
+    name: 'Maxim', cn: '亚德诺（原美信）', en: 'Maxim Integrated (ADI)', origin: '美国', site: 'https://www.analog.com', logo: 'brandimg/4832428.jpg',
     main: ['接口芯片', '传感器', '电源管理', '时钟芯片'],
     desc: '原美信半导体，2021 年并入亚德诺（ADI）。RS-232/RS-485 接口芯片、DS18B20 温度传感器等型号在工业与仪表领域使用极广。'
   },
   {
-    name: 'Littelfuse', cn: '力特', en: 'Littelfuse', origin: '美国', site: 'https://www.littelfuse.com',
+    name: 'Littelfuse', cn: '力特', en: 'Littelfuse', origin: '美国', site: 'https://www.littelfuse.com', logo: 'brandimg/4831951.jpg',
     main: ['TVS 二极管', '保险丝', '压敏电阻', 'ESD 保护'],
     desc: '电路保护器件专业厂商，TVS 与保险丝产品线完整。SMAJ / SMBJ 等瞬态抑制二极管是电源与接口防护的常用料。'
   },
