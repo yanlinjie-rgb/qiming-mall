@@ -354,7 +354,7 @@ const NAV_ITEMS = [
   { href: 'index.html', text: '首页', key: 'home' },
   { href: 'products.html', text: '全部商品', key: 'products' },
   { href: 'new.html', text: '新品上市', key: 'new', tag: 'NEW' },
-  { href: 'brand.html?b=TI', text: '品牌专区', key: 'brand' },
+  { href: 'brands.html', text: '品牌专区', key: 'brand' },
   { href: 'solution.html', text: '应用方案', key: 'solution' },
   { href: 'bom.html', text: 'BOM 配单', key: 'bom' },
   { href: 'member.html', text: '会员中心', key: 'member' }

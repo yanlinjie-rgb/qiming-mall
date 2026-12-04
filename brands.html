@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>品牌专区 — 启明芯城 CHIPSTAR</title>
+<meta name="description" content="启明芯城品牌专区，收录电子元器件原厂品牌的公司简介、官方标识与在售型号，支持首字母索引与关键词搜索。">
+<link rel="icon" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261206">
+<link rel="stylesheet" href="assets/css/brand.css?v=20261206">
+</head>
+<body data-page="brand">
+
+<div id="site-header"></div>
+
+<section class="bz-hero">
+  <div class="wrap bz-hero-in">
+    <div class="bz-hero-txt">
+      <div class="bz-eyebrow">BRAND DIRECTORY</div>
+      <h1>品牌专区</h1>
+      <p>收录全球电子元器件原厂品牌，含公司简介、官方标识与在售型号。找料前先认品牌，选型少踩坑。</p>
+    </div>
+    <div class="bz-stats" id="bz-stats"></div>
+  </div>
+</section>
+
+<div class="bz-bar" id="bz-bar">
+  <div class="wrap bz-bar-in">
+    <div class="bz-search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.2" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input id="bz-q" type="text" placeholder="搜索品牌名称，如 ST、Murata、国巨" autocomplete="off">
+      <button class="bz-clear" id="bz-clear" title="清空">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="bz-letters" id="bz-letters"></div>
+    <label class="bz-only">
+      <input type="checkbox" id="bz-only"> 只看有 logo
+    </label>
+  </div>
+</div>
+
+<main class="wrap bz-main">
+  <div class="bz-hint" id="bz-hint"></div>
+  <div class="bz-grid" id="bz-grid"></div>
+  <div class="bz-empty" id="bz-empty" style="display:none">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.4" stroke="#B4BCC7" stroke-width="1.4"/><path d="M16 16l4.5 4.5" stroke="#B4BCC7" stroke-width="1.4" stroke-linecap="round"/></svg>
+    <h4>没有找到匹配的品牌</h4>
+    <p>换个关键词试试，或者直接联系工程师帮你确认品牌与型号。</p>
+  </div>
+  <div class="bz-more" id="bz-more">
+    <button class="btn btn-ghost" id="bz-loadmore">加载更多品牌</button>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<div class="bz-modal" id="bz-modal">
+  <div class="bz-modal-box">
+    <button class="bz-modal-x" id="bz-modal-x">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+    <div class="bz-modal-hd" id="bz-modal-hd"></div>
+    <div class="bz-modal-bd" id="bz-modal-bd"></div>
+    <div class="bz-modal-ft" id="bz-modal-ft"></div>
+  </div>
+</div>
+
+<script src="assets/js/data.js?v=20261206"></script>
+<script src="data/brands-stat.js?v=20261206"></script>
+<script src="data/brands.js?v=20261206"></script>
+<script src="assets/js/app.js?v=20261206"></script>
+<script>
+/* ===================================================================
+   品牌专区
+   - 数据源：启明芯城品牌清单（6690 条）
+   - 同名中英文写法合并（如 VISHAY / VISHAY (威世) / VISHAY/威世）
+   - 清单缺失但站内有货的品牌会自动补进来（如 ST、Sunlord）
+   - 介绍按首字母分片按需加载，首屏只加载 315KB 索引
+   =================================================================== */
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const RAW = window.BRANDS_DATA || [];
+
+/* 归一化：去括号内容、取斜杠前、去符号转大写 */
+const normName = (n) => String(n).replace(/\([^)]*\)/g, '').split('/')[0].replace(/[^A-Z0-9]/gi, '').toUpperCase();
+
+/* ---------- 合并同名写法 ---------- */
+const groups = new Map();
+RAW.forEach((b) => {
+  const k = normName(b.n) || b.n;
+  if (!groups.has(k)) groups.set(k, []);
+  groups.get(k).push(b);
+});
+const pickScore = (b) => (b.g ? 100 : 0) + (/[(\/]/.test(b.n) ? 12 : 0) - b.n.length * 0.08;
+
+const ALL = [];
+groups.forEach((g) => {
+  g.sort((a, z) => pickScore(z) - pickScore(a));
+  ALL.push({ ...g[0], alias: g.slice(1).map((x) => x.n) });
+});
+
+/* ---------- 补充：站内有货但清单缺失的品牌 ---------- */
+const covered = new Set(ALL.map((b) => normName(b.n)));
+let addedLocal = 0;
+(PRODUCTS || []).forEach((p) => {
+  const k = normName(p.brand);
+  if (!k || covered.has(k)) return;
+  const bi = (typeof BRAND_MAP !== 'undefined' && BRAND_MAP[p.brand]) || {};
+  ALL.push({
+    i: 'local-' + p.brand,
+    n: p.brand + (bi.cn ? ' (' + bi.cn + ')' : ''),
+    l: /[A-Z]/i.test(p.brand[0]) ? p.brand[0].toUpperCase() : '#',
+    g: 0, local: 1, alias: [p.brand], localDesc: bi.desc || '', localSite: bi.site || ''
+  });
+  covered.add(k);
+  addedLocal++;
+});
+
+const STAT = { total: ALL.length, withLogo: ALL.filter((b) => b.g).length + addedLocal, letters: [...new Set(ALL.map((b) => b.l))] };
+const st = { q: '', letter: '', only: false, shown: 0 };
+const PAGE = 72;
+
+/* ---------- 头部统计 ---------- */
+(function () {
+  const real = STAT.letters.filter((x) => /[A-Z]/.test(x));
+  $('#bz-stats').innerHTML = `
+    <div><b>${STAT.total.toLocaleString()}</b><span>收录品牌</span></div>
+    <div><b>${STAT.withLogo.toLocaleString()}</b><span>已收录标识</span></div>
+    <div><b>${real.length}</b><span>首字母索引</span></div>`;
+})();
+
+/* ---------- 字母导航 ---------- */
+const LETTERS = ['#'].concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
+const letterKey = (l) => (/[A-Z]/.test(l) ? l : '#');
+
+function buildLetters() {
+  const exist = new Set(ALL.map((b) => letterKey(b.l)));
+  $('#bz-letters').innerHTML =
+    `<span class="bz-let ${st.letter === '' ? 'on' : ''}" data-l="">全部</span>` +
+    LETTERS.map((L) => `<span class="bz-let ${st.letter === L ? 'on' : ''} ${exist.has(L) ? '' : 'dis'}" data-l="${L}">${L}</span>`).join('');
+
+  $$('#bz-letters .bz-let').forEach((el) => {
+    el.addEventListener('click', () => {
+      if (el.classList.contains('dis')) return;
+      st.letter = el.dataset.l;
+      st.shown = 0;
+      buildLetters();
+      render();
+      window.scrollTo({ top: $('#bz-bar').offsetTop - 8, behavior: 'smooth' });
+    });
+  });
+}
+
+/* ---------- 筛选 ---------- */
+function filtered() {
+  let list = ALL;
+  if (st.letter) list = list.filter((b) => letterKey(b.l) === st.letter);
+  if (st.only) list = list.filter((b) => b.g || b.local);
+  if (st.q) {
+    const q = st.q.toLowerCase();
+    list = list.filter((b) =>
+      b.n.toLowerCase().includes(q) ||
+      b.i.toLowerCase().includes(q) ||
+      (b.alias || []).some((a) => a.toLowerCase().includes(q)));
+  }
+  return list;
+}
+
+/* ---------- 卡片 ---------- */
+function logoHTML(b) {
+  if (b.local) return brandLogo(b.n.split(' ')[0].split('(')[0].trim(), 46, 9);
+  if (b.g) return `<img src="brandimg/${b.i}.jpg" alt="${esc(b.n)}" loading="lazy" onerror="this.parentNode.innerHTML='<span class=noimg>no logo</span>'">`;
+  return '<span class="noimg">no logo</span>';
+}
+
+function cardHTML(b) {
+  return `<div class="bz-card ${b.g || b.local ? '' : 'noimg-card'}" data-i="${b.i}" data-l="${letterKey(b.l)}">
+    <div class="bz-logo">${logoHTML(b)}</div>
+    <div class="bz-name" title="${esc(b.n)}">${esc(b.n)}</div>
+    <div class="bz-sub">${letterKey(b.l)} · ${b.local ? '自有' : b.i}</div>
+  </div>`;
+}
+
+function render() {
+  const list = filtered();
+  const show = list.slice(0, st.shown + PAGE);
+  st.shown = show.length;
+
+  const cond = [];
+  if (st.q) cond.push(`关键词「${esc(st.q)}」`);
+  if (st.letter) cond.push(`首字母 ${st.letter}`);
+  if (st.only) cond.push('仅显示有标识');
+  $('#bz-hint').innerHTML = cond.length
+    ? `筛选结果 <b>${list.length}</b> 个品牌 <span style="color:#C3CAD3;margin-left:6px">${cond.join(' · ')}</span>`
+    : `共 <b>${list.length}</b> 个品牌，点击任意品牌查看公司简介`;
+
+  $('#bz-grid').innerHTML = show.map(cardHTML).join('');
+  $('#bz-empty').style.display = list.length ? 'none' : 'block';
+  $('#bz-more').style.display = show.length < list.length ? 'block' : 'none';
+
+  $$('#bz-grid .bz-card').forEach((el) => {
+    el.addEventListener('click', () => openBrand(el.dataset.i, el.dataset.l));
+  });
+}
+
+/* ---------- 介绍分片 ---------- */
+const loadedLetter = {};
+function loadDesc(letter, cb) {
+  const key = /[A-Z0-9]/.test(letter) ? letter : '_';
+  if (loadedLetter[key]) return cb(null);
+  const s = document.createElement('script');
+  s.src = 'data/desc/' + key + '.js';
+  s.onload = () => { loadedLetter[key] = 1; cb(null); };
+  s.onerror = () => cb('加载失败');
+  document.head.appendChild(s);
+}
+
+/* 长文本排版：中文序号小标题前断行 */
+function fmtDesc(t) {
+  return esc(t)
+    .replace(/([一二三四五六七八九十]{1,3}、)/g, '<br><br><b class="bz-sec">$1</b>')
+    .replace(/^<br><br>/, '')
+    .replace(/\n/g, '<br>');
+}
+
+/* ---------- 弹窗 ---------- */
+function openBrand(id, letter) {
+  const b = ALL.find((x) => x.i === id);
+  if (!b) return;
+
+  $('#bz-modal-hd').innerHTML = `
+    <div class="bz-mh-logo">${b.local ? brandLogo(b.n.split(' ')[0].split('(')[0].trim(), 64, 10) : (b.g ? `<img src="brandimg/${b.i}.jpg" alt="${esc(b.n)}">` : '<span class="noimg">no logo</span>')}</div>
+    <div class="bz-mh-txt">
+      <h2>${esc(b.n)}</h2>
+      <div class="bz-mh-meta">首字母 ${letterKey(b.l)} · ${b.local ? '启明芯城在售品牌' : '品牌 ID ' + b.i}${b.alias && b.alias.length ? ' · 别名 ' + esc(b.alias.slice(0, 3).join(' / ')) : ''}</div>
+    </div>`;
+  $('#bz-modal-bd').innerHTML = '<div class="bz-loading">正在加载品牌资料…</div>';
+  $('#bz-modal-ft').innerHTML = '';
+  $('#bz-modal').classList.add('on');
+  document.body.style.overflow = 'hidden';
+
+  const finish = (err) => {
+    const desc = b.local ? b.localDesc : (window.BRAND_DESC || {})[b.i];
+    $('#bz-modal-bd').innerHTML = desc
+      ? `<div class="bz-desc">${fmtDesc(desc)}</div>`
+      : `<div class="bz-empty-desc">${err ? '品牌资料加载失败，请刷新页面重试。' : '该品牌暂无公司简介，可通过在线客服咨询代理与库存情况。'}</div>`;
+
+    /* 站内是否有该品牌在售（严格匹配，避免 ST 命中 Acoustic Research 这类误判） */
+    const A_ = normName(b.n);
+    const mine = (PRODUCTS || []).filter((p) => {
+      const k = normName(p.brand);
+      return k && (k === A_ || A_.startsWith(k) || k.startsWith(A_));
+    });
+    $('#bz-modal-ft').innerHTML = mine.length
+      ? `<div class="bz-ft-info">启明芯城在售 <b>${mine.length}</b> 款该品牌型号</div>
+         <a class="btn btn-primary" href="brand.html?b=${encodeURIComponent(mine[0].brand)}">查看在售商品 →</a>`
+      : `<div class="bz-ft-info">该品牌暂无现货在售，可联系工程师询价代找</div>
+         <button class="btn btn-ghost" onclick="toast('演示环境：可提交询价需求')">提交询价</button>`;
+  };
+
+  if (b.local) finish(null);
+  else loadDesc(letter, finish);
+}
+
+function closeModal() {
+  $('#bz-modal').classList.remove('on');
+  document.body.style.overflow = '';
+}
+$('#bz-modal-x').addEventListener('click', closeModal);
+$('#bz-modal').addEventListener('click', (e) => { if (e.target.id === 'bz-modal') closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+/* ---------- 交互 ---------- */
+let timer = null;
+$('#bz-q').addEventListener('input', (e) => {
+  const v = e.target.value.trim();
+  $('#bz-clear').classList.toggle('on', !!v);
+  clearTimeout(timer);
+  timer = setTimeout(() => { st.q = v; st.shown = 0; render(); }, 180);
+});
+$('#bz-clear').addEventListener('click', () => {
+  $('#bz-q').value = ''; $('#bz-clear').classList.remove('on');
+  st.q = ''; st.shown = 0; render();
+});
+$('#bz-only').addEventListener('change', (e) => { st.only = e.target.checked; st.shown = 0; render(); });
+$('#bz-loadmore').addEventListener('click', () => render());
+
+buildLetters();
+render();
+</script>
+</body>
+</html>

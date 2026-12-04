@@ -24,7 +24,8 @@
 | `index.html` | 首页：分类树、轮播、热销 Tab、品牌墙、应用方案、BOM 上传区 |
 | `products.html` | 商品列表：**多列联动筛选**（目录/品牌/归属地/封装/分类专属参数）+ 排序 + 清单/瀑布切换 |
 | `product.html` | 商品详情：阶梯价随数量实时计算、规格书下载、技术文档、替代型号、FAQ |
-| `brand.html` | 品牌专区：品牌字标、公司简介、官网、主营产品、该品牌在售商品 |
+| `brands.html` | **品牌专区总览**：6099 个品牌，A-Z 首字母索引 + 关键词搜索 + 公司简介弹窗 |
+| `brand.html` | 单个品牌页：品牌字标、公司简介、官网、主营产品、该品牌在售商品 |
 | `new.html` | 新品上市：本周上新、往期上架记录表 |
 | `solution.html` | 应用方案：5 个行业方案的坑点、布板建议、推荐器件清单（可整套加购） |
 | `bom.html` | BOM 配单：粘贴料表自动匹配现货、算阶梯价、缺料给建议、一键加购 |
@@ -48,7 +49,12 @@
 ```
 .
 ├── index.html / products.html / product.html / brand.html
-├── new.html / solution.html / bom.html
+├── new.html / solution.html / bom.html / brands.html
+├── data/
+│   ├── brands.js             品牌索引（6099 条，315KB）
+│   ├── brands-stat.js        品牌统计
+│   └── desc/A.js … Z.js      按首字母分片的品牌介绍（点开才加载）
+├── brandimg/                 品牌 logo（5768 张，26.7MB）
 ├── cart.html / checkout.html / login.html / member.html
 ├── admin/
 │   ├── index.html            后台登录
@@ -61,7 +67,8 @@
 │   │   └── app.js            公共组件、购物车、封装 SVG 生成器
 │   ├── img/logo.png
 │   └── docs/                 40 份演示用 datasheet PDF
-└── _build-datasheets.js      根据 data.js 批量生成 PDF 的脚本
+├── _build-datasheets.js      根据 data.js 批量生成 PDF 的脚本
+└── _build-brands.js          根据品牌清单 xlsx 生成索引/分片/图片的脚本
 ```
 
 ---
@@ -73,6 +80,16 @@
 ```bash
 python -m http.server 8080
 # 然后访问 http://127.0.0.1:8080
+```
+
+**品牌专区的数据来源**：《启明芯城品牌清单.xlsx》（6690 条，含品牌名/首字母/公司简介/logo 路径）。构建时做了三件事：合并同名的中英文写法（如 `VISHAY` / `VISHAY (威世)` / `VISHAY/威世` 合为一条，6690 → 6093）、补齐清单缺失但站内有货的品牌（ST、Sunlord）、把公司简介按首字母切片避免首屏卡顿。重新生成：
+
+```bash
+BRAND_XLSX="/path/启明芯城品牌清单.xlsx" \
+BRAND_IMG="/path/品牌专区/images" \
+BRAND_OUT="." \
+PYTHON_BIN="python" \
+node _build-brands.js
 ```
 
 重新生成规格书 PDF（可选）：
