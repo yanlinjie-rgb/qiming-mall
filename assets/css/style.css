@@ -207,8 +207,12 @@ table { border-collapse: collapse; width: 100%; }
   z-index: 200; border-radius: var(--r-s); overflow: hidden;
   flex-direction: column;
 }
-.catpanel > li:hover .megapanel,
-.home-cats > li:hover .megapanel { display: flex; }
+/* 显示由 JS 加 .show 控制（带延迟关闭），不再用 :hover，避免横移时被瞬间关掉 */
+.megapanel.show { display: flex; animation: megaIn .15s ease-out; }
+@keyframes megaIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: none; }
+}
 .is-scrolling-panel .megapanel { display: none !important; }
 
 .mega-body {

@@ -392,37 +392,81 @@ function megaPanelHTML(c) {
 
 /* 面板用 fixed 定位：分类列表可滚动，absolute 会被 overflow 裁掉 */
 function bindMegaPanels() {
+  /* 显示由 JS 控制（不再靠 CSS :hover）。
+     原因：鼠标从分类行横移到面板要跨一条极窄的缝，或者面板被推到了上方，
+     途中会触发 mouseleave，:hover 立刻失效导致面板"一下就被关了"。
+     改成延迟 280ms 关闭，期间只要进入面板或回到分类行就取消。 */
+  const HIDE_DELAY = 280;
+  let hideTimer = null;
+  let curPanel = null;
+
+  function place(li, m) {
+    const r = li.getBoundingClientRect();
+    const mw = m.offsetWidth;
+    const vh = window.innerHeight;
+
+    // 顶部下限：不被站点头部盖住（滚动后头部移出视口时按 8 算）
+    const head = document.querySelector('.site-header') || document.querySelector('.nav');
+    const floor = head ? Math.max(8, head.getBoundingClientRect().bottom) : 8;
+
+    // 面板优先与当前分类行顶部对齐；下方空间不足时向上延伸（但不盖住头部）
+    let top = Math.max(r.top, floor);
+    let maxH = Math.min(520, vh - top - 10);
+    if (maxH < 320) {
+      maxH = Math.min(520, vh - floor - 10);
+      top = Math.max(floor, Math.min(r.top, vh - maxH - 10));
+    }
+    let left = r.right;                       // 紧贴，不留缝
+    if (left + mw > window.innerWidth - 10) left = Math.max(10, r.left - mw);
+
+    m.style.top = top + 'px';
+    m.style.left = left + 'px';
+    m.style.maxHeight = Math.max(180, maxH) + 'px';
+  }
+
+  function open(li) {
+    const m = li.querySelector(':scope > .megapanel');
+    if (!m) return;
+    clearTimeout(hideTimer);
+    if (curPanel && curPanel !== m) curPanel.classList.remove('show');
+    curPanel = m;
+    m.classList.add('show');
+    requestAnimationFrame(() => place(li, m));
+  }
+
+  function scheduleHide(m) {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      m.classList.remove('show');
+      if (curPanel === m) curPanel = null;
+    }, HIDE_DELAY);
+  }
+
   document.querySelectorAll('.home-cats > li, .catpanel > li').forEach((li) => {
     if (li.dataset.megaBound) return;
     li.dataset.megaBound = '1';
-    li.addEventListener('mouseenter', () => {
-      const m = li.querySelector(':scope > .megapanel');
-      if (!m) return;
-      requestAnimationFrame(() => {
-        const r = li.getBoundingClientRect();
-        const mw = m.offsetWidth;
-        const vh = window.innerHeight;
+    const m = li.querySelector(':scope > .megapanel');
+    if (!m) return;
 
-        // 顶部下限：不被站点头部盖住（滚动后头部移出视口时按 8 算）
-        const head = document.querySelector('.site-header') || document.querySelector('.nav');
-        const floor = head ? Math.max(8, head.getBoundingClientRect().bottom) : 8;
-
-        // 面板优先与当前分类行顶部对齐；下方空间不足时向上延伸（但不盖住头部），
-        // 高度始终限制在视口内，超出部分由面板内部滚动
-        let top = Math.max(r.top, floor);
-        let maxH = Math.min(520, vh - top - 10);
-        if (maxH < 320) {
-          maxH = Math.min(520, vh - floor - 10);
-          top = Math.max(floor, Math.min(r.top, vh - maxH - 10));
-        }
-        let left = r.right + 1;
-        if (left + mw > window.innerWidth - 10) left = Math.max(10, r.left - mw - 1);
-
-        m.style.top = top + 'px';
-        m.style.left = left + 'px';
-        m.style.maxHeight = Math.max(180, maxH) + 'px';
-      });
+    li.addEventListener('mouseenter', () => open(li));
+    // 鼠标移出分类行先不关，给一段缓冲
+    li.addEventListener('mouseleave', () => scheduleHide(m));
+    // 进入面板（包括面板左侧的透明桥接区）就取消关闭
+    m.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+    m.addEventListener('mouseleave', () => scheduleHide(m));
+    // 面板内的链接被点走时立刻收起
+    m.addEventListener('click', () => {
+      m.classList.remove('show');
+      curPanel = null;
     });
+  });
+
+  /* 点击页面其他位置收起 */
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.megapanel') && !e.target.closest('.home-cats > li') && !e.target.closest('.catpanel > li')) {
+      document.querySelectorAll('.megapanel.show').forEach((m) => m.classList.remove('show'));
+      curPanel = null;
+    }
   });
 
   /* 滚动时先收起面板，避免 fixed 面板跟丢位置 */
@@ -648,8 +692,21 @@ function mount(pageKey) {
     const wrap = panel.parentElement;
     let pinned = false;
     $('.nav-all').addEventListener('click', () => { /* 走链接 */ });
-    wrap.addEventListener('mouseenter', () => { panel.style.display = 'block'; });
-    wrap.addEventListener('mouseleave', () => { panel.style.display = 'none'; });
+    /* 收起也加延迟：鼠标从下拉列表横向移到二级面板时会经过边界，
+       立即隐藏会让二级面板一起消失 */
+    let hideT = null;
+    const navShow = () => { clearTimeout(hideT); panel.style.display = 'block'; };
+    const navHide = () => {
+      clearTimeout(hideT);
+      hideT = setTimeout(() => {
+        panel.style.display = 'none';
+        document.querySelectorAll('.catpanel .megapanel.show').forEach((m) => m.classList.remove('show'));
+      }, 300);
+    };
+    wrap.addEventListener('mouseenter', navShow);
+    wrap.addEventListener('mouseleave', navHide);
+    panel.addEventListener('mouseenter', () => clearTimeout(hideT));
+    panel.addEventListener('mouseleave', navHide);
     panel.style.display = 'none';
   }
 
