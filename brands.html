@@ -116,7 +116,13 @@ let addedLocal = 0;
   addedLocal++;
 });
 
-const STAT = { total: ALL.length, withLogo: ALL.filter((b) => b.g).length + addedLocal, letters: [...new Set(ALL.map((b) => b.l))] };
+const RAW_STAT = window.BRANDS_STAT || {};
+const STAT = {
+  total: ALL.length,
+  withLogo: ALL.filter((b) => b.g).length + addedLocal,
+  withDesc: RAW_STAT.withDesc || 0,
+  letters: [...new Set(ALL.map((b) => b.l))]
+};
 const st = { q: '', letter: '', only: false, shown: 0 };
 const PAGE = 72;
 
