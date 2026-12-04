@@ -201,7 +201,8 @@ table { border-collapse: collapse; width: 100%; }
 
 /* ---------- 商品分类二级面板：大分类 + 子分类 ---------- */
 .megapanel {
-  display: none; position: fixed; left: 0; top: 0; width: 760px; max-height: 520px;
+  display: none; position: fixed; left: 0; top: 0;
+  width: clamp(560px, calc(100vw - 300px), 880px); max-height: 520px;
   background: #fff; border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(24,55,90,.16);
   z-index: 200; border-radius: var(--r-s); overflow: hidden;
   flex-direction: column;
@@ -211,22 +212,35 @@ table { border-collapse: collapse; width: 100%; }
 .is-scrolling-panel .megapanel { display: none !important; }
 
 .mega-body {
-  flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px;
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 22px;
-  align-content: start;
+  flex: 1; min-height: 0; overflow-y: auto; padding: 6px 22px 14px;
+  display: block;
   scrollbar-width: thin; scrollbar-color: #D5DBE3 transparent;
 }
 .mega-body::-webkit-scrollbar { width: 5px; }
 .mega-body::-webkit-scrollbar-thumb { background: #D5DBE3; border-radius: 3px; }
-.mega-group { padding: 0 0 12px; }
+.mega-group { padding: 14px 0 8px; }
+.mega-group + .mega-group { border-top: 1px solid #EFF3F8; }
 .mega-group h5 {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  font-size: 12.5px; color: var(--navy); font-weight: 700; letter-spacing: .2px;
-  padding-bottom: 6px; margin-bottom: 7px; border-bottom: 1px solid var(--line-2);
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13.5px; color: var(--text); font-weight: 700; letter-spacing: .2px;
+  margin-bottom: 14px;
 }
-.mega-group h5 em { font-style: normal; font-size: 10.5px; color: #B4BCC7; font-family: var(--mono); font-weight: 400; }
-.mega-links { display: flex; flex-wrap: wrap; gap: 2px 13px; }
-.mega-links a { font-size: 12.5px; color: var(--text-2); line-height: 1.95; white-space: nowrap; }
+.mega-group h5::after {
+  content: ""; width: 5px; height: 5px; border-right: 1.4px solid #A8B4C4; border-top: 1.4px solid #A8B4C4;
+  transform: rotate(45deg); margin-top: -1px;
+}
+.mega-group h5 em {
+  font-style: normal; font-size: 10.5px; color: #B4BCC7; font-family: var(--mono);
+  font-weight: 400; margin-left: 2px;
+}
+
+/* 子分类：等宽网格，行列都拉开，跟立创那种松散排布一致 */
+.mega-links { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 30px; }
+.mega-links a {
+  font-size: 13px; color: #5A6B80; line-height: 1.45;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: color .14s;
+}
 .mega-links a:hover { color: var(--orange); }
 
 .mega-foot {
