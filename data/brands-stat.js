@@ -1,1 +1,1 @@
-window.BRANDS_STAT={"total":6690,"withLogo":5768,"letters":["#","1","2","3","4","5","6","7","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"],"generatedAt":"2026-12-04 06:04:17"};
+window.BRANDS_STAT={"total": 6690, "withLogo": 5768, "letters": ["#", "1", "2", "3", "4", "5", "6", "7", "9", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"], "generatedAt": "2026-12-04 06:04:17", "withDesc": 2722};

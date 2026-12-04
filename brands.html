@@ -6,8 +6,8 @@
 <title>品牌专区 — 启明芯城 CHIPSTAR</title>
 <meta name="description" content="启明芯城品牌专区，收录电子元器件原厂品牌的公司简介、官方标识与在售型号，支持首字母索引与关键词搜索。">
 <link rel="icon" href="assets/img/logo.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261206">
-<link rel="stylesheet" href="assets/css/brand.css?v=20261206">
+<link rel="stylesheet" href="assets/css/style.css?v=20261207">
+<link rel="stylesheet" href="assets/css/brand.css?v=20261207">
 </head>
 <body data-page="brand">
 
@@ -66,10 +66,10 @@
   </div>
 </div>
 
-<script src="assets/js/data.js?v=20261206"></script>
-<script src="data/brands-stat.js?v=20261206"></script>
-<script src="data/brands.js?v=20261206"></script>
-<script src="assets/js/app.js?v=20261206"></script>
+<script src="assets/js/data.js?v=20261207"></script>
+<script src="data/brands-stat.js?v=20261207"></script>
+<script src="data/brands.js?v=20261207"></script>
+<script src="assets/js/app.js?v=20261207"></script>
 <script>
 /* ===================================================================
    品牌专区
@@ -192,7 +192,7 @@ function render() {
   if (st.only) cond.push('仅显示有标识');
   $('#bz-hint').innerHTML = cond.length
     ? `筛选结果 <b>${list.length}</b> 个品牌 <span style="color:#C3CAD3;margin-left:6px">${cond.join(' · ')}</span>`
-    : `共 <b>${list.length}</b> 个品牌，点击任意品牌查看公司简介`;
+    : `共 <b>${list.length}</b> 个品牌${STAT.withDesc ? `，其中 ${STAT.withDesc.toLocaleString()} 个已收录公司简介` : ''}，点击查看`;
 
   $('#bz-grid').innerHTML = show.map(cardHTML).join('');
   $('#bz-empty').style.display = list.length ? 'none' : 'block';

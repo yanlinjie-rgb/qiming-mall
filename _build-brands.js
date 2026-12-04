@@ -91,9 +91,12 @@ for (const [letter, map] of descByLetter) {
 console.log('介绍分片合计:', descTotal.toFixed(0), 'KB');
 
 /* 4) 统计文件，供页面显示 */
+let descCount = 0;
+for (const [, map] of descByLetter) descCount += Object.keys(map).length;
 const stat = {
   total: index.length,
   withLogo: index.filter((x) => x.g).length,
+  withDesc: descCount,
   letters: [...new Set(index.map((x) => x.l))].sort(),
   generatedAt: new Date().toISOString().slice(0, 19).replace('T', ' ')
 };
