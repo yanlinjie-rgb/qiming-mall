@@ -474,7 +474,8 @@ function vBrands() {
 function viewBrandFront(id) {
   const b = DB.brand(id);
   if (!b) return;
-  window.open('../../brand.html?b=' + encodeURIComponent(b.name), '_blank');
+  /* 后台在 /admin/ 子目录，brand.html 在上一级；写成 ../../ 会跑到仓库根目录 404 */
+  window.open('../brand.html?b=' + encodeURIComponent(b.name), '_blank');
 }
 
 /* ---------- 品牌表单 ---------- */

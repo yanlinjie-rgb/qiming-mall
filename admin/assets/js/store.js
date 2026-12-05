@@ -283,12 +283,29 @@ const DB = {
 
 /* 把后台改动同步给前台（前台会读这个键覆盖静态数据） */
 function syncToFront() {
-  const list = DB.products().map((p) => ({
-    id: p.id, name: p.name, brand: p.brand, brandCn: p.brandCn, cat: p.cat, cat2: p.cat2,
-    art: p.art, pkg: p.pkg, mpq: p.mpq, unit: p.unit, price: p.price, stock: p.stock,
-    sold: p.sold, flags: p.flags, params: p.params, desc: p.desc, status: p.status
-  }));
-  localStorage.setItem('qs_front_products', JSON.stringify(list));
+  /* 全量同步：以前只传了十几个字段，导致 cat3 / 标签 / 图片 / 配套产品 /
+     订货库存 / 自定义阶梯价 全都同步不到前台（后台改了前台没反应）。
+     现在整个对象一起传，只剔掉后台内部字段。 */
+  const list = DB.products().map((p) => {
+    const o = { ...p };
+    delete o.updated;
+    return o;
+  });
+
+  try {
+    localStorage.setItem('qs_front_products', JSON.stringify(list));
+  } catch (e) {
+    /* 图片是 dataURL，多了会超出 localStorage 容量（约 5MB）。
+       一旦抛 QuotaExceeded 就整个 setItem 失败，前台永远看不到改动。
+       这里降级：先剔除图片再存，保证价格/品牌/分类这些关键信息能同步过去。 */
+    try {
+      const slim = list.map((p) => ({ ...p, images: [] }));
+      localStorage.setItem('qs_front_products', JSON.stringify(slim));
+      toast2('图片过多，已暂存其余信息（图片需等服务器上线后才能同步）', 'err');
+    } catch (e2) {
+      console.warn('前台同步失败，localStorage 空间不足', e2);
+    }
+  }
 }
 
 /* ---------- Toast ---------- */
