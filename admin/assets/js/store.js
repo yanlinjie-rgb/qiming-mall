@@ -10,7 +10,7 @@ const K = {
   articles: 'qs_admin_articles',
   settings: 'qs_admin_settings',
   session: 'qs_admin_session',
-  seeded: 'qs_admin_seeded_v2'
+  seeded: 'qs_admin_seeded_v4'
 };
 
 const read = (k, def) => {
@@ -72,8 +72,15 @@ function seedIfEmpty() {
   const LOW = { C1011: 3200, C1016: 1800, C1022: 860, C1033: 450, C1014: 2600 };
   const prods = (typeof PRODUCTS !== 'undefined' ? PRODUCTS : []).map((p, i) => ({
     id: p.id, name: p.name, brand: p.brand, brandCn: p.brandCn,
-    cat: p.cat, cat2: p.cat2, art: p.art, pkg: p.pkg, mpq: p.mpq, unit: p.unit,
+    cat: p.cat, cat2: p.cat2, cat3: p.cat3, art: p.art, pkg: p.pkg, mpq: p.mpq, unit: p.unit,
     price: p.price, stock: LOW[p.id] != null ? LOW[p.id] : p.stock, sold: p.sold, flags: p.flags || [],
+    /* 新增：订货库存 / 货期 / 阶梯价 / 自定义标签 / 图片 / 配套产品 */
+    orderStock: p.orderStock || 0,
+    leadTime: p.leadTime || '',
+    ladder: p.ladder || L(p.price),
+    tags: p.tags || [],
+    images: p.images || [],
+    accessories: p.accessories || [],
     params: p.params, desc: p.desc,
     status: i % 13 === 12 ? '下架' : '上架',
     doc: 'assets/docs/' + p.id + '.pdf',

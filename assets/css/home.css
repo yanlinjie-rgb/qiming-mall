@@ -10,9 +10,10 @@
   overflow-y: auto; overflow-x: hidden;
   scrollbar-width: thin; scrollbar-color: #D5DBE3 transparent;
 }
-.home-cats::-webkit-scrollbar { width: 5px; }
-.home-cats::-webkit-scrollbar-thumb { background: #D5DBE3; border-radius: 3px; }
-.home-cats::-webkit-scrollbar-track { background: transparent; }
+.home-cats::-webkit-scrollbar { width: 9px; }
+.home-cats::-webkit-scrollbar-track { background: #F6F8FB; }
+.home-cats::-webkit-scrollbar-thumb { background: #C2CDD9; border-radius: 5px; border: 2px solid #F6F8FB; }
+.home-cats::-webkit-scrollbar-thumb:hover { background: #9FAFC0; }
 .home-cats > li { position: relative; }
 .home-cats > li > a {
   display: flex; align-items: center; gap: 9px; padding: 0 14px; height: 42px;

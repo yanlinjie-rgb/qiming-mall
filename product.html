@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261224">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261224">
+<link rel="stylesheet" href="assets/css/style.css?v=20261235">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261235">
 </head>
 <body data-page="products">
 
@@ -22,11 +22,14 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261224"></script>
-<script src="assets/js/app.js?v=20261224"></script>
+<script src="assets/js/data.js?v=20261235"></script>
+<script src="assets/js/app.js?v=20261235"></script>
 <script>
 /* ---------- 取商品 ---------- */
 const pid = new URLSearchParams(location.search).get('id');
+/* HTML 转义（型号/品牌里可能出现 & < 等字符） */
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
 const P0 = findProduct(pid) || PRODUCTS[0];
 /* 三级分类名（主分类 / 大分类 / 子分类），供头部与参数表使用 */
 const CAT0 = CATS.find((c) => c.key === P0.cat) || {};
@@ -86,6 +89,43 @@ function ladderTable(p) {
   </table>`;
 }
 
+/* ---------- 配套产品 ----------
+   后台勾选的配套产品在前台独立成块，方便客户把常用组合一起下单 */
+function accSection(p) {
+  const list = (p.accessories || []).map((id) => PRODUCTS.find((x) => x.id === id)).filter(Boolean);
+  if (!list.length) return '';
+  const totalAcc = list.reduce((s, x) => s + x.price, 0);
+  return `
+  <div class="pd-acc">
+    <div class="pd-acc-head">
+      <div>
+        <h3>配套产品</h3>
+        <p>购买了 ${esc(p.name)} 的客户，通常还会配这些器件一起下单</p>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addAllAcc()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        全部加入购物车 ¥${money(totalAcc)}
+      </button>
+    </div>
+    <div class="pd-acc-grid">
+      ${list.map((a) => `
+        <div class="acc-card">
+          <a class="acc-pic" href="product.html?id=${a.id}">${artSVG(a.art)}</a>
+          <div class="acc-info">
+            <a class="acc-name" href="product.html?id=${a.id}">${esc(a.name)}</a>
+            <div class="acc-meta">${esc(a.brand)} · ${esc(a.pkg)}</div>
+            <div class="acc-price">¥${money(a.price)} <em>现货 ${intcomma(a.stock)}</em></div>
+          </div>
+          <button class="btn btn-ghost btn-sm acc-add" onclick="Cart.add('${a.id}',1)">加购</button>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+function addAllAcc() {
+  (P0.accessories || []).forEach((id) => { if (PRODUCTS.some((x) => x.id === id)) Cart.add(id, 1); });
+  toast('配套产品已全部加入购物车', 'ok');
+}
+
 /* ---------- 替代型号 ---------- */
 function altList(p) {
   const alts = PRODUCTS.filter((x) => x.id !== p.id && (x.cat3 === p.cat3 || x.cat2 === p.cat2 || x.cat === p.cat)).slice(0, 3);
@@ -110,10 +150,14 @@ $('#app').innerHTML += `
 <div class="pd-top">
   <!-- 图 -->
   <div class="pd-gallery">
-    <div class="main" id="main-img">${artSVG(P0.art)}</div>
+    ${(P0.images && P0.images.length)
+      ? `<div class="main pd-photo" id="main-img"><img src="${P0.images[0]}" alt="${P0.name}"></div>`
+      : `<div class="main" id="main-img">${artSVG(P0.art)}</div>`}
     <div class="pd-thumbs">
-      <div class="t on" data-k="0">${artSVG(P0.art)}</div>
-      <div class="t" data-k="1">${pkgSVG(P0)}</div>
+      ${(P0.images && P0.images.length)
+        ? P0.images.slice(0, 5).map((src, i) => `<div class="t ${i === 0 ? 'on' : ''}" data-src="${src}"><img src="${src}" alt=""></div>`).join('')
+          + `<div class="t" data-k="1" title="封装尺寸图">${pkgSVG(P0)}</div>`
+        : `<div class="t on" data-k="0">${artSVG(P0.art)}</div><div class="t" data-k="1">${pkgSVG(P0)}</div>`}
     </div>
   </div>
 
@@ -135,6 +179,7 @@ $('#app').innerHTML += `
       <span class="chip green">原厂正品</span>
       <span class="chip">RoHS</span>
       <span class="chip">${P0.pkg}</span>
+      ${(P0.tags || []).map((t) => `<span class="chip orange">${esc(t)}</span>`).join('')}
       <span class="chip">整盘 ${P0.mpq} ${P0.unit}</span>
       ${(P0.flags || []).includes('hot') ? '<span class="chip orange">热销</span>' : ''}
       ${(P0.flags || []).includes('new') ? '<span class="chip orange">新上架</span>' : ''}
@@ -184,7 +229,8 @@ $('#app').innerHTML += `
   <!-- 侧栏 -->
   <div class="pd-side">
     <h4>库存与交期</h4>
-    <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div>现货 <b class="num">${intcomma(P0.stock)}</b> ${P0.unit}（深圳仓）</div></div>
+    <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div>现货 <b class="num">${intcomma(P0.stock)}</b> ${P0.unit}（深圳仓）
+       ${P0.orderStock > 0 ? `<span class="pd-orderstock">· 订货 <b class="num">${intcomma(P0.orderStock)}</b> ${P0.unit}${P0.leadTime ? `（${esc(P0.leadTime)}发货）` : ''}</span>` : ''}</div></div>
     <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div>16:00 前下单 <b>当天发货</b></div></div>
     <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div>最小包装 <b>${P0.mpq}</b> ${P0.unit}，可拆零</div></div>
     <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div>已售 <b class="num">${intcomma(P0.sold)}</b> ${P0.unit}</div></div>
@@ -211,7 +257,8 @@ $('#app').innerHTML += `
     <button data-t="5">技术文档</button>
   </div>
   <div class="pd-content" id="pd-content"></div>
-</div>`;
+</div>
+${accSection(P0)}`;
 
 /* ---------- tab 内容 ---------- */
 const TAB_HTML = [
@@ -301,7 +348,17 @@ $$('#pd-tabs button').forEach((b) => b.addEventListener('click', () => showTab(+
 $$('.pd-thumbs .t').forEach((t) => t.addEventListener('click', () => {
   $$('.pd-thumbs .t').forEach((x) => x.classList.remove('on'));
   t.classList.add('on');
-  $('#main-img').innerHTML = t.dataset.k === '0' ? artSVG(P0.art) : pkgSVG(P0);
+  const img = $('#main-img');
+  if (t.dataset.src) {
+    img.classList.add('pd-photo');
+    img.innerHTML = `<img src="${t.dataset.src}" alt="${P0.name}">`;
+  } else if (t.dataset.k === '1') {
+    img.classList.remove('pd-photo');
+    img.innerHTML = pkgSVG(P0);
+  } else {
+    img.classList.remove('pd-photo');
+    img.innerHTML = artSVG(P0.art);
+  }
 }));
 
 /* ---------- 数量 ---------- */

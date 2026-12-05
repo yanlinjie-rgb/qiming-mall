@@ -189,8 +189,10 @@ table { border-collapse: collapse; width: 100%; }
   max-height: 488px; overflow-y: auto; overflow-x: hidden;
   scrollbar-width: thin; scrollbar-color: #D5DBE3 transparent;
 }
-.catpanel::-webkit-scrollbar { width: 5px; }
-.catpanel::-webkit-scrollbar-thumb { background: #D5DBE3; border-radius: 3px; }
+.catpanel::-webkit-scrollbar { width: 9px; }
+.catpanel::-webkit-scrollbar-track { background: #F6F8FB; }
+.catpanel::-webkit-scrollbar-thumb { background: #C2CDD9; border-radius: 5px; border: 2px solid #F6F8FB; }
+.catpanel::-webkit-scrollbar-thumb:hover { background: #9FAFC0; }
 .catpanel > li { position: relative; }
 .catpanel > li > a {
   display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 38px;
@@ -218,10 +220,17 @@ table { border-collapse: collapse; width: 100%; }
 .mega-body {
   flex: 1; min-height: 0; overflow-y: auto; padding: 6px 22px 14px;
   display: block;
-  scrollbar-width: thin; scrollbar-color: #D5DBE3 transparent;
+  overscroll-behavior: contain;              /* 滚到顶/底不再带动整页 */
+  scrollbar-width: thin; scrollbar-color: #C2CDD9 #F4F7FA;
 }
-.mega-body::-webkit-scrollbar { width: 5px; }
-.mega-body::-webkit-scrollbar-thumb { background: #D5DBE3; border-radius: 3px; }
+/* 滚动条做粗一点，方便直接拖动（类目多的时候要拖） */
+.mega-body::-webkit-scrollbar { width: 10px; }
+.mega-body::-webkit-scrollbar-track { background: #F4F7FA; }
+.mega-body::-webkit-scrollbar-thumb {
+  background: #BFCBD8; border-radius: 5px; border: 2px solid #F4F7FA;
+}
+.mega-body::-webkit-scrollbar-thumb:hover { background: #9FAFC0; }
+.mega-body::-webkit-scrollbar-thumb:active { background: #8B9CAF; }
 .mega-group { padding: 14px 0 8px; }
 .mega-group + .mega-group { border-top: 1px solid #EFF3F8; }
 .mega-group h5 {

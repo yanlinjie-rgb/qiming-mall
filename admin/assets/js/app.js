@@ -379,6 +379,11 @@ function doDelProd(id) { DB.deleteProduct(id); closeModal(); toast2('已删除',
 
 /* ---------- 商品编辑抽屉 ---------- */
 let editingParams = [];
+let editingLadder = [];   // 阶梯价 [[数量, 单价], ...]
+let editingTags = [];     // 自定义标签
+let editingImages = [];   // 商品图片（dataURL）
+let editingAcc = [];      // 配套产品 id
+let editingId = '';       // 当前编辑的商品 id（配套产品要排除自己）
 
 function editProduct(id) {
   const p = id ? DB.product(id) : {
@@ -387,6 +392,11 @@ function editProduct(id) {
     flags: [], params: [], desc: '', status: '上架', doc: ''
   };
   editingParams = JSON.parse(JSON.stringify(p.params || []));
+  editingLadder = JSON.parse(JSON.stringify(p.ladder && p.ladder.length ? p.ladder : L(DB.product(id) ? DB.product(id).price : 1)));
+  editingTags = JSON.parse(JSON.stringify(p.tags || []));
+  editingImages = JSON.parse(JSON.stringify(p.images || []));
+  editingAcc = JSON.parse(JSON.stringify(p.accessories || []));
+  editingId = p.id;
   const isNew = !id;
 
   const body = `
@@ -422,32 +432,79 @@ function editProduct(id) {
       </div>
     </div>
 
+    <div class="sec-title">商品图片</div>
+    <div class="img-uploader">
+      <div class="img-list" id="img-list"></div>
+      <label class="img-add">
+        <input type="file" accept="image/*" multiple hidden onchange="addImages(this.files);this.value=''">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>上传图片</span>
+      </label>
+    </div>
+    <div class="hint" style="margin-bottom:16px">
+      支持 JPG / PNG / WebP，建议单张 &lt; 500KB，第一张为封面图。当前存浏览器本地用于演示，服务器上线后改为上传到对象存储。
+    </div>
+
     <div class="sec-title">价格与库存</div>
     <div class="form-grid">
-      <div class="field"><label>单价（元，含税）<span class="req">*</span></label>
+      <div class="field"><label>标准单价（元，含税）<span class="req">*</span></label>
         <input class="input" id="p-price" type="number" step="0.0001" value="${p.price}">
-        <div class="hint">阶梯价按 94% / 88% / 82% 自动生成（10+ / 100+ / 1000+）</div></div>
+        <div class="hint">1 件起的默认价，阶梯价在下方单独设置</div></div>
       <div class="field"><label>现货库存<span class="req">*</span></label>
         <input class="input" id="p-stock" type="number" value="${p.stock}"></div>
+      <div class="field"><label>订货库存</label>
+        <input class="input" id="p-orderstock" type="number" value="${p.orderStock || 0}">
+        <div class="hint">需要向原厂/代理订货的量，客户可下单但按货期发货</div></div>
+      <div class="field"><label>订货货期</label>
+        <input class="input" id="p-leadtime" value="${esc(p.leadTime || '')}" placeholder="如 7 天 / 15 天">
+        <div class="hint">前台显示「订货 X 个 · Y 发货」</div></div>
       <div class="field"><label>已售数量</label><input class="input" id="p-sold" type="number" value="${p.sold || 0}"></div>
       <div class="field"><label>销售状态</label>
         <select class="select" id="p-status">
           <option ${p.status === '上架' ? 'selected' : ''}>上架</option>
           <option ${p.status === '下架' ? 'selected' : ''}>下架</option>
         </select></div>
-      <div class="field full"><label>标签</label>
-        <div class="check-row">
-          <label><input type="checkbox" id="p-hot" ${(p.flags || []).includes('hot') ? 'checked' : ''}>热销</label>
-          <label><input type="checkbox" id="p-new" ${(p.flags || []).includes('new') ? 'checked' : ''}>新品</label>
-          <label><input type="checkbox" checked disabled>RoHS</label>
-        </div></div>
     </div>
+
+    <div class="sec-title">阶梯价格</div>
+    <div class="ladder-editor">
+      <div class="ladder-head"><span>起始数量</span><span>单价（元）</span><span>折扣</span><span></span></div>
+      <div id="ladder-body"></div>
+      <div class="ladder-foot">
+        <button class="btn btn-ghost btn-sm" onclick="addLadder()">+ 增加档位</button>
+        <button class="btn btn-ghost btn-sm" onclick="resetLadder()">按单价自动生成</button>
+      </div>
+      <div class="hint">档位数量必须递增。客户下单时按「达到的最高档」计价，留空或填 0 视为不启用该档。</div>
+    </div>
+
+    <div class="sec-title">标签</div>
+    <div class="check-row" style="margin-bottom:10px">
+      <label><input type="checkbox" id="p-hot" ${(p.flags || []).includes('hot') ? 'checked' : ''}>热销</label>
+      <label><input type="checkbox" id="p-new" ${(p.flags || []).includes('new') ? 'checked' : ''}>新品</label>
+      <label><input type="checkbox" checked disabled>RoHS</label>
+    </div>
+    <div class="tag-list" id="tag-list"></div>
+    <div class="tag-add">
+      <input class="input" id="tag-input" placeholder="输入自定义标签，如 SMT 扩展库、商城现货、满 16-15"
+             onkeydown="if(event.key==='Enter'){event.preventDefault();addTag();}">
+      <button class="btn btn-ghost btn-sm" onclick="addTag()">添加标签</button>
+    </div>
+    <div class="hint">自定义标签会显示在搜索结果的标签列，可随时增删</div>
 
     <div class="sec-title">技术参数</div>
     <div id="param-list"></div>
     <button class="btn btn-ghost btn-sm" onclick="addParam()" style="margin-top:4px">
       ${svgIc('<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>', 13)} 添加参数
     </button>
+
+    <div class="sec-title">配套产品</div>
+    <div class="hint" style="margin-bottom:10px">
+      勾选的产品会出现在前台详情页「配套产品」区块，方便客户把常用组合一起下单（如 MCU 配去耦电容、晶振）。
+    </div>
+    <div class="acc-picked" id="acc-picked"></div>
+    <input class="input" id="acc-search" placeholder="搜索型号或品牌，快速找到要配套的产品"
+           oninput="paintAccPicker(this.value)" style="margin-bottom:8px">
+    <div class="acc-list" id="acc-list"></div>
 
     <div class="sec-title">规格书</div>
     <div class="file-drop" onclick="toast2('演示环境：上传后文件将存入对象存储（如 COS / OSS）')">
@@ -464,6 +521,119 @@ function editProduct(id) {
      <button class="btn btn-primary" onclick="saveProduct('${p.id}',${isNew})">保存</button>`);
 
   paintParams();
+  paintLadder();
+  paintTags();
+  paintImages();
+  paintAccPicker('');
+}
+
+/* ---------- 阶梯价编辑器 ---------- */
+function paintLadder() {
+  const base = parseFloat(el('p-price').value) || 0;
+  el('ladder-body').innerHTML = editingLadder.map((row, i) => {
+    const q = +row[0] || 0;
+    const pr = +row[1] || 0;
+    const off = base > 0 && pr > 0 && i > 0 ? Math.round((1 - pr / base) * 100) : 0;
+    return `<div class="ladder-row">
+      <input class="input" type="number" value="${q || ''}" placeholder="如 10" oninput="editingLadder[${i}][0]=+this.value;paintLadder();paintLadderOff()">
+      <input class="input" type="number" step="0.0001" value="${pr || ''}" placeholder="如 5.49" oninput="editingLadder[${i}][1]=+this.value;paintLadderOff()">
+      <span class="ladder-off">${off > 0 ? '省 ' + off + '%' : '—'}</span>
+      <button class="x" onclick="editingLadder.splice(${i},1);paintLadder()">&#10005;</button>
+    </div>`;
+  }).join('');
+}
+/* 只刷新折扣文本，避免输入时整块重绘导致失焦 */
+function paintLadderOff() {
+  const base = parseFloat(el('p-price').value) || 0;
+  el('ladder-body').querySelectorAll('.ladder-row').forEach((row, i) => {
+    const pr = +editingLadder[i][1] || 0;
+    const off = base > 0 && pr > 0 && i > 0 ? Math.round((1 - pr / base) * 100) : 0;
+    row.querySelector('.ladder-off').textContent = off > 0 ? '省 ' + off + '%' : '—';
+  });
+}
+function addLadder() {
+  const last = editingLadder[editingLadder.length - 1] || [1, 0];
+  editingLadder.push([(last[0] || 1) * 10, +((last[1] || 1) * 0.95).toFixed(4)]);
+  paintLadder();
+}
+function resetLadder() {
+  const base = parseFloat(el('p-price').value) || 1;
+  editingLadder = [
+    [1, base], [10, +(base * 0.94).toFixed(4)],
+    [100, +(base * 0.88).toFixed(4)], [1000, +(base * 0.82).toFixed(4)]
+  ];
+  paintLadder();
+  toast2('已按当前单价重新生成 4 档', 'ok');
+}
+
+/* ---------- 自定义标签 ---------- */
+function paintTags() {
+  el('tag-list').innerHTML = editingTags.map((t, i) => `
+    <span class="tag-chip">${esc(t)}<i onclick="editingTags.splice(${i},1);paintTags()">&#10005;</i></span>`).join('')
+    || '<span class="hint" style="margin:0 0 8px">暂无自定义标签</span>';
+}
+function addTag() {
+  const inp = el('tag-input');
+  const v = inp.value.trim();
+  if (!v) return;
+  if (editingTags.includes(v)) return toast2('标签已存在', 'err');
+  editingTags.push(v);
+  inp.value = '';
+  paintTags();
+  inp.focus();
+}
+
+/* ---------- 商品图片 ---------- */
+function paintImages() {
+  el('img-list').innerHTML = editingImages.map((src, i) => `
+    <div class="img-thumb">
+      <img src="${src}" alt="">
+      ${i === 0 ? '<b class="cover">封面</b>' : ''}
+      <i onclick="editingImages.splice(${i},1);paintImages()">&#10005;</i>
+    </div>`).join('');
+}
+function addImages(files) {
+  if (!files || !files.length) return;
+  [...files].slice(0, 8).forEach((file) => {
+    if (!/^image\//.test(file.type)) return;
+    const r = new FileReader();
+    r.onload = () => { editingImages.push(r.result); paintImages(); };
+    r.readAsDataURL(file);
+  });
+  toast2('图片已加入（本地预览）', 'ok');
+}
+
+/* ---------- 配套产品选择 ---------- */
+function paintAccPicker(kw) {
+  kw = (kw || '').trim().toLowerCase();
+  const list = DB.products()
+    .filter((x) => x.id !== editingId)
+    .filter((x) => !kw || x.name.toLowerCase().includes(kw)
+      || String(x.brand || '').toLowerCase().includes(kw)
+      || String(x.brandCn || '').includes(kw))
+    .slice(0, 40);
+
+  el('acc-picked').innerHTML = editingAcc.length
+    ? editingAcc.map((id) => {
+        const p = DB.product(id);
+        return `<span class="tag-chip navy">${esc(p ? p.name : id)}<i onclick="toggleAcc('${id}',false)">&#10005;</i></span>`;
+      }).join('')
+    : '<span class="hint" style="margin:0 0 8px">未选择配套产品</span>';
+
+  el('acc-list').innerHTML = list.map((x) => {
+    const on = editingAcc.includes(x.id);
+    return `<label class="acc-item ${on ? 'on' : ''}">
+      <input type="checkbox" ${on ? 'checked' : ''} onchange="toggleAcc('${x.id}', this.checked)">
+      <span class="nm">${esc(x.name)}</span>
+      <span class="br">${esc(x.brand || '')}</span>
+      <span class="pr">&#165;${money(x.price)}</span>
+    </label>`;
+  }).join('') || '<div class="hint">没有匹配的产品</div>';
+}
+function toggleAcc(id, on) {
+  if (on) { if (!editingAcc.includes(id)) editingAcc.push(id); }
+  else editingAcc = editingAcc.filter((x) => x !== id);
+  paintAccPicker(el('acc-search') ? el('acc-search').value : '');
 }
 
 function paintParams() {
@@ -494,6 +664,15 @@ function saveProduct(id, isNew) {
     art: el('p-art').value, price,
     stock: +el('p-stock').value || 0, sold: +el('p-sold').value || 0,
     status: el('p-status').value, flags,
+    orderStock: +el('p-orderstock').value || 0,
+    leadTime: el('p-leadtime').value.trim(),
+    ladder: editingLadder
+      .filter((x) => +x[0] > 0 && +x[1] > 0)
+      .map((x) => [+x[0], +x[1]])
+      .sort((a, b) => a[0] - b[0]),
+    tags: editingTags,
+    images: editingImages,
+    accessories: editingAcc,
     params: editingParams.filter((x) => x[0] && x[1]),
     desc: el('p-desc').value.trim(),
     doc: 'assets/docs/' + (el('p-id').value.trim() || DB.nextProductId()) + '.pdf'
@@ -579,29 +758,62 @@ function vStock() {
   <div class="stats" style="grid-template-columns:repeat(3,1fr)">
     <div class="stat"><div class="lb">库存总量</div><div class="vl">${shortNum(total)}<small>件</small></div><div class="df">${list.length} 款商品</div></div>
     <div class="stat"><div class="lb">低库存预警</div><div class="vl" style="color:#E23B2E">${low.length}<small>款</small></div><div class="df">阈值 5,000 件</div></div>
-    <div class="stat"><div class="lb">缺货商品</div><div class="vl" style="color:#E23B2E">${list.filter((p) => p.stock === 0).length}<small>款</small></div><div class="df">前台标记为「暂时缺货」</div></div>
+    <div class="stat"><div class="lb">订货库存</div><div class="vl" style="color:#0B6BCB">${shortNum(list.reduce((s, p) => s + (p.orderStock || 0), 0))}<small>件</small></div><div class="df">${list.filter((p) => (p.orderStock || 0) > 0).length} 款可订货</div></div>
   </div>
 
   <div class="card">
     <div class="card-head"><h3>库存明细</h3><span class="more">按库存升序排列</span></div>
     <div class="tbl-wrap">
       <table class="tbl">
-        <thead><tr><th>商品</th><th>封装</th><th>当前库存</th><th>已售</th><th>状态</th><th style="width:120px">操作</th></tr></thead>
+        <thead><tr><th>商品</th><th>封装</th><th>现货库存</th><th>订货库存 / 货期</th><th>已售</th><th>状态</th><th style="width:150px">操作</th></tr></thead>
         <tbody>
           ${list.slice(0, 20).map((p) => `
             <tr>
-              <td><div class="th-prod"><span class="pic">${artSVG(p.art)}</span>
+              <td><div class="th-prod"><span class="pic">${(p.images && p.images.length) ? `<img src="${p.images[0]}" alt="">` : artSVG(p.art)}</span>
                 <div><b>${esc(p.name)}</b><span>${esc(p.brand)} · ${p.id}</span></div></div></td>
               <td style="font-size:12px">${esc(p.pkg)}</td>
               <td class="num" style="${p.stock < 5000 ? 'color:#E23B2E;font-weight:700' : ''}">${comma(p.stock)}</td>
+              <td class="num" style="color:${(p.orderStock || 0) > 0 ? '#0B6BCB' : '#B4BCC7'}">
+                ${(p.orderStock || 0) > 0 ? comma(p.orderStock) + (p.leadTime ? `<span class="lead-tag">${esc(p.leadTime)}</span>` : '') : '—'}
+              </td>
               <td class="num" style="color:#8B95A3">${comma(p.sold)}</td>
               <td>${p.stock === 0 ? '<span class="badge danger">缺货</span>' : p.stock < 5000 ? '<span class="badge warn">紧张</span>' : '<span class="badge on">充足</span>'}</td>
-              <td><button class="btn-text" onclick="addStock('${p.id}')">入库</button></td>
+              <td>
+                <button class="btn-text" onclick="addStock('${p.id}')">入库</button>
+                <button class="btn-text" onclick="editOrderStock('${p.id}')">订货</button>
+              </td>
             </tr>`).join('')}
         </tbody>
       </table>
     </div>
   </div>`;
+}
+
+/* 设置订货库存与货期 */
+function editOrderStock(id) {
+  const p = DB.product(id);
+  openModal('订货库存 · ' + p.name,
+    `<div class="field"><label>当前订货库存</label>
+       <input class="input" value="${comma(p.orderStock || 0)}" readonly style="background:#F7F9FC;color:#8B95A3"></div>
+     <div class="field"><label>订货库存数量<span class="req">*</span></label>
+       <input class="input" id="ord-qty" type="number" value="${p.orderStock || ''}" placeholder="如 20000" autofocus>
+       <div class="hint">客户可下单、按货期发货的库存量</div></div>
+     <div class="field"><label>货期</label>
+       <select class="select" id="ord-lead">
+         ${['3 天', '5 天', '7 天', '10 天', '15 天', '20 天', '30 天', '45 天'].map((x) => `<option ${p.leadTime === x ? 'selected' : ''}>${x}</option>`).join('')}
+       </select>
+       <div class="hint">前台显示「订货 X 个 · Y 发货」</div></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="doEditOrderStock('${id}')">保存</button>`);
+}
+function doEditOrderStock(id) {
+  const n = +el('ord-qty').value || 0;
+  const lead = el('ord-lead').value;
+  const p = DB.product(id);
+  DB.upsertProduct({ ...p, orderStock: n, leadTime: n > 0 ? lead : '' });
+  closeModal();
+  toast2('订货库存已更新', 'ok');
+  render();
 }
 
 function addStock(id) {

@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261224">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261224">
+<link rel="stylesheet" href="assets/css/style.css?v=20261235">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261235">
 </head>
 <body data-page="products">
 
@@ -65,13 +65,16 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261224"></script>
-<script src="assets/js/app.js?v=20261224"></script>
+<script src="assets/js/data.js?v=20261235"></script>
+<script src="assets/js/app.js?v=20261235"></script>
 <script>
 /* ===================================================================
    状态
    =================================================================== */
 const P = new URLSearchParams(location.search);
+/* HTML 转义 */
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
 const state = {
   cat: P.get('cat') || '',
   q: P.get('q') || '',
@@ -485,42 +488,151 @@ function filterCol(input) {
 /* ===================================================================
    列表
    =================================================================== */
+/* ===================================================================
+   搜索结果行（对标立创：图片 / 型号品牌封装类目 / 参数 / 标签 / 价格梯度 / 库存交期 / 加购）
+   =================================================================== */
+const qtyDraft = {};   // 每行的待购数量
+
+function ladderRowsHTML(p) {
+  return p.ladder.map(([q, pr]) => {
+    const active = false;
+    return `<div class="sr-lrow"><span>${intcomma(q)}+：</span><b>¥${money(pr)}</b></div>`;
+  }).join('');
+}
+
 function itemHTML(p) {
-  const stockCls = p.stock === 0 ? 'out' : p.stock < 5000 ? 'low' : '';
-  const ladderRows = p.ladder.map(([q, pr], i) =>
-    `<tr><td>${intcomma(q)}+</td><td>¥${money(pr)}</td><td>${i === 0 ? '' : '省 ' + Math.round((1 - pr / p.price) * 100) + '%'}</td></tr>`
-  ).join('');
-  const tags = [
-    `<span class="chip">${p.pkg}</span>`,
-    `<span class="chip">整盘 ${p.mpq} ${p.unit}</span>`,
-    p.stock >= 10000 ? '<span class="chip green">现货充足</span>' : (p.stock < 5000 ? '<span class="chip orange">库存紧张</span>' : ''),
-    (p.flags || []).includes('new') ? '<span class="chip orange">新品</span>' : '',
-    (p.flags || []).includes('hot') ? '<span class="chip orange">热销</span>' : ''
-  ].filter(Boolean).join('');
+  const hasImg = p.images && p.images.length;
+  const cat3 = p.cat3 || p.cat2 || '';
+  const maxOff = p.ladder.length > 1 && p.price > 0
+    ? Math.round((1 - p.ladder[p.ladder.length - 1][1] / p.price) * 100) : 0;
+
+  /* 优惠券 / 标签列 */
+  const tagChips = []
+    .concat((p.tags || []).map((t) => `<span class="sr-tag">${esc(t)}</span>`))
+    .concat([
+      p.stock >= 10000 ? '<span class="sr-tag green">现货充足</span>' : '',
+      p.stock > 0 && p.stock < 5000 ? '<span class="sr-tag red">库存紧张</span>' : '',
+      (p.flags || []).includes('new') ? '<span class="sr-tag orange">新品</span>' : '',
+      (p.flags || []).includes('hot') ? '<span class="sr-tag orange">热销</span>' : '',
+      p.orderStock > 0 ? `<span class="sr-tag navy">可订货 ${p.leadTime || '按货期'}</span>` : ''
+    ])
+    .filter(Boolean).join('') || '<span class="dim" style="font-size:12px">—</span>';
 
   return `
-  <div class="plist-item">
-    <a class="plist-thumb" href="product.html?id=${p.id}">${artSVG(p.art)}</a>
-    <div class="plist-main">
-      <div class="plist-brand">
-        <a href="brand.html?b=${encodeURIComponent(p.brand)}" class="br-link">${p.brand}</a> · ${p.brandCn}
+  <div class="sr-item" data-id="${p.id}">
+    <!-- 图片 + 工具 -->
+    <div class="sr-col-img">
+      <a class="sr-pic" href="product.html?id=${p.id}" title="${esc(p.name)}">
+        ${hasImg ? `<img src="${p.images[0]}" alt="${esc(p.name)}" loading="lazy">` : artSVG(p.art)}
+      </a>
+      <div class="sr-tools">
+        <button onclick="favToggle('${p.id}', this)" title="收藏">☆ 收藏</button>
+        <button onclick="toast('对比功能开发中，可先加入收藏','')" title="对比">⇄ 对比</button>
+        <a href="assets/docs/${p.id}.pdf" target="_blank" rel="noopener" title="数据手册">数据手册</a>
+        <button onclick="copyPN('${p.id}')" title="复制型号">复制</button>
       </div>
-      <a class="plist-name" href="product.html?id=${p.id}">${p.name}</a>
-      <div class="plist-spec">
-        ${p.params.slice(0, 4).map((x) => `<div><span>${x[0]}</span> <b>${x[1]}</b></div>`).join('')}
+    </div>
+
+    <!-- 型号 / 品牌 / 封装 / 类目 -->
+    <div class="sr-col-name">
+      <a class="sr-name" href="product.html?id=${p.id}">${hlName(p.name)}</a>
+      <div class="sr-kv"><span>品牌</span><b>${esc(p.brand)}（${esc(p.brandCn || '')}）</b></div>
+      <div class="sr-kv"><span>封装</span><b>${esc(p.pkg)}</b></div>
+      <div class="sr-kv"><span>类目</span><b>${esc(cat3)}</b></div>
+      <div class="sr-kv"><span>编号</span><b class="mono">${p.id}</b></div>
+    </div>
+
+    <!-- 参数 / 描述 -->
+    <div class="sr-col-param">
+      <div class="sr-hd">参数/描述</div>
+      ${(p.params || []).slice(0, 4).map((x) => `<div class="sr-pv">${esc(x[0])}：<b>${esc(x[1])}</b></div>`).join('')}
+    </div>
+
+    <!-- 优惠券 / 标签 -->
+    <div class="sr-col-tag">
+      <div class="sr-hd">优惠券/标签</div>
+      <div class="sr-tags">${tagChips}</div>
+    </div>
+
+    <!-- 价格梯度 -->
+    <div class="sr-col-price">
+      <div class="sr-hd">价格梯度（含税）</div>
+      ${maxOff > 0 ? `<div class="sr-disc">最高省 ${maxOff}%</div>` : ''}
+      <div class="sr-ladder">${ladderRowsHTML(p)}</div>
+    </div>
+
+    <!-- 库存交期 -->
+    <div class="sr-col-stock">
+      <div class="sr-hd">库存交期</div>
+      <div class="sr-lead">${p.stock >= 5000 ? '现货最快 4 小时发货' : (p.stock > 0 ? '现货 · 24 小时内发货' : '暂无现货')}</div>
+      <div class="sr-stock">现货 <b>${intcomma(p.stock)}</b></div>
+      <div class="sr-pack">${intcomma(p.mpq)} ${p.unit}/袋</div>
+      ${p.orderStock > 0 ? `<div class="sr-ostock">订货 ${commaSold(p.orderStock)}${p.leadTime ? ' · ' + esc(p.leadTime) : ''}</div>` : ''}
+    </div>
+
+    <!-- 数量 + 加购 -->
+    <div class="sr-col-act">
+      <div class="sr-qty">
+        <input type="number" min="1" value="${p.mpq}" oninput="onQtyInput('${p.id}', this.value)" onchange="onQtyInput('${p.id}', this.value)">
+        <span>${p.unit}</span>
       </div>
-      <div class="plist-tags">${tags}</div>
-    </div>
-    <div class="plist-ladder">
-      <table class="ladder-tb">${ladderRows}</table>
-      <div class="ladder-note">含税价 · 满 ¥99 包邮</div>
-    </div>
-    <div class="plist-act">
-      <div class="stock-line">现货 <b>${intcomma(p.stock)}</b> ${p.unit}</div>
-      <button class="btn btn-primary" onclick="Cart.add('${p.id}',1)">加入购物车</button>
-      <a class="btn btn-ghost" href="product.html?id=${p.id}">查看详情</a>
+      <button class="btn btn-primary sr-add" onclick="addFromList('${p.id}')">加入购物车</button>
+      <div class="sr-total" id="tot_${p.id}">总额 ¥${money(unitPrice(p, p.mpq) * p.mpq)}</div>
+      <div class="sr-sold">近期成交 ${commaSold(p.sold)} 单</div>
+      <a class="sr-pre" href="bom.html">我要备货</a>
     </div>
   </div>`;
+}
+
+/* 型号里把搜索关键词标黄，跟立创一样 */
+function hlName(name) {
+  const q = String(state.q || '').trim();
+  if (!q) return esc(name);
+  const i = String(name).toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return esc(name);
+  return esc(String(name).slice(0, i))
+    + '<mark>' + esc(String(name).slice(i, i + q.length)) + '</mark>'
+    + esc(String(name).slice(i + q.length));
+}
+
+function commaSold(n) {
+  n = +n || 0;
+  return n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, '') + ' 万' : String(n);
+}
+
+/* 数量变化：重算该行总额，按阶梯价 */
+function onQtyInput(id, v) {
+  const p = PRODUCTS.find((x) => x.id === id);
+  if (!p) return;
+  const qty = Math.max(1, parseInt(v, 10) || 1);
+  qtyDraft[id] = qty;
+  const tot = document.getElementById('tot_' + id);
+  if (tot) tot.textContent = '总额 ¥' + money(unitPrice(p, qty) * qty);
+}
+
+function addFromList(id) {
+  const p = PRODUCTS.find((x) => x.id === id);
+  const qty = qtyDraft[id] || p.mpq || 1;
+  Cart.add(id, qty);
+}
+
+function copyPN(id) {
+  const done = () => toast('型号已复制：' + id, 'ok');
+  if (navigator.clipboard) navigator.clipboard.writeText(id).then(done).catch(() => toast('复制失败，请手动选中', 'err'));
+  else toast('型号：' + id, '');
+}
+
+/* 收藏：存 localStorage，仅作演示 */
+function favToggle(id, btn) {
+  const KEY = 'qs_fav';
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { list = []; }
+  const on = list.includes(id);
+  list = on ? list.filter((x) => x !== id) : list.concat(id);
+  localStorage.setItem(KEY, JSON.stringify(list));
+  btn.classList.toggle('on', !on);
+  btn.textContent = (on ? '☆' : '★') + ' 收藏';
+  toast(on ? '已取消收藏' : '已收藏', 'ok');
 }
 
 function renderList() {
@@ -560,7 +672,7 @@ function renderList() {
   } else if (state.view === 'grid') {
     $('#list-wrap').innerHTML = `<div class="pgrid">${slice.map(cardHTML).join('')}</div>`;
   } else {
-    $('#list-wrap').innerHTML = `<div class="plist">${slice.map(itemHTML).join('')}</div>`;
+    $('#list-wrap').innerHTML = `<div class="sr-list">${slice.map(itemHTML).join('')}</div>`;
   }
 
   let ph = `<button ${state.page === 1 ? 'disabled' : ''} onclick="goPage(${state.page - 1})">上一页</button>`;

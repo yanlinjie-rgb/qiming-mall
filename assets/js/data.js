@@ -139,6 +139,7 @@ const PRODUCTS = [
     id: 'C1001', name: 'STM32F103C8T6', brand: 'ST', brandCn: '意法半导体',
     cat: 'ctrl', cat2: '微控制器与处理器', cat3: 'MCU/MPU/SOC单片机', art: 'ic', pkg: 'LQFP-48', mpq: 250, unit: '个',
     price: 5.85, stock: 128600, sold: 8642, flags: ['hot'],
+    tags: ['原厂正品', 'SMT 扩展库'], accessories: ['C1024', 'C1023', 'C1006'], orderStock: 20000, leadTime: '7 天',
     params: [['内核', 'ARM Cortex-M3'], ['主频', '72 MHz'], ['Flash', '64 KB'], ['SRAM', '20 KB'],
              ['工作电压', '2.0 ~ 3.6 V'], ['I/O 数量', '37'], ['工作温度', '-40 ~ +85 ℃']],
     desc: 'STM32F103C8T6 是意法半导体主流增强型 ARM Cortex-M3 内核微控制器，72MHz 主频、64KB Flash、20KB SRAM，集成 2 路 12 位 ADC、3 路 USART、2 路 SPI、2 路 I2C、CAN 与 USB 全速接口。LQFP-48 封装，适合工控板、电机驱动、数据采集等通用嵌入式场景。'
@@ -219,6 +220,7 @@ const PRODUCTS = [
     id: 'C1011', name: 'AMS1117-3.3', brand: 'AMS', brandCn: 'AMC',
     cat: 'power', cat2: '电源管理与稳压', cat3: 'LDO线性稳压器', art: 'sot', pkg: 'SOT-223', mpq: 2500, unit: '个',
     price: 0.32, stock: 520000, sold: 68200, flags: ['hot'],
+    tags: ['常用料'], accessories: ['C1023', 'C1024'], orderStock: 50000, leadTime: '5 天',
     params: [['类型', 'LDO 线性稳压'], ['输出电压', '3.3 V (固定)'], ['最大电流', '1 A'],
              ['压差', '1.1 V @ 1A'], ['输入电压', '≤ 15 V'], ['工作温度', '-40 ~ +125 ℃']],
     desc: 'AMS1117-3.3 是应用最广的 1A 低压差线性稳压器，固定 3.3V 输出，外围仅需输入输出各一颗电容。注意压差约 1.1V，输入 5V 转 3.3V 时需考虑散热。'
@@ -227,6 +229,7 @@ const PRODUCTS = [
     id: 'C1012', name: 'MP1584EN', brand: 'MPS', brandCn: '芯源系统',
     cat: 'power', cat2: '电源管理与稳压', cat3: 'DC-DC转换芯片', art: 'soic', pkg: 'SOIC-8', mpq: 2500, unit: '个',
     price: 1.05, stock: 76400, sold: 9800, flags: ['new'],
+    tags: ['SMT 扩展库'], accessories: ['C1027', 'C1019', 'C1023'], orderStock: 30000, leadTime: '15 天',
     params: [['类型', '同步降压 DC-DC'], ['输入电压', '4.5 ~ 28 V'], ['输出电流', '3 A'],
              ['开关频率', '100 kHz ~ 1.5 MHz 可调'], ['基准电压', '0.8 V'], ['工作温度', '-40 ~ +125 ℃']],
     desc: 'MPS MP1584 高效率同步降压转换器，4.5~28V 宽输入、3A 输出，开关频率可调，是 12V/24V 转 5V 系统的主流方案。'
@@ -283,6 +286,7 @@ const PRODUCTS = [
     id: 'C1019', name: 'SS34', brand: 'CJ', brandCn: '长电科技',
     cat: 'discrete', cat2: '二极管器件', cat3: '肖特基整流管', art: 'smd', pkg: 'SMA (DO-214AC)', mpq: 5000, unit: '个',
     price: 0.06, stock: 940000, sold: 142000, flags: ['hot'],
+    tags: ['基础分立件'], accessories: ['C1012'], orderStock: 100000, leadTime: '7 天',
     params: [['类型', '肖特基二极管'], ['Vrrm', '40 V'], ['If', '3 A'],
              ['Vf', '0.5 V @ 3A'], ['封装', 'SMA'], ['工作温度', '-55 ~ +150 ℃']],
     desc: 'SS34 3A/40V 肖特基二极管，低正向压降、快速恢复，用于开关电源续流、反接保护、整流电路。'
@@ -315,6 +319,7 @@ const PRODUCTS = [
     id: 'C1023', name: '0805 10μF 25V X5R', brand: 'Samsung', brandCn: '三星电机',
     cat: 'passive', cat2: '电容器', cat3: 'MLCC片式电容', art: 'smd', pkg: '0805 (2012)', mpq: 2000, unit: '个',
     price: 0.046, stock: 1820000, sold: 320000, flags: ['hot'],
+    tags: ['MLCC 常用'], accessories: ['C1024'], orderStock: 0, leadTime: '',
     params: [['容值', '10 μF'], ['耐压', '25 V'], ['介质', 'X5R'], ['精度', '±10%'],
              ['封装', '0805'], ['工作温度', '-55 ~ +85 ℃']],
     desc: '三星 0805 10μF/25V X5R 贴片陶瓷电容，大容量小体积，用于电源去耦与滤波。注意 X5R 直流偏压下容值会衰减，精密滤波建议留余量。'
@@ -379,6 +384,7 @@ const PRODUCTS = [
     id: 'C1031', name: 'USB Type-C 16P 母座', brand: 'Luxshare', brandCn: '立讯精密',
     cat: 'conn', cat2: '接插件', cat3: 'USB接插件', art: 'usb', pkg: 'SMD 贴板式', mpq: 1000, unit: '个',
     price: 0.58, stock: 286000, sold: 42600, flags: ['hot'],
+    tags: ['热销接口件'], accessories: ['C1032'], orderStock: 0, leadTime: '',
     params: [['针数', '16 Pin'], ['接口', 'USB 2.0 Type-C'], ['额定电流', '3 A'],
              ['插拔寿命', '10000 次'], ['安装方式', '沉板 SMD'], ['工作温度', '-30 ~ +85 ℃']],
     desc: '16Pin USB Type-C 母座，支持正反插与 3A 供电，沉板贴片安装，适用于小家电、开发板、消费电子的充电与数据接口。'

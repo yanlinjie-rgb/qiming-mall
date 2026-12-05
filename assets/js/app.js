@@ -48,9 +48,17 @@ function intcomma(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d)
   } catch (e) { /* 忽略，回退到静态数据 */ }
 })();
 
-/* ---------- 阶梯价初始化 ---------- */
+/* ---------- 商品字段兜底 + 阶梯价初始化 ---------- */
 if (typeof PRODUCTS !== 'undefined') {
-  PRODUCTS.forEach((p) => { p.ladder = L(p.price); });
+  PRODUCTS.forEach((p) => {
+    if (!Array.isArray(p.images)) p.images = [];          // 商品图片（后台可上传）
+    if (!Array.isArray(p.tags)) p.tags = [];              // 自定义标签（SMT、扩展库…）
+    if (!Array.isArray(p.accessories)) p.accessories = []; // 配套产品 id 列表
+    if (p.orderStock == null) p.orderStock = 0;           // 订货库存
+    if (p.leadTime == null) p.leadTime = '';              // 货期，如 "7 天"
+    // 后台自定义过阶梯价就保留，只有没设置时才按单价自动生成
+    if (!Array.isArray(p.ladder) || !p.ladder.length) p.ladder = L(p.price);
+  });
 }
 function unitPrice(p, qty) {
   let u = p.ladder[0][1];
@@ -712,6 +720,26 @@ function mount(pageKey) {
 
   bindMegaPanels();
 }
+
+/* ---------- 站内链接统一在新标签页打开 ----------
+   商城类站点逐页浏览时，用户希望保留搜索/筛选结果页，
+   所以站内跳转（详情、品牌、分类、会员中心）一律新开标签。 */
+(function openLinksInNewTab() {
+  if (location.pathname.indexOf('/admin') >= 0) return;   // 后台保持当前页跳转
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (!a) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;  // 用户自己要开新窗
+    if (a.target === '_blank' || a.hasAttribute('download') || a.dataset.noblank) return;
+    const href = a.getAttribute('href');
+    if (!href) return;
+    if (/^(javascript:|#|mailto:|tel:)/i.test(href)) return;
+    // 外链交给浏览器默认行为（仍在当前页打开会让用户离开站点，这里也新开）
+    const isInternal = !/^([a-z]+:)?\/\//i.test(href) || href.indexOf(location.origin) === 0;
+    e.preventDefault();
+    window.open(href, '_blank', 'noopener');
+  }, true);
+})();
 
 document.addEventListener('DOMContentLoaded', () => {
   mount(document.body.dataset.page || '');
