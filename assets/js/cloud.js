@@ -1,0 +1,51 @@
+/* 启明芯城 - 云端数据同步（Cloudflare Workers + D1）
+ *
+ * 作用：页面加载时先把云端最新数据取回来，写进本地缓存，
+ *      然后 app.js 里原有的 syncFromAdmin 会把这份数据合并进 PRODUCTS / BRANDS。
+ *      这样后台改的东西，前台刷新就能看到。
+ *
+ * 设计说明：
+ *   - 用同步 XHR，是为了保证在 app.js 渲染前数据就已经就位；
+ *   - 取不到（离线 / 接口挂了）就静默跳过，页面照常用 data.js 的静态数据；
+ *   - 不写死业务逻辑，只做「云端 → 本地缓存」这一件事。
+ */
+(function cloudSync() {
+  var API = 'https://qiming-api.603779789.workers.dev';
+  var T_PRODUCTS = 'qs_front_products';
+  var T_BRANDS = 'qs_front_brands';
+
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', API + '/api/bootstrap', false);
+    /* 注意：同步 XHR 不允许设置 timeout，设了会抛 InvalidAccessError，
+       整个脚本会被 catch 静默吞掉，表现就是「云端数据一直拉不到」。 */
+    xhr.send(null);
+    if (xhr.status !== 200) return;
+
+    var d = JSON.parse(xhr.responseText);
+    if (!d || !d.ok) return;
+
+    if (Array.isArray(d.products) && d.products.length) {
+      try {
+        localStorage.setItem(T_PRODUCTS, JSON.stringify(d.products));
+        window.__cloudProducts = d.products.length;
+      } catch (e) {
+        /* 存不下就至少把当前分类用不到图片剔掉再试一次 */
+        var slim = d.products.map(function (p) {
+          return Object.assign({}, p, { images: [] });
+        });
+        localStorage.setItem(T_PRODUCTS, JSON.stringify(slim));
+      }
+    }
+
+    if (Array.isArray(d.brands) && d.brands.length) {
+      var alive = d.brands.filter(function (b) { return b.status !== '停用'; });
+      try {
+        localStorage.setItem(T_BRANDS, JSON.stringify(alive));
+        window.__cloudBrands = alive.length;
+      } catch (e) { /* ignore */ }
+    }
+  } catch (e) {
+    /* 离线或接口异常，继续用静态数据 */
+  }
+})();

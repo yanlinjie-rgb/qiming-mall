@@ -186,16 +186,18 @@ const DB = {
     else list.unshift(p);
     DB.saveProducts(list);
     syncToFront();
+    pushProduct(p);
     return p;
   },
   deleteProduct(id) {
     DB.saveProducts(DB.products().filter((p) => p.id !== id));
     syncToFront();
+    pushDelete('products', id);
   },
   toggleProduct(id) {
     const list = DB.products();
     const p = list.find((x) => x.id === id);
-    if (p) { p.status = p.status === '上架' ? '下架' : '上架'; DB.saveProducts(list); syncToFront(); }
+    if (p) { p.status = p.status === '上架' ? '下架' : '上架'; DB.saveProducts(list); syncToFront(); pushProduct(p); }
     return p;
   },
   nextProductId() {
@@ -214,10 +216,12 @@ const DB = {
     if (i >= 0) list[i] = { ...list[i], ...b };
     else list.unshift(b);
     DB.saveBrands(list);
+    pushBrand(b);
     return b;
   },
   deleteBrand(id) {
     DB.saveBrands(DB.brands().filter((b) => b.id !== id));
+    pushDelete('brands', id);
   },
   nextBrandId() {
     const nums = DB.brands().map((b) => +String(b.id).replace(/\D/g, '')).filter((n) => !isNaN(n));
@@ -306,6 +310,53 @@ function syncToFront() {
       console.warn('前台同步失败，localStorage 空间不足', e2);
     }
   }
+}
+
+/* ---------- 云端同步（Cloudflare Workers + D1） ----------
+   后台界面仍以本地存储为即时读写层（不阻塞操作），
+   每次保存后再异步推一份到云端，前台刷新就能读到。 */
+const CHIPSTAR_API = 'https://qiming-api.603779789.workers.dev';
+const CHIPSTAR_KEY = 'qiming-admin-2026';
+
+function pushProduct(p) {
+  if (!p || !p.id) return;
+  fetch(CHIPSTAR_API + '/api/products', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Key': CHIPSTAR_KEY },
+    body: JSON.stringify(p)
+  })
+    .then((r) => r.json())
+    .then((d) => {
+      if (!d || !d.ok) {
+        if (typeof toast2 === 'function') toast2('云端同步失败：' + ((d && d.error) || '未知错误'), 'err');
+      }
+    })
+    .catch(() => {
+      if (typeof toast2 === 'function') toast2('云端同步失败（网络不可达）', 'err');
+    });
+}
+
+function pushBrand(b) {
+  if (!b || !b.id) return;
+  fetch(CHIPSTAR_API + '/api/brands', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Key': CHIPSTAR_KEY },
+    body: JSON.stringify(b)
+  })
+    .then((r) => r.json())
+    .then((d) => {
+      if (!d || !d.ok) {
+        if (typeof toast2 === 'function') toast2('品牌云端同步失败：' + ((d && d.error) || '未知错误'), 'err');
+      }
+    })
+    .catch(() => {});
+}
+
+function pushDelete(table, id) {
+  fetch(CHIPSTAR_API + '/api/' + table + '/' + encodeURIComponent(id), {
+    method: 'DELETE',
+    headers: { 'X-Admin-Key': CHIPSTAR_KEY }
+  }).catch(() => {});
 }
 
 /* ---------- Toast ---------- */
