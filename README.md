@@ -141,10 +141,38 @@ node _build-datasheets.js
 
 ---
 
+## 后端（Cloudflare Workers + D1 + R2）
+
+接口地址：`https://qiming-api.603779789.workers.dev`
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|---|---|---|---|
+| GET | `/api/bootstrap` | 公开 | 前台首屏数据（商品 + 品牌 + 设置），`assets/js/cloud.js` 加载时同步拉取 |
+| POST | `/api/login` | 公开 | 账号密码换 token，PBKDF2-SHA256(10 万次) 校验，token 存 `sessions` 表 |
+| POST | `/api/logout` | 登录 | 删除当前会话 |
+| GET | `/api/me` | 登录 | 校验 token 是否有效 |
+| POST | `/api/orders` | 公开 | 前台提交订单（结算页调用） |
+| GET | `/api/orders` | 登录 | 后台订单列表，支持 `status` / `q` 过滤 |
+| GET/PUT/DELETE | `/api/orders/:id` | 登录 | 订单详情、改状态/填运单、删除 |
+| GET/POST | `/api/products` | 读公开 / 写登录 | 商品增改（PUT 语义，只写传进来的字段） |
+| GET/POST/DELETE | `/api/products/:id` | 读公开 / 写登录 | 单个商品 |
+| GET/POST/DELETE | `/api/brands` `/api/brands/:id` | 读公开 / 写登录 | 品牌 |
+| POST | `/api/upload` | 登录 | 上传图片/PDF，返回可直接引用的 URL |
+| GET | `/api/file/<key>` | 公开 | 文件回源（先查 R2，再查 D1） |
+
+**认证**：登录后前端把 token 存 `localStorage.qs_admin_token`，所有写请求带 `Authorization: Bearer <token>`；返回 401 自动回登录页。token 有效期 7 天，退出登录即失效。**已移除原先硬编码在 `store.js` 里的 `X-Admin-Key`。**
+
+**图片存储**：优先写入 R2 桶 `qiming-assets`；若 R2 未开通，自动降级为 base64 存 D1 的 `files` 表（单张上限 1MB），前端无需区分。上传前浏览器会先把图压到长边 1200px / JPEG 0.82，手机原图 3MB 能压到 150KB 左右。
+
+**会话初始化**：`sessions` 表存的是 token 的 SHA-256 而非明文，库被读走也无法拿来登录。
+
+---
+
 ## 已知限制
 
 - 支付、物流查询、短信验证码、BOM 解析均为占位交互
-- 后台数据存于浏览器 localStorage，换电脑/清缓存即重置为初始演示数据
+- 后台商品/品牌仍以 localStorage 为即时读写层，保存后异步推送云端：**同一台电脑操作即时，换电脑需要等推送完成**（推送失败会有 toast 提示）
+- 订单已完全走云端，后台订单页打开时自动拉最新
 - 演示用 datasheet PDF 每一页都带 DISCLAIMER，**不可作为设计或采购依据**，正式上线需替换为原厂文件
 
 ---

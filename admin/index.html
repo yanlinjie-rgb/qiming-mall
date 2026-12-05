@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="../assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/admin.css?v=20261242">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261251">
 </head>
 <body>
 
@@ -56,8 +56,8 @@
     <button class="btn btn-primary btn-lg btn-block" style="margin-top:6px" onclick="doLogin()">登 录</button>
 
     <div class="login-tip">
-      演示账号：<b>admin</b> ／ 密码：<b>admin888</b>（验证码区分大小写）<br>
-      数据保存在浏览器本地，清除浏览器数据会重置为初始演示数据。
+      账号：<b>admin</b> ／ 密码：<b>admin888</b>（验证码区分大小写）<br>
+      登录由云端校验，7 天内有效；换电脑登录也是同一份数据。
     </div>
   </div>
 </div>
@@ -71,15 +71,48 @@ function newCaptcha() {
 }
 newCaptcha();
 
-function doLogin() {
+const API_BASE = 'https://qiming-api.603779789.workers.dev';
+let loggingIn = false;
+
+async function doLogin() {
   const acc = document.getElementById('acc').value.trim();
   const pwd = document.getElementById('pwd').value;
   const code = document.getElementById('code').value.trim().toUpperCase();
   if (!acc || !pwd) return alert('请输入账号和密码');
   if (code !== codeNow) { alert('验证码不正确'); newCaptcha(); document.getElementById('code').value = ''; return; }
-  if (acc !== 'admin' || pwd !== 'admin888') { alert('账号或密码错误'); newCaptcha(); return; }
-  localStorage.setItem('qs_admin_session', JSON.stringify({ user: acc, at: Date.now() }));
-  location.href = 'app.html';
+  if (loggingIn) return;
+
+  loggingIn = true;
+  const btn = document.querySelector('.login-box .btn-primary');
+  const oldTxt = btn.textContent;
+  btn.textContent = '登录中…';
+  btn.disabled = true;
+
+  try {
+    const r = await fetch(API_BASE + '/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: acc, password: pwd })
+    });
+    const d = await r.json();
+    if (!d || !d.ok) throw new Error((d && d.error) || '登录失败');
+
+    localStorage.setItem('qs_admin_token', d.token);
+    localStorage.setItem('qs_admin_session', JSON.stringify({
+      user: d.user.username, name: d.user.name, at: Date.now(), expires: d.expires
+    }));
+    location.href = 'app.html';
+  } catch (e) {
+    const msg = /Failed to fetch|NetworkError/i.test(e.message)
+      ? '连不上服务器，请检查网络后重试'
+      : e.message;
+    alert(msg);
+    newCaptcha();
+    document.getElementById('code').value = '';
+    btn.textContent = oldTxt;
+    btn.disabled = false;
+    loggingIn = false;
+  }
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
 </script>

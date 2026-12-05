@@ -64,9 +64,27 @@ function renderMenu(cur) {
 /* ---------- 路由 ---------- */
 const state = { page: 1, per: 10, q: '', cat: '', status: '', ostatus: '' };
 
+/* 订单页/仪表盘：先拉一次云端订单（30 秒内不重复拉） */
+let __ordersAt = 0, __ordersLoading = false;
+function maybeSyncOrders(cb) {
+  if (__ordersLoading || Date.now() - __ordersAt < 30000) return;
+  __ordersLoading = true;
+  apiFetch('/api/orders').then((d) => {
+    __ordersLoading = false;
+    __ordersAt = Date.now();
+    if (d && d.ok && Array.isArray(d.orders)) {
+      DB.saveOrders(d.orders);
+      if (typeof cb === 'function') cb();
+    }
+  }).catch(() => { __ordersLoading = false; });
+}
+
 function route() {
   const hash = (location.hash || '#/dashboard').replace(/^#\/?/, '');
   const key = hash.split('/')[0] || 'dashboard';
+  if (key === 'orders' || key === 'shipments' || key === 'dashboard') {
+    maybeSyncOrders(() => render());
+  }
   const title = TITLES[key] || '仪表盘';
   renderMenu(key);
   el('crumb2').innerHTML = `<span>启明芯城</span><span>/</span><b>${title}</b>`;
@@ -550,34 +568,53 @@ function paintBrandLogo() {
     ? `<img src="${brandLogoURL(editingBrand)}" alt=""><i onclick="editingBrand.logo='';paintBrandLogo()">&#10005;</i>`
     : '<span class="no-logo">未上传</span>';
 }
-function pickBrandLogo(file) {
+async function pickBrandLogo(file) {
   if (!file || !/^image\//.test(file.type)) return;
-  const r = new FileReader();
-  r.onload = () => { editingBrand.logo = r.result; paintBrandLogo(); };
-  r.readAsDataURL(file);
+  try {
+    const url = await uploadFile(file, 'brands');
+    if (url) { editingBrand.logo = url; paintBrandLogo(); toast2('LOGO 已上传', 'ok'); }
+  } catch (e) {
+    const r = new FileReader();
+    r.onload = () => { editingBrand.logo = r.result; paintBrandLogo(); };
+    r.readAsDataURL(file);
+    toast2('上传失败，已用本地预览：' + e.message, 'err');
+  }
 }
+function isPdfFile(c) {
+  return /^data:application\/pdf/.test(c.data || '') || /\.pdf(\?|$)/i.test(c.data || '') || /\.pdf$/i.test(c.name || '');
+}
+
 function paintBrandCert() {
   const box = el('b-cert-list');
   if (!box) return;
   box.innerHTML = (editingBrand.certs || []).map((c, i) => `
     <div class="img-thumb" style="width:110px;height:96px">
-      ${/^data:application\/pdf/.test(c.data) ? '<span class="pdf-ic">PDF</span>' : `<img src="${c.data}" alt="">`}
+      ${isPdfFile(c) ? '<span class="pdf-ic">PDF</span>' : `<img src="${c.data}" alt="">`}
       <b class="cover">${esc(c.name)}</b>
       <i onclick="editingBrand.certs.splice(${i},1);paintBrandCert()">&#10005;</i>
     </div>`).join('');
 }
-function pickBrandCert(files) {
+async function pickBrandCert(files) {
   if (!files || !files.length) return;
-  [...files].forEach((file) => {
-    if (!/^(image|application\/pdf)/.test(file.type)) return;
-    const r = new FileReader();
-    r.onload = () => {
-      editingBrand.certs = editingBrand.certs || [];
-      editingBrand.certs.push({ name: file.name, data: r.result });
+  const arr = [...files].filter((f) => /^(image|application\/pdf)/.test(f.type));
+  if (!arr.length) return;
+  toast2('正在上传 ' + arr.length + ' 个证书…', 'ok');
+  editingBrand.certs = editingBrand.certs || [];
+  for (const file of arr) {
+    try {
+      const url = await uploadFile(file, 'brands-certs');
+      if (url) { editingBrand.certs.push({ name: file.name, data: url }); paintBrandCert(); }
+    } catch (e) {
+      const data = await new Promise((res) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.readAsDataURL(file);
+      });
+      editingBrand.certs.push({ name: file.name, data });
       paintBrandCert();
-    };
-    r.readAsDataURL(file);
-  });
+      toast2('上传失败，已用本地预览：' + e.message, 'err');
+    }
+  }
 }
 
 function saveBrand(isNew) {
@@ -848,15 +885,28 @@ function paintImages() {
       <i onclick="editingImages.splice(${i},1);paintImages()">&#10005;</i>
     </div>`).join('');
 }
-function addImages(files) {
+async function addImages(files) {
   if (!files || !files.length) return;
-  [...files].slice(0, 8).forEach((file) => {
-    if (!/^image\//.test(file.type)) return;
-    const r = new FileReader();
-    r.onload = () => { editingImages.push(r.result); paintImages(); };
-    r.readAsDataURL(file);
-  });
-  toast2('图片已加入（本地预览）', 'ok');
+  const arr = [...files].slice(0, 8).filter((f) => /^image\//.test(f.type));
+  if (!arr.length) return;
+  toast2('正在上传 ' + arr.length + ' 张图片…', 'ok');
+  for (const file of arr) {
+    try {
+      const url = await uploadFile(file, 'products');
+      if (url) { editingImages.push(url); paintImages(); }
+    } catch (e) {
+      /* 上传通道没通时退回本地预览，至少能把商品信息录完 */
+      const data = await new Promise((res) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.readAsDataURL(file);
+      });
+      editingImages.push(data);
+      paintImages();
+      toast2('上传失败，已用本地预览：' + e.message, 'err');
+    }
+  }
+  toast2('图片处理完成', 'ok');
 }
 
 /* ---------- 配套产品选择 ---------- */
@@ -1150,7 +1200,7 @@ function vOrders() {
             <tr>
               <td class="num" style="font-size:12px"><a href="javascript:;" onclick="viewOrder('${o.id}')" style="color:#2B6CB0">${o.id}</a></td>
               <td>${esc(o.customer)}<br><span style="font-size:11px;color:#8B95A3">${esc(o.company)}</span></td>
-              <td style="font-size:12px;color:#5A6675;max-width:200px">${esc(o.items[0].name)}${o.items.length > 1 ? ` 等 ${o.items.length} 种` : ''}<br><span style="color:#8B95A3">共 ${o.items.reduce((s, x) => s + x.qty, 0)} 件</span></td>
+              <td style="font-size:12px;color:#5A6675;max-width:200px">${(o.items || []).length ? esc(o.items[0].name) : '—'}${(o.items || []).length > 1 ? ` 等 ${o.items.length} 种` : ''}<br><span style="color:#8B95A3">共 ${(o.items || []).reduce((s, x) => s + (+x.qty || 0), 0)} 件</span></td>
               <td class="num" style="font-weight:600">¥${money2(o.total)}</td>
               <td style="font-size:12px">${esc(o.payMethod)}</td>
               <td>${badgeOf(o.status)}</td>
@@ -1181,7 +1231,7 @@ function vOrders() {
 function viewOrder(id) {
   const o = DB.order(id);
   if (!o) return;
-  const goods = o.items.reduce((s, x) => s + x.price * x.qty, 0);
+  const goods = (o.items || []).reduce((s, x) => s + (+x.price || 0) * (+x.qty || 0), 0);
   const body = `
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
       ${badgeOf(o.status)}
@@ -1240,12 +1290,14 @@ function doShip(id) {
   const co = el('ex-co').value, no = el('ex-no').value.trim();
   if (!no) return toast2('请填写运单号', 'err');
   DB.shipOrder(id, co, no);
+  Cloud.updateOrder(id, { status: '待收货', express: { company: co, no } });
   closeModal();
   toast2('已发货，运单号 ' + no, 'ok');
   render(); renderMenu(curKey());
 }
 function cancelOrder(id) {
   DB.updateOrder(id, { status: '已取消' });
+  Cloud.updateOrder(id, { status: '已取消' });
   toast2('订单已取消');
   render(); renderMenu(curKey());
 }
@@ -1484,16 +1536,34 @@ function saveSettings() {
 function curKey() { return ((location.hash || '#/dashboard').replace(/^#\/?/, '')).split('/')[0] || 'dashboard'; }
 function logout() {
   localStorage.removeItem(K.session);
+  if (typeof Cloud !== 'undefined' && Cloud.logout) Cloud.logout();
+  else localStorage.removeItem('qs_admin_token');
   toast2('已退出登录');
-  setTimeout(() => location.href = 'index.html', 600);
+  setTimeout(() => location.href = 'index.html', 500);
 }
 
 /* ---------- 启动 ---------- */
-if (!localStorage.getItem(K.session)) {
-  location.replace('index.html');
-} else {
-  route();
-}
+(function boot() {
+  const tk = localStorage.getItem('qs_admin_token');
+  if (!tk || !localStorage.getItem(K.session)) { location.replace('index.html'); return; }
+
+  /* 向云端确认 token 还有效（过期或在别处登出就回登录页） */
+  fetch(CHIPSTAR_API + '/api/me', { headers: { Authorization: 'Bearer ' + tk } })
+    .then((r) => r.json())
+    .then((d) => {
+      if (!d || !d.ok) {
+        localStorage.removeItem('qs_admin_token');
+        location.replace('index.html');
+        return;
+      }
+      const b = document.querySelector('.who b');
+      const sp = document.querySelector('.who span');
+      if (b && d.user) b.textContent = d.user.name || d.user.username;
+      if (sp) sp.textContent = d.user.role === 'admin' ? '超级管理员' : '运营';
+      route();
+    })
+    .catch(() => route());   /* 网络抖动也先放行，本地数据照样能看 */
+})();
 
 
 /* ===================================================================

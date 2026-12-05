@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261242">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261242">
-<link rel="stylesheet" href="assets/css/trade.css?v=20261242">
+<link rel="stylesheet" href="assets/css/style.css?v=20261251">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261251">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261251">
 </head>
 <body data-page="products">
 
@@ -32,9 +32,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261242"></script>
-<script src="assets/js/cloud.js?v=20261242"></script>
-<script src="assets/js/app.js?v=20261242"></script>
+<script src="assets/js/data.js?v=20261251"></script>
+<script src="assets/js/cloud.js?v=20261251"></script>
+<script src="assets/js/app.js?v=20261251"></script>
 <script>
 /* ---------- 取待结算商品 ---------- */
 const pickedIds = JSON.parse(localStorage.getItem('qs_picked') || '[]');
@@ -75,6 +75,7 @@ const PAY = [
 ];
 
 let curAddr = 'a1', curShip = 'sf', curPay = 'wx', curInv = 'none';
+const API_BASE = 'https://qiming-api.603779789.workers.dev';
 
 function calc() {
   const goods = items.reduce((s, x) => s + x.sum, 0);
@@ -228,7 +229,36 @@ function submitOrder() {
   Cart.write(Cart.read().filter((x) => !ids.includes(x.id)));
   localStorage.removeItem('qs_picked');
 
-  // 记录一笔订单，供会员中心展示
+  // 写到云端订单库（D1），后台「订单管理」立刻能看到
+  const a = ADDRS.find((x) => x.id === curAddr) || ADDRS[0];
+  const payload = {
+    id: no,
+    customer: a.who,
+    company: '',
+    phone: a.tel,
+    addr: a.region + ' ' + a.detail,
+    items: items.map((x) => ({
+      id: x.id,
+      name: x.p.name,
+      qty: x.qty,
+      price: x.qty ? +((x.sum || 0) / x.qty).toFixed(4) : 0,
+      sum: x.sum || 0
+    })),
+    goods: c.goods,
+    freight: c.ship,
+    total: c.pay,
+    payMethod: payName,
+    invoice: curInv === 'none' ? '不开发票' : (curInv === 'normal' ? '电子普票' : '增值税专票'),
+    remark: shipName,
+    status: curPay === 'cod' ? '待发货' : '待付款'
+  };
+  fetch(API_BASE + '/api/orders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(() => {});
+
+  // 本地也留一份，会员中心「我的订单」用
   const orders = JSON.parse(localStorage.getItem('qs_orders') || '[]');
   orders.unshift({ no, pay: c.pay, payName, shipName, time: new Date().toLocaleString('zh-CN'), items: items.map((x) => ({ id: x.id, name: x.p.name, qty: x.qty, sum: x.sum })) });
   localStorage.setItem('qs_orders', JSON.stringify(orders));

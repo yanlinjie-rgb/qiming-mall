@@ -312,52 +312,146 @@ function syncToFront() {
   }
 }
 
-/* ---------- 云端同步（Cloudflare Workers + D1） ----------
-   后台界面仍以本地存储为即时读写层（不阻塞操作），
-   每次保存后再异步推一份到云端，前台刷新就能读到。 */
+/* ---------- 云端（Cloudflare Workers + D1 + R2） ----------
+   后台仍以本地存储为即时读写层（不阻塞操作），
+   每次保存后再异步推一份到云端，前台刷新就能读到。
+   写操作一律带 Bearer token；token 由 /api/login 换取，存 localStorage。 */
 const CHIPSTAR_API = 'https://qiming-api.603779789.workers.dev';
-const CHIPSTAR_KEY = 'qiming-admin-2026';
+
+function apiToken() {
+  try { return localStorage.getItem('qs_admin_token') || ''; } catch (e) { return ''; }
+}
+
+function apiHeaders(extra) {
+  const h = Object.assign({}, extra || {});
+  const t = apiToken();
+  if (t) h.Authorization = 'Bearer ' + t;
+  return h;
+}
+
+function apiExpired() {
+  try { localStorage.removeItem('qs_admin_token'); } catch (e) {}
+  if (typeof toast2 === 'function') toast2('登录已过期，请重新登录', 'err');
+  setTimeout(() => { location.href = 'index.html'; }, 1000);
+}
+
+/* 统一请求：返回解析后的 JSON；401 直接回登录页 */
+async function apiFetch(path, opts) {
+  const o = Object.assign({}, opts || {});
+  o.headers = apiHeaders(o.headers);
+  let r;
+  try {
+    r = await fetch(CHIPSTAR_API + path, o);
+  } catch (e) {
+    return { ok: false, error: '网络不可达' };
+  }
+  if (r.status === 401) { apiExpired(); return null; }
+  try { return await r.json(); } catch (e) { return { ok: false, error: '返回不是 JSON' }; }
+}
+
+/* 上传前压缩：长边 1200px、JPEG 质量 0.82。
+   手机原图常常 3MB，压完 150KB 左右，网页显示看不出差别，上传也快。 */
+function compressImage(file, maxSide, quality) {
+  if (!/^image\//.test(file.type || '') || /svg/i.test(file.type || '')) return Promise.resolve(file);
+  return new Promise((resolve) => {
+    const objURL = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, (maxSide || 1200) / Math.max(img.width, img.height));
+      /* 本来就小又不大，直接用原图 */
+      if (scale > 0.98 && file.size < 300 * 1024) { URL.revokeObjectURL(objURL); resolve(file); return; }
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob((blob) => {
+        URL.revokeObjectURL(objURL);
+        if (!blob) return resolve(file);
+        blob.name = (file.name || 'image').replace(/\.\w+$/, '') + '.jpg';
+        resolve(blob.size < file.size ? blob : file);
+      }, 'image/jpeg', quality || 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(objURL); resolve(file); };
+    img.src = objURL;
+  });
+}
+
+/* 上传文件，返回可访问 URL。失败抛异常，由调用方决定是否本地兜底。
+   优先走 R2；R2 未开通时服务端自动落到 D1 兜底，前端不用区分。 */
+async function uploadFile(file, dir) {
+  const body = await compressImage(file);
+  const fd = new FormData();
+  fd.append('file', body, body.name || file.name || 'file');
+  fd.append('dir', dir || 'misc');
+  const r = await fetch(CHIPSTAR_API + '/api/upload', {
+    method: 'POST',
+    headers: apiHeaders(),
+    body: fd
+  });
+  if (r.status === 401) { apiExpired(); throw new Error('登录已过期'); }
+  let d = null;
+  try { d = await r.json(); } catch (e) {}
+  if (!d || !d.ok) throw new Error((d && d.error) || ('上传失败 HTTP ' + r.status));
+  return d.url;
+}
 
 function pushProduct(p) {
   if (!p || !p.id) return;
-  fetch(CHIPSTAR_API + '/api/products', {
+  apiFetch('/api/products', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Admin-Key': CHIPSTAR_KEY },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(p)
-  })
-    .then((r) => r.json())
-    .then((d) => {
-      if (!d || !d.ok) {
-        if (typeof toast2 === 'function') toast2('云端同步失败：' + ((d && d.error) || '未知错误'), 'err');
-      }
-    })
-    .catch(() => {
-      if (typeof toast2 === 'function') toast2('云端同步失败（网络不可达）', 'err');
-    });
+  }).then((d) => {
+    if (d && !d.ok && typeof toast2 === 'function') toast2('云端同步失败：' + (d.error || '未知错误'), 'err');
+  });
 }
 
 function pushBrand(b) {
   if (!b || !b.id) return;
-  fetch(CHIPSTAR_API + '/api/brands', {
+  apiFetch('/api/brands', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Admin-Key': CHIPSTAR_KEY },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(b)
-  })
-    .then((r) => r.json())
-    .then((d) => {
-      if (!d || !d.ok) {
-        if (typeof toast2 === 'function') toast2('品牌云端同步失败：' + ((d && d.error) || '未知错误'), 'err');
-      }
-    })
-    .catch(() => {});
+  }).then((d) => {
+    if (d && !d.ok && typeof toast2 === 'function') toast2('品牌云端同步失败：' + (d.error || '未知错误'), 'err');
+  });
 }
 
 function pushDelete(table, id) {
-  fetch(CHIPSTAR_API + '/api/' + table + '/' + encodeURIComponent(id), {
-    method: 'DELETE',
-    headers: { 'X-Admin-Key': CHIPSTAR_KEY }
-  }).catch(() => {});
+  apiFetch('/api/' + table + '/' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {});
 }
+
+/* 订单：云端读 / 云端改状态 */
+const Cloud = {
+  async login(username, password) {
+    return apiFetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+  },
+  async logout() {
+    try { await apiFetch('/api/logout', { method: 'POST' }); } catch (e) {}
+    try { localStorage.removeItem('qs_admin_token'); } catch (e) {}
+  },
+  async loadOrders() {
+    const d = await apiFetch('/api/orders');
+    if (d && d.ok && Array.isArray(d.orders)) {
+      DB.saveOrders(d.orders);
+      return d.orders;
+    }
+    return null;
+  },
+  async updateOrder(id, patch) {
+    const d = await apiFetch('/api/orders/' + encodeURIComponent(id), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch)
+    });
+    if (d && !d.ok && typeof toast2 === 'function') toast2('订单同步失败：' + (d.error || '未知'), 'err');
+    return d;
+  }
+};
 
 /* ---------- Toast ---------- */
 function toast2(msg, type = '') {
