@@ -8,6 +8,7 @@ const IC = {
   dash: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
   box: '<path d="M12 2.6l8.6 4.3v10.2L12 21.4 3.4 17.1V6.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.4 6.9L12 11.2l8.6-4.3M12 11.2v10.2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
   cat: '<path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  brand: '<path d="M12 2.8l8.4 4.2v6.4c0 4-3.4 6.9-8.4 8.4-5-1.5-8.4-4.4-8.4-8.4V7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.8 12l2.3 2.3 4.2-4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
   stock: '<path d="M3 8h18v12H3zM3 8l2-4h14l2 4" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   order: '<path d="M5 3.5h14v17H5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   truck: '<path d="M2 6.5h11v10H2zM13 9.5h4.6L21 13v3.5h-8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="1.7" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="18" r="1.7" stroke="currentColor" stroke-width="1.6"/>',
@@ -24,6 +25,7 @@ const MENUS = [
   {
     g: '商品', items: [
       { k: 'products', t: '商品管理', ic: IC.box },
+      { k: 'brands', t: '品牌管理', ic: IC.brand },
       { k: 'categories', t: '分类管理', ic: IC.cat },
       { k: 'stock', t: '库存管理', ic: IC.stock, badge: () => DB.stats().lowStock }
     ]
@@ -41,7 +43,7 @@ const MENUS = [
 ];
 
 const TITLES = {
-  dashboard: '仪表盘', products: '商品管理', categories: '分类管理', stock: '库存管理',
+  dashboard: '仪表盘', products: '商品管理', brands: '品牌管理', categories: '分类管理', stock: '库存管理',
   orders: '订单管理', shipments: '发货管理', aftersales: '售后管理',
   customers: '客户管理', articles: '文章公告', settings: '系统设置'
 };
@@ -70,7 +72,8 @@ function route() {
   el('crumb2').innerHTML = `<span>启明芯城</span><span>/</span><b>${title}</b>`;
   document.title = title + ' · 启明芯城商家后台';
   const V = {
-    dashboard: vDashboard, products: vProducts, categories: vCategories, stock: vStock,
+    dashboard: vDashboard, products: vProducts, brands: vBrands,
+    categories: vCategories, stock: vStock,
     orders: vOrders, shipments: vShipments, aftersales: vAftersales,
     customers: vCustomers, articles: vArticles, settings: vSettings
   }[key] || vDashboard;
@@ -98,6 +101,10 @@ function openModal(title, body, foot) {
 }
 function closeModal() { el('modal').classList.remove('on'); el('mask').classList.remove('on'); }
 function closeAll() { closeDrawer(); closeModal(); }
+/* 点遮罩：模态可以关，抽屉（商品编辑）必须点取消/保存/X 才关，避免误触丢录入 */
+function onMaskClick() {
+  if (el('modal').classList.contains('on')) closeModal();
+}
 
 /* ===================================================================
    仪表盘
@@ -377,6 +384,245 @@ function delProd(id) {
 }
 function doDelProd(id) { DB.deleteProduct(id); closeModal(); toast2('已删除', 'ok'); render(); }
 
+/* ===================================================================
+   品牌管理
+   =================================================================== */
+/* 后台在 /admin/ 子目录，静态 LOGO 路径要补一级 */
+function brandLogoURL(b) {
+  const l = (b && b.logo) || '';
+  if (!l) return '';
+  if (/^(data:|https?:)/.test(l)) return l;
+  return '../' + l.replace(/^\.\//, '');
+}
+let editingBrand = null;   // 正在编辑的品牌
+
+function vBrands() {
+  const list = DB.brands();
+  const kw = (state.q || '').trim().toLowerCase();
+  const shown = list.filter((b) => !kw
+    || b.name.toLowerCase().includes(kw)
+    || String(b.cn || '').includes(kw)
+    || String(b.en || '').toLowerCase().includes(kw));
+  const totalProducts = DB.products().length;
+  const covered = DB.products().filter((p) => DB.brandByName(p.brand)).length;
+
+  return `
+  <div class="page-head">
+    <div>
+      <h1>品牌管理</h1>
+      <div class="desc">品牌是独立主体：只有在这里建好的品牌，上架商品时才能选；客户点品牌进入品牌页</div>
+    </div>
+    <div class="acts">
+      <input class="input" placeholder="搜索品牌" value="${esc(state.q || '')}"
+             onkeydown="if(event.key==='Enter'){state.q=this.value;state.page=1;render()}"
+             style="width:180px;height:34px">
+      <button class="btn btn-primary" onclick="editBrand()">+ 新增品牌</button>
+    </div>
+  </div>
+
+  <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+    <div class="stat"><div class="lb">品牌总数</div><div class="vl">${list.length}<small>个</small></div><div class="df">启用 ${list.filter((b) => b.status !== '停用').length} 个</div></div>
+    <div class="stat"><div class="lb">已上架品牌</div><div class="vl">${new Set(DB.products().map((p) => p.brand)).size}<small>个</small></div><div class="df">有商品在售的品牌</div></div>
+    <div class="stat"><div class="lb">商品归属率</div><div class="vl">${totalProducts ? Math.round(covered / totalProducts * 100) : 0}<small>%</small></div><div class="df">${covered} / ${totalProducts} 款商品挂在已建品牌下</div></div>
+  </div>
+
+  ${covered < totalProducts ? `
+  <div class="banner-tip">
+    有 ${totalProducts - covered} 款商品的品牌还没有建档，客户点不进去品牌页。
+    <a href="javascript:;" onclick="state.q='';state.page=1;render()">去商品管理补齐</a>
+  </div>` : ''}
+
+  <div class="card">
+    <div class="card-head"><h3>品牌列表</h3><span class="more">共 ${shown.length} 个</span></div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr>
+          <th style="width:56px">LOGO</th><th>品牌</th><th>归属地</th><th>官网</th>
+          <th style="width:96px">在售商品</th><th style="width:80px">证书</th>
+          <th style="width:80px">状态</th><th style="width:150px">操作</th>
+        </tr></thead>
+        <tbody>
+          ${shown.map((b) => `
+            <tr>
+              <td>
+                <div class="brand-cell">
+                  ${b.logo ? `<img src="${brandLogoURL(b)}" alt="">` : `<span class="bwm">${esc(b.name)}</span>`}
+                </div>
+              </td>
+              <td>
+                <div class="th-prod" style="gap:0">
+                  <div><b>${esc(b.name)}</b><span>${esc(b.cn || '')}${b.en ? ' · ' + esc(b.en) : ''}</span></div>
+                </div>
+              </td>
+              <td style="font-size:12px">${esc(b.origin || '—')}</td>
+              <td style="font-size:12px">${b.site ? `<a href="${esc(b.site)}" target="_blank" rel="noopener" class="lnk2">${esc(b.site.replace(/^https?:\/\//, ''))}</a>` : '—'}</td>
+              <td class="num">${DB.brandProductCount(b.name)}</td>
+              <td class="num" style="color:${(b.certs || []).length ? '#0B6BCB' : '#B4BCC7'}">${(b.certs || []).length || '—'}</td>
+              <td>${b.status === '停用' ? '<span class="badge warn">停用</span>' : '<span class="badge on">启用</span>'}</td>
+              <td>
+                <button class="btn-text" onclick="editBrand('${b.id}')">编辑</button>
+                <button class="btn-text" onclick="viewBrandFront('${b.id}')">预览</button>
+                <button class="btn-text danger" onclick="askDelBrand('${b.id}')">删除</button>
+              </td>
+            </tr>`).join('') || '<tr><td colspan="8"><div class="empty-row">还没有品牌，点右上角「新增品牌」开始</div></td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function viewBrandFront(id) {
+  const b = DB.brand(id);
+  if (!b) return;
+  window.open('../../brand.html?b=' + encodeURIComponent(b.name), '_blank');
+}
+
+/* ---------- 品牌表单 ---------- */
+function editBrand(id) {
+  const isNew = !id;
+  const b = id ? DB.brand(id) : {
+    id: DB.nextBrandId(), name: '', cn: '', en: '', origin: '', site: '',
+    desc: '', logo: '', certs: [], status: '启用', main: []
+  };
+  editingBrand = JSON.parse(JSON.stringify(b));
+
+  const body = `
+    <div class="sec-title">品牌信息</div>
+    <div class="form-grid">
+      <div class="field"><label>品牌名称 / 英文缩写<span class="req">*</span></label>
+        <input class="input" id="b-name" value="${esc(b.name)}" placeholder="如 TI、STM32 供应商缩写" ${isNew ? '' : 'readonly style="background:#F7F9FC;color:#8B95A3"'}>
+        <div class="hint">${isNew ? '会显示在商品卡片与筛选面板，建议用业内通用简称' : '名称是商品归属的依据，创建后不建议改'}</div></div>
+      <div class="field"><label>品牌中文名</label>
+        <input class="input" id="b-cn" value="${esc(b.cn || '')}" placeholder="如 德州仪器"></div>
+      <div class="field"><label>英文全称</label>
+        <input class="input" id="b-en" value="${esc(b.en || '')}" placeholder="如 Texas Instruments"></div>
+      <div class="field"><label>归属地</label>
+        <input class="input" id="b-origin" value="${esc(b.origin || '')}" placeholder="如 美国 / 中国 / 中国台湾"></div>
+      <div class="field full"><label>官网网址</label>
+        <input class="input" id="b-site" value="${esc(b.site || '')}" placeholder="https://www.ti.com.cn"></div>
+      <div class="field full"><label>主营产品（标签，逗号分隔）</label>
+        <input class="input" id="b-main" value="${esc((b.main || []).join('、'))}" placeholder="模拟 IC、电源管理、运放"></div>
+      <div class="field full"><label>品牌介绍</label>
+        <textarea class="textarea" id="b-desc" rows="5" placeholder="公司背景、产品强项、交期与供货说明。这段会显示在品牌页顶部">${esc(b.desc || '')}</textarea></div>
+    </div>
+
+    <div class="sec-title">品牌 LOGO</div>
+    <div class="img-uploader">
+      <div class="img-thumb" id="b-logo-box" style="width:110px;height:110px">
+        ${b.logo ? `<img src="${brandLogoURL(b)}" alt=""><i onclick="editingBrand.logo='';paintBrandLogo()">&#10005;</i>` : '<span class="no-logo">未上传</span>'}
+      </div>
+      <label class="img-add" style="width:110px;height:110px">
+        <input type="file" accept="image/*" hidden onchange="pickBrandLogo(this.files[0]);this.value=''">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>上传 LOGO</span>
+      </label>
+    </div>
+    <div class="hint" style="margin-bottom:16px">建议 PNG 透明底，正方形或横版均可，宽高不超过 600px</div>
+
+    <div class="sec-title">授权代理证书</div>
+    <div class="img-uploader" id="b-cert-list"></div>
+    <label class="img-add" style="width:110px;height:96px;display:inline-flex">
+      <input type="file" accept="image/*,application/pdf" multiple hidden onchange="pickBrandCert(this.files);this.value=''">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>上传证书</span>
+    </label>
+    <div class="hint" style="margin-bottom:16px">支持图片与 PDF。上传后会在品牌页「技术支持」里展示，客户可查看/下载</div>
+
+    <div class="sec-title">发布状态</div>
+    <div class="check-row">
+      <label><input type="radio" name="b-status" value="启用" ${b.status !== '停用' ? 'checked' : ''}> 启用（前台可见）</label>
+      <label><input type="radio" name="b-status" value="停用" ${b.status === '停用' ? 'checked' : ''}> 停用（前台隐藏）</label>
+    </div>
+  `;
+
+  openDrawer(isNew ? '新增品牌' : '编辑品牌 · ' + b.name, body,
+    `<button class="btn btn-ghost" onclick="closeDrawer()">取消</button>
+     <button class="btn btn-primary" onclick="saveBrand(${isNew})">保存</button>`);
+
+  paintBrandCert();
+}
+
+function paintBrandLogo() {
+  const box = el('b-logo-box');
+  if (!box) return;
+  box.innerHTML = editingBrand.logo
+    ? `<img src="${brandLogoURL(editingBrand)}" alt=""><i onclick="editingBrand.logo='';paintBrandLogo()">&#10005;</i>`
+    : '<span class="no-logo">未上传</span>';
+}
+function pickBrandLogo(file) {
+  if (!file || !/^image\//.test(file.type)) return;
+  const r = new FileReader();
+  r.onload = () => { editingBrand.logo = r.result; paintBrandLogo(); };
+  r.readAsDataURL(file);
+}
+function paintBrandCert() {
+  const box = el('b-cert-list');
+  if (!box) return;
+  box.innerHTML = (editingBrand.certs || []).map((c, i) => `
+    <div class="img-thumb" style="width:110px;height:96px">
+      ${/^data:application\/pdf/.test(c.data) ? '<span class="pdf-ic">PDF</span>' : `<img src="${c.data}" alt="">`}
+      <b class="cover">${esc(c.name)}</b>
+      <i onclick="editingBrand.certs.splice(${i},1);paintBrandCert()">&#10005;</i>
+    </div>`).join('');
+}
+function pickBrandCert(files) {
+  if (!files || !files.length) return;
+  [...files].forEach((file) => {
+    if (!/^(image|application\/pdf)/.test(file.type)) return;
+    const r = new FileReader();
+    r.onload = () => {
+      editingBrand.certs = editingBrand.certs || [];
+      editingBrand.certs.push({ name: file.name, data: r.result });
+      paintBrandCert();
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+function saveBrand(isNew) {
+  const name = el('b-name').value.trim();
+  if (!name) return toast2('请填写品牌名称', 'err');
+
+  const dup = DB.brands().find((b) => b.name.toLowerCase() === name.toLowerCase() && b.id !== editingBrand.id);
+  if (dup) return toast2('品牌名重复：' + dup.name, 'err');
+
+  const mainRaw = el('b-main').value.trim();
+  const data = {
+    id: editingBrand.id,
+    name,
+    cn: el('b-cn').value.trim(),
+    en: el('b-en').value.trim(),
+    origin: el('b-origin').value.trim(),
+    site: el('b-site').value.trim(),
+    main: mainRaw ? mainRaw.split(/[、,，\/]/).map((x) => x.trim()).filter(Boolean) : [],
+    desc: el('b-desc').value.trim(),
+    logo: editingBrand.logo || '',
+    certs: editingBrand.certs || [],
+    status: (document.querySelector('input[name="b-status"]:checked') || {}).value || '启用',
+    createdAt: editingBrand.createdAt || new Date().toISOString().slice(0, 10)
+  };
+  DB.upsertBrand(data);
+  closeDrawer();
+  toast2(isNew ? '品牌已创建，现在可以在商品里选择它了' : '品牌已更新', 'ok');
+  render();
+}
+
+function askDelBrand(id) {
+  const b = DB.brand(id);
+  const n = DB.brandProductCount(b.name);
+  openModal('删除品牌',
+    `<p style="font-size:13.5px;line-height:1.9">确定删除品牌 <b>${esc(b.name)}</b> 吗？<br>
+     ${n ? `<span style="color:#E23B2E">该品牌下有 ${n} 款在售商品，删除后这些商品会失去品牌归属，客户点不进去品牌页。</span>` : '该品牌下暂无商品。'}</p>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" style="background:#E23B2E" onclick="doDelBrand('${id}')">确认删除</button>`);
+}
+function doDelBrand(id) {
+  DB.deleteBrand(id);
+  closeModal();
+  toast2('品牌已删除', 'ok');
+  render();
+}
+
 /* ---------- 商品编辑抽屉 ---------- */
 let editingParams = [];
 let editingLadder = [];   // 阶梯价 [[数量, 单价], ...]
@@ -405,8 +651,17 @@ function editProduct(id) {
       <div class="field full"><label>商品型号<span class="req">*</span></label>
         <input class="input" id="p-name" value="${esc(p.name)}" placeholder="如 STM32F103C8T6"></div>
       <div class="field"><label>商品编号</label><input class="input" id="p-id" value="${p.id}" ${isNew ? '' : 'readonly style="background:#F7F9FC;color:#8B95A3"'}></div>
-      <div class="field"><label>品牌</label><input class="input" id="p-brand" value="${esc(p.brand)}" placeholder="如 ST"></div>
-      <div class="field"><label>品牌中文名</label><input class="input" id="p-brandcn" value="${esc(p.brandCn || '')}" placeholder="如 意法半导体"></div>
+      <div class="field"><label>品牌<span class="req">*</span></label>
+        <select class="select" id="p-brand" onchange="onBrandChange()">
+          <option value="">— 请选择品牌 —</option>
+          ${DB.brands().map((b) => `<option value="${esc(b.name)}" ${p.brand === b.name ? 'selected' : ''}>${esc(b.name)}${b.cn ? '（' + esc(b.cn) + '）' : ''}</option>`).join('')}
+        </select>
+        <div class="hint">${DB.brands().length
+          ? '只列出「品牌管理」里已建档的品牌；找不到就去品牌管理新增'
+          : '<span style="color:#E23B2E">还没有品牌档案，请先到「品牌管理」新增品牌</span>'}</div></div>
+      <div class="field"><label>品牌中文名</label>
+        <input class="input" id="p-brandcn" value="${esc(p.brandCn || '')}" readonly style="background:#F7F9FC;color:#8B95A3">
+        <div class="hint" id="brand-count-tip">选择品牌后自动带出，并显示该品牌在售商品数</div></div>
       <div class="field"><label>所属分类</label>
         <select class="select" id="p-cat" onchange="onCatChange()">
           ${CATS.map((c) => `<option value="${c.key}" ${p.cat === c.key ? 'selected' : ''}>${c.name}</option>`).join('')}
@@ -535,7 +790,7 @@ function paintLadder() {
     const pr = +row[1] || 0;
     const off = base > 0 && pr > 0 && i > 0 ? Math.round((1 - pr / base) * 100) : 0;
     return `<div class="ladder-row">
-      <input class="input" type="number" value="${q || ''}" placeholder="如 10" oninput="editingLadder[${i}][0]=+this.value;paintLadder();paintLadderOff()">
+      <input class="input" type="number" value="${q || ''}" placeholder="如 10" oninput="editingLadder[${i}][0]=+this.value;paintLadderOff()">
       <input class="input" type="number" step="0.0001" value="${pr || ''}" placeholder="如 5.49" oninput="editingLadder[${i}][1]=+this.value;paintLadderOff()">
       <span class="ladder-off">${off > 0 ? '省 ' + off + '%' : '—'}</span>
       <button class="x" onclick="editingLadder.splice(${i},1);paintLadder()">&#10005;</button>
@@ -649,7 +904,9 @@ function addParam() { editingParams.push(['', '']); paintParams(); }
 function saveProduct(id, isNew) {
   const name = el('p-name').value.trim();
   const price = parseFloat(el('p-price').value);
+  const brand = el('p-brand').value;
   if (!name) return toast2('请填写商品型号', 'err');
+  if (!brand) return toast2('请选择品牌（没有就先去「品牌管理」新增）', 'err');
   if (!(price > 0)) return toast2('请填写有效单价', 'err');
 
   const flags = [];
@@ -658,7 +915,7 @@ function saveProduct(id, isNew) {
 
   const data = {
     id: el('p-id').value.trim() || DB.nextProductId(),
-    name, brand: el('p-brand').value.trim(), brandCn: el('p-brandcn').value.trim(),
+    name, brand, brandCn: el('p-brandcn').value.trim(),
     cat: el('p-cat').value, cat2: el('p-cat2').value, cat3: el('p-cat3').value,
     pkg: el('p-pkg').value.trim(), mpq: +el('p-mpq').value || 1, unit: el('p-unit').value.trim() || '个',
     art: el('p-art').value, price,
@@ -681,6 +938,19 @@ function saveProduct(id, isNew) {
   closeDrawer();
   toast2(isNew ? '商品已创建' : '商品已更新', 'ok');
   render(); renderMenu(curKey());
+}
+
+/* 选品牌后自动带出中文名与该品牌商品数 */
+function onBrandChange() {
+  const name = el('p-brand').value;
+  const b = DB.brandByName(name);
+  el('p-brandcn').value = b ? (b.cn || '') : '';
+  const tip = el('brand-count-tip');
+  if (tip) {
+    tip.textContent = b
+      ? `该品牌当前 ${DB.brandProductCount(b.name)} 款在售商品，保存后自动归入品牌页`
+      : '选择品牌后自动带出，并显示该品牌在售商品数';
+  }
 }
 
 /* 三级分类选项：根据主分类与大分类生成 */

@@ -725,3 +725,8 @@
 
 /* 搜索关键词高亮 */
 .sr-name mark { background: #FFF3A8; color: inherit; padding: 0 1px; border-radius: 2px; }
+
+/* 列表页品牌可点 */
+.sr-kv .sr-br { color: var(--text-2); border-bottom: 1px dashed transparent; }
+.sr-kv .sr-br:hover { color: var(--orange); border-bottom-color: var(--orange); }
+.bz-auth.gray { background: #F3F5F8; color: var(--text-3); border-color: var(--line); }

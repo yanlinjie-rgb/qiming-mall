@@ -4,13 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>品牌专区 — 启明芯城 CHIPSTAR</title>
+<meta name="description" content="启明芯城品牌页：品牌介绍、授权代理证书、官网与在售型号一站式查询。">
 <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261235">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261235">
-<link rel="stylesheet" href="assets/css/home.css?v=20261235">
+<link rel="stylesheet" href="assets/css/style.css?v=20261241">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261241">
+<link rel="stylesheet" href="assets/css/home.css?v=20261241">
+<link rel="stylesheet" href="assets/css/brand.css?v=20261241">
 </head>
 <body data-page="products">
 
@@ -23,104 +25,341 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261235"></script>
-<script src="assets/js/app.js?v=20261235"></script>
+<script src="assets/js/data.js?v=20261241"></script>
+<script src="assets/js/app.js?v=20261241"></script>
 <script>
-const bName = new URLSearchParams(location.search).get('b') || BRANDS[0].name;
-const B = BRAND_MAP[bName] || BRANDS[0];
-const goods = PRODUCTS.filter((p) => p.brand === B.name);
-const color = BRAND_COLOR[B.name] || '#18375A';
-const totalStock = goods.reduce((s, p) => s + p.stock, 0);
-const fs = B.name.length <= 3 ? 44 : B.name.length <= 6 ? 30 : B.name.length <= 10 ? 21 : 16;
+/* ===================================================================
+   品牌页：品牌头 + 品牌产品 / 技术支持 / 品牌动态 三个 tab
+   =================================================================== */
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-$('#crumb').innerHTML = `<a href="index.html">首页</a><span class="sep">/</span>
-  <a href="index.html#brand">品牌专区</a><span class="sep">/</span>
-  <span class="cur">${B.name} ${B.cn}</span>`;
+/* 品牌来源：后台建档的品牌优先，没有就用内置品牌库 */
+function allBrands() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('qs_front_brands') || 'null'); } catch (e) { saved = null; }
+  if (!Array.isArray(saved) || !saved.length) return BRANDS;
+  /* 内置品牌补上后台没有的字段（main/desc 等） */
+  return saved.map((b) => {
+    const base = (typeof BRAND_MAP !== 'undefined' && BRAND_MAP[b.name]) || {};
+    return {
+      ...base, ...b,
+      main: (b.main && b.main.length) ? b.main : (base.main || []),
+      desc: b.desc || base.desc || '',
+      origin: b.origin || base.origin || '',
+      site: b.site || base.site || ''
+    };
+  });
+}
 
-$('#brand-root').innerHTML = `
-  <!-- 品牌头部 -->
-  <div class="brand-hero">
-    ${B.logo
-      ? `<div class="brand-logo brand-logo-img"><img src="${B.logo}" alt="${B.cn} ${B.name}"></div>`
-      : `<div class="brand-logo" style="background:linear-gradient(135deg,${color},${color}dd)">
-           <span style="font-size:${fs}px">${B.name}</span>
-         </div>`}
-    <div class="brand-id">
-      <h1>${B.cn}</h1>
-      <div class="en">${B.en || B.name}</div>
-      <div class="brand-tags">
-        <span class="chip">${B.origin}</span>
-        <span class="chip green">官方授权渠道</span>
-        <span class="chip">可提供 COC</span>
+/* 品牌产品 tab 的筛选状态（提前声明，避免 TDZ） */
+let bzState = { cat: '', pkg: '', sort: 'default', inStock: false };
+
+const P = new URLSearchParams(location.search);
+const wantName = P.get('b') || '';
+const LIST = allBrands();
+/* 优先找建档品牌；品牌专区点进来的可能没建档，就用传入名称临时构造，避免跳到别的品牌 */
+let B = LIST.find((x) => x.name === wantName);
+if (!B && wantName) {
+  const raw = (typeof BRANDS !== 'undefined' ? BRANDS : []).find((x) => x.name === wantName)
+    || (typeof BRAND_MAP !== 'undefined' ? BRAND_MAP[wantName] : null)
+    || {};
+  B = {
+    name: wantName,
+    cn: raw.cn || '',
+    en: raw.en || wantName,
+    origin: raw.origin || '',
+    site: raw.site || '',
+    main: raw.main || [],
+    desc: raw.desc || '',
+    logo: raw.logo || '',
+    certs: [],
+    status: '启用',
+    unbuilt: true
+  };
+}
+if (!B) B = LIST[0];
+
+if (!B) {
+  document.getElementById('brand-root').innerHTML =
+    '<div class="panel empty"><h4>品牌不存在</h4><p>请到品牌专区重新选择。</p></div>';
+} else {
+  document.title = `${B.cn || B.name} ${B.name} 品牌页 — 启明芯城 CHIPSTAR`;
+  renderBrand(B);
+}
+
+function brandLogoHTML(b, size) {
+  if (b.logo) return `<img src="${esc(b.logo)}" alt="${esc(b.name)}">`;
+  return `<span class="brand-wordmark" style="font-size:${size}px;color:${(typeof BRAND_COLOR !== 'undefined' && BRAND_COLOR[b.name]) || '#18375A'}">${esc(b.name)}</span>`;
+}
+
+function renderBrand(b) {
+  const goods = PRODUCTS.filter((p) => p.brand === b.name);
+  const color = (typeof BRAND_COLOR !== 'undefined' && BRAND_COLOR[b.name]) || '#18375A';
+
+  document.getElementById('crumb').innerHTML =
+    `<a href="index.html">首页</a><span class="sep">/</span>` +
+    `<a href="brands.html">品牌列表</a><span class="sep">/</span>` +
+    `<span class="cur">${esc(b.name)}${b.cn ? '(' + esc(b.cn) + ')' : ''}</span>`;
+
+  document.getElementById('brand-root').innerHTML = `
+  <!-- 品牌头 -->
+  <section class="bz-head">
+    <div class="bz-head-logo">${brandLogoHTML(b, 26)}</div>
+    <div class="bz-head-info">
+      <div class="bz-head-title">
+        <h1>${esc(b.cn || b.name)}${b.cn ? ' <em>' + esc(b.name) + '</em>' : ''}</h1>
+        ${(b.certs || []).length ? '<span class="bz-auth">授权书</span>' : ''}
+        ${b.unbuilt ? '<span class="bz-auth gray">品牌档案完善中</span>' : ''}
       </div>
-      <a class="brand-site" href="${B.site}" target="_blank" rel="noopener noreferrer">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 12h17M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" stroke="currentColor" stroke-width="1.5"/></svg>
-        ${B.site.replace(/^https?:\/\//, '')}
-      </a>
+      <p class="bz-head-desc">${esc(b.desc || '该品牌暂无公司简介。')}</p>
     </div>
-    <div class="brand-stats">
-      <div><b>${goods.length}</b><span>在售型号</span></div>
-      <div><b>${totalStock >= 10000 ? (totalStock / 10000).toFixed(0) + '万' : intcomma(totalStock)}</b><span>现货库存</span></div>
-    </div>
-  </div>
-
-  <!-- 简介 + 信息 -->
-  <div class="brand-info-grid">
-    <div class="panel">
-      <div class="panel-head"><h3>品牌简介</h3><a class="more-link" href="${B.site}" target="_blank" rel="noopener noreferrer">访问官网 →</a></div>
-      <div class="panel-body">
-        <p class="brand-desc">${B.desc}</p>
-        <div class="brand-main-tags">
-          ${B.main.map((m) => `<a class="brand-main-tag" href="products.html?q=${encodeURIComponent(m)}">${m}</a>`).join('')}
-        </div>
-        <div class="brand-note">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4M8 4.6v.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-          品牌资料由启明芯城整理，仅供选型参考，公司信息与产品线以品牌官网为准。
-        </div>
+    <div class="bz-head-right">
+      ${b.site ? `<a class="bz-site" href="${esc(b.site)}" target="_blank" rel="noopener">进入品牌官网
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4.5 2.5h5v5M9.5 2.5L3 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}
+      <div class="bz-head-meta">
+        ${b.origin ? `<span>归属地 ${esc(b.origin)}</span>` : ''}
+        <span>在售 ${goods.length} 款</span>
       </div>
     </div>
+  </section>
 
-    <div class="panel">
-      <div class="panel-head"><h3>基本信息</h3></div>
-      <table class="brand-tb">
-        <tr><th>品牌名称</th><td>${B.name}</td></tr>
-        <tr><th>中文名称</th><td>${B.cn}</td></tr>
-        <tr><th>品牌归属地</th><td>${B.origin}</td></tr>
-        <tr><th>官方网站</th><td><a href="${B.site}" target="_blank" rel="noopener noreferrer" style="color:var(--navy)">${B.site.replace(/^https?:\/\//, '')}</a></td></tr>
-        <tr><th>主营产品</th><td>${B.main.join('、')}</td></tr>
-        <tr><th>在售型号</th><td>${goods.length} 款</td></tr>
-        <tr><th>供货方式</th><td>原厂/授权代理直供，可追溯批次</td></tr>
-      </table>
-    </div>
+  <!-- tab 导航 -->
+  <div class="bz-tabs" id="bz-tabs">
+    <button class="on" data-t="0">品牌产品</button>
+    <button data-t="1">技术支持</button>
+    <button data-t="2">品牌动态</button>
   </div>
 
-  <!-- 在售商品 -->
-  <div class="section" style="margin-top:24px">
-    <div class="section-head">
-      <div class="section-title">${B.name} 在售商品<span class="section-sub">共 ${goods.length} 款现货</span></div>
-      <a class="more-link" href="products.html?cat=&q=${encodeURIComponent(B.name)}">查看全部 →</a>
-    </div>
-    ${goods.length
-      ? `<div class="p-grid-5">${goods.map(cardHTML).join('')}</div>`
-      : `<div class="panel empty"><h4>该品牌暂无在售型号</h4><p>需要什么料可以直接联系工程师代找。</p><div style="margin-top:16px"><a class="btn btn-primary" href="products.html">浏览全部商品</a></div></div>`}
-  </div>
+  <div id="bz-panel"></div>
 
   <!-- 其他品牌 -->
   <div class="section">
-    <div class="section-head"><div class="section-title">其他品牌</div></div>
-    <div class="brand-grid">
-      ${BRANDS.filter((x) => x.name !== B.name).map((x) => `
-        <a class="brand-card" href="brand.html?b=${encodeURIComponent(x.name)}" title="${x.cn}">
-          <span class="bc-logo">${x.logo
-            ? `<img src="${x.logo}" alt="${x.cn}" loading="lazy" decoding="async">`
-            : brandWordmark(x.name)}</span>
-          <b>${x.cn}</b>
-          <span class="bc-main">${x.main[0]}</span>
-        </a>`).join('')}
-    </div>
+    <div class="section-head"><div class="section-title">其他品牌</div>
+      <a class="more-link" href="brands.html">全部品牌 →</a></div>
+    <div class="brand-grid" id="other-brands"></div>
   </div>`;
 
-document.title = `${B.cn} ${B.name} 品牌专区 — 启明芯城 CHIPSTAR`;
+  document.getElementById('other-brands').innerHTML = LIST
+    .filter((x) => x.name !== b.name).slice(0, 15)
+    .map((x) => `
+      <a class="brand-card" href="brand.html?b=${encodeURIComponent(x.name)}" title="${esc(x.cn || x.name)}">
+        <span class="bc-logo">${x.logo
+          ? `<img src="${esc(x.logo)}" alt="${esc(x.cn || x.name)}" loading="lazy">`
+          : brandWordmark(x.name)}</span>
+        <b>${esc(x.cn || x.name)}</b>
+        <span class="bc-main">${esc((x.main && x.main[0]) || '')}</span>
+      </a>`).join('');
+
+  let curTab = 0;
+  const TAB = [brandProductsHTML, brandSupportHTML, brandNewsHTML];
+  const paint = () => {
+    document.getElementById('bz-panel').innerHTML = TAB[curTab](b, goods);
+    document.querySelectorAll('#bz-tabs button').forEach((x, i) => x.classList.toggle('on', i === curTab));
+    if (curTab === 0) initBrandFilters(b, goods);
+  };
+  document.querySelectorAll('#bz-tabs button').forEach((btn) => {
+    btn.addEventListener('click', () => { curTab = +btn.dataset.t; paint(); });
+  });
+  paint();
+}
+
+/* ---------------- 品牌产品 ---------------- */
+
+function brandProductsHTML(b, goods) {
+  if (!goods.length) {
+    return `<div class="panel empty">
+      <h4>该品牌暂无在售型号</h4>
+      <p>${esc(b.cn || b.name)} 的料号正在陆续上架，需要什么型号可以直接发我们，工程师帮你找货。</p>
+      <div style="margin-top:16px;display:flex;gap:10px;justify-content:center">
+        <a class="btn btn-primary" href="bom.html">提交 BOM 找料</a>
+        <a class="btn btn-ghost" href="brands.html">看看其他品牌</a>
+      </div>
+    </div>`;
+  }
+
+  const cat3s = [...new Set(goods.map((p) => p.cat3).filter(Boolean))];
+  const pkgs = [...new Set(goods.map((p) => p.pkg).filter(Boolean))];
+
+  return `
+  <div class="bz-filter">
+    <div class="bz-fline"><span class="bz-fk">类目：</span>
+      <div class="bz-chips">
+        <a class="bz-chip ${bzState.cat === '' ? 'on' : ''}" href="javascript:;" onclick="setBzCat('')">全部</a>
+        ${cat3s.map((c) => `<a class="bz-chip ${bzState.cat === c ? 'on' : ''}" href="javascript:;" onclick="setBzCat('${esc(c).replace(/'/g, "\\'")}')">${esc(c)}</a>`).join('')}
+      </div>
+    </div>
+    <div class="bz-fline"><span class="bz-fk">封装：</span>
+      <div class="bz-chips">
+        <a class="bz-chip ${bzState.pkg === '' ? 'on' : ''}" href="javascript:;" onclick="setBzPkg('')">全部</a>
+        ${pkgs.map((c) => `<a class="bz-chip ${bzState.pkg === c ? 'on' : ''}" href="javascript:;" onclick="setBzPkg('${esc(c).replace(/'/g, "\\'")}')">${esc(c)}</a>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <div class="bz-toolbar">
+    <div class="bz-sort">
+      <span class="${bzState.sort === 'default' ? 'on' : ''}" onclick="setBzSort('default')">综合排序</span>
+      <span class="${bzState.sort === 'price' ? 'on' : ''}" onclick="setBzSort('price')">价格</span>
+      <span class="${bzState.sort === 'stock' ? 'on' : ''}" onclick="setBzSort('stock')">库存</span>
+      <span class="${bzState.sort === 'sold' ? 'on' : ''}" onclick="setBzSort('sold')">销量</span>
+    </div>
+    <div class="bz-tools">
+      <label><input type="checkbox" ${bzState.inStock ? 'checked' : ''} onchange="setBzStock(this.checked)"> 只看现货</label>
+      <span class="bz-count">共 <b id="bz-count">${goods.length}</b> 款</span>
+    </div>
+  </div>
+
+  <div class="sr-list" id="bz-goods"></div>`;
+}
+
+function filteredBrandGoods(b, goods) {
+  let list = goods.filter((p) => (!bzState.cat || p.cat3 === bzState.cat)
+    && (!bzState.pkg || p.pkg === bzState.pkg)
+    && (!bzState.inStock || p.stock > 0));
+  if (bzState.sort === 'price') list = [...list].sort((a, c) => a.price - c.price);
+  else if (bzState.sort === 'stock') list = [...list].sort((a, c) => c.stock - a.stock);
+  else if (bzState.sort === 'sold') list = [...list].sort((a, c) => c.sold - a.sold);
+  return list;
+}
+
+function bzRowHTML(p) {
+  const maxOff = p.ladder.length > 1 && p.price > 0
+    ? Math.round((1 - p.ladder[p.ladder.length - 1][1] / p.price) * 100) : 0;
+  return `
+  <div class="sr-item">
+    <div class="sr-col-img">
+      <a class="sr-pic" href="product.html?id=${p.id}">${(p.images && p.images.length) ? `<img src="${p.images[0]}" alt="${esc(p.name)}">` : artSVG(p.art)}</a>
+      <div class="sr-tools">
+        <a href="product.html?id=${p.id}">查看详情</a>
+        <a href="assets/docs/${p.id}.pdf" target="_blank" rel="noopener">数据手册</a>
+      </div>
+    </div>
+    <div class="sr-col-name">
+      <a class="sr-name" href="product.html?id=${p.id}">${esc(p.name)}</a>
+      <div class="sr-kv"><span>品牌</span><b>${esc(p.brand)}（${esc(p.brandCn || '')}）</b></div>
+      <div class="sr-kv"><span>封装</span><b>${esc(p.pkg)}</b></div>
+      <div class="sr-kv"><span>类目</span><b>${esc(p.cat3 || p.cat2 || '')}</b></div>
+      <div class="sr-kv"><span>编号</span><b class="mono">${p.id}</b></div>
+    </div>
+    <div class="sr-col-param">
+      <div class="sr-hd">参数/描述</div>
+      ${(p.params || []).slice(0, 4).map((x) => `<div class="sr-pv">${esc(x[0])}：<b>${esc(x[1])}</b></div>`).join('')}
+    </div>
+    <div class="sr-col-tag">
+      <div class="sr-hd">优惠券/标签</div>
+      <div class="sr-tags">
+        ${(p.tags || []).map((t) => `<span class="sr-tag">${esc(t)}</span>`).join('')}
+        ${p.stock > 0 ? '<span class="sr-tag green">现货</span>' : '<span class="sr-tag red">缺货</span>'}
+        ${(p.flags || []).includes('hot') ? '<span class="sr-tag orange">热销</span>' : ''}
+      </div>
+    </div>
+    <div class="sr-col-price">
+      <div class="sr-hd">价格梯度（含税）</div>
+      ${maxOff > 0 ? `<div class="sr-disc">最高省 ${maxOff}%</div>` : ''}
+      <div class="sr-ladder">
+        ${p.ladder.map(([q, pr]) => `<div class="sr-lrow"><span>${intcomma(q)}+：</span><b>¥${money(pr)}</b></div>`).join('')}
+      </div>
+    </div>
+    <div class="sr-col-stock">
+      <div class="sr-hd">库存交期</div>
+      <div class="sr-lead">${p.stock >= 5000 ? '现货最快 4 小时发货' : (p.stock > 0 ? '现货 · 24 小时内发货' : '暂无现货')}</div>
+      <div class="sr-stock">现货 <b>${intcomma(p.stock)}</b></div>
+      <div class="sr-pack">${intcomma(p.mpq)} ${p.unit}/袋</div>
+      ${p.orderStock > 0 ? `<div class="sr-ostock">订货 ${p.orderStock.toLocaleString()}${p.leadTime ? ' · ' + esc(p.leadTime) : ''}</div>` : ''}
+    </div>
+    <div class="sr-col-act">
+      <button class="btn btn-primary sr-add" onclick="Cart.add('${p.id}', ${p.mpq})">加入购物车</button>
+      <div class="sr-total">单价 ¥${money(p.price)}</div>
+      <div class="sr-sold">近期成交 ${p.sold} 单</div>
+      <a class="sr-pre" href="product.html?id=${p.id}">查看详情</a>
+    </div>
+  </div>`;
+}
+
+function initBrandFilters(b, goods) {
+  const paintList = () => {
+    const list = filteredBrandGoods(b, goods);
+    const box = document.getElementById('bz-goods');
+    if (!box) return;
+    box.innerHTML = list.map(bzRowHTML).join('')
+      || '<div class="empty-row" style="padding:40px 0;text-align:center;color:#8B95A3">没有符合筛选条件的型号</div>';
+    const c = document.getElementById('bz-count');
+    if (c) c.textContent = list.length;
+  };
+  window.__bzRepaint = paintList;
+  paintList();
+}
+function setBzCat(v) { bzState.cat = v; rerenderBrand(); }
+function setBzPkg(v) { bzState.pkg = v; rerenderBrand(); }
+function setBzSort(v) { bzState.sort = v; rerenderBrand(); }
+function setBzStock(v) { bzState.inStock = v; rerenderBrand(); }
+function rerenderBrand() {
+  document.getElementById('bz-panel').innerHTML = brandProductsHTML(B, PRODUCTS.filter((p) => p.brand === B.name));
+  initBrandFilters(B, PRODUCTS.filter((p) => p.brand === B.name));
+}
+
+/* ---------------- 技术支持 ---------------- */
+function brandSupportHTML(b) {
+  const certs = b.certs || [];
+  return `
+  <div class="bz-support">
+    <div class="bz-sup-block">
+      <h3>授权代理证书</h3>
+      ${certs.length ? `
+        <div class="bz-certs">
+          ${certs.map((c) => `
+            <a class="bz-cert" href="${c.data}" target="_blank" rel="noopener" title="${esc(c.name)}">
+              ${/^data:application\/pdf/.test(c.data)
+                ? `<span class="pdf-box">PDF</span>`
+                : `<img src="${c.data}" alt="${esc(c.name)}">`}
+              <b>${esc(c.name)}</b>
+            </a>`).join('')}
+        </div>
+        <p class="bz-note">点击可查看大图或下载原始文件。正式项目如需加盖公章的版本，请联系在线客服。</p>`
+      : `<p class="bz-empty">该品牌暂未上传授权证书。需要核验代理资质可以直接联系客服，我们会提供原件扫描。</p>`}
+    </div>
+
+    <div class="bz-sup-block">
+      <h3>技术支持</h3>
+      <ul class="bz-sup-list">
+        <li><b>选型支持</b><span>提供替代型号比对、参数核算与封装兼容性判断</span></li>
+        <li><b>样品与打样</b><span>${esc(b.cn || b.name)} 常用型号支持小批量样品，可申请免费评估样</span></li>
+        <li><b>批次与真伪</b><span>原厂或授权渠道进货，提供批次号追溯与 COC 证明</span></li>
+        <li><b>技术文档</b><span>数据手册、封装图纸、RoHS 声明可在各型号详情页下载</span></li>
+      </ul>
+      <div class="bz-sup-act">
+        <a class="btn btn-primary" href="bom.html">提交 BOM 询价</a>
+        <a class="btn btn-ghost" href="javascript:;" onclick="toast('客服在线时间 09:00-18:30','')">联系客服</a>
+      </div>
+    </div>
+
+    <div class="bz-sup-block">
+      <h3>品牌信息</h3>
+      <table class="bz-tb">
+        <tr><th>品牌名称</th><td>${esc(b.name)}</td></tr>
+        ${b.cn ? `<tr><th>中文名</th><td>${esc(b.cn)}</td></tr>` : ''}
+        ${b.en ? `<tr><th>英文名</th><td>${esc(b.en)}</td></tr>` : ''}
+        ${b.origin ? `<tr><th>归属地</th><td>${esc(b.origin)}</td></tr>` : ''}
+        ${b.site ? `<tr><th>官方网站</th><td><a href="${esc(b.site)}" target="_blank" rel="noopener">${esc(b.site)}</a></td></tr>` : ''}
+        ${(b.main || []).length ? `<tr><th>主营产品</th><td>${b.main.map(esc).join(' / ')}</td></tr>` : ''}
+        <tr><th>供货方式</th><td>原厂 / 授权代理渠道，支持现货与订货</td></tr>
+      </table>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 品牌动态 ---------------- */
+function brandNewsHTML(b) {
+  return `
+  <div class="bz-news">
+    <div class="bz-empty-panel">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none"><path d="M5 4.5h14v15H5z" stroke="#C2CAD5" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4" stroke="#C2CAD5" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <h4>${esc(b.cn || b.name)} 的品牌动态整理中</h4>
+      <p>新品发布、停产通知、交期变化会在这里同步。需要某个型号的供货情况，可以直接问客服。</p>
+      <a class="btn btn-ghost" href="javascript:;" onclick="toast('已记录你的关注，有新动态会通知','ok')">关注品牌动态</a>
+    </div>
+  </div>`;
+}
 </script>
 </body>
 </html>

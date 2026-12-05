@@ -9,8 +9,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261235">
-<link rel="stylesheet" href="assets/css/brand.css?v=20261235">
+<link rel="stylesheet" href="assets/css/style.css?v=20261241">
+<link rel="stylesheet" href="assets/css/brand.css?v=20261241">
 </head>
 <body data-page="brand">
 
@@ -69,10 +69,10 @@
   </div>
 </div>
 
-<script src="assets/js/data.js?v=20261235"></script>
-<script src="data/brands-stat.js?v=20261235"></script>
-<script src="data/brands.js?v=20261235"></script>
-<script src="assets/js/app.js?v=20261235"></script>
+<script src="assets/js/data.js?v=20261241"></script>
+<script src="data/brands-stat.js?v=20261241"></script>
+<script src="data/brands.js?v=20261241"></script>
+<script src="assets/js/app.js?v=20261241"></script>
 <script>
 /* ===================================================================
    品牌专区
@@ -208,7 +208,12 @@ function render() {
   $('#bz-more').style.display = show.length < list.length ? 'block' : 'none';
 
   $$('#bz-grid .bz-card').forEach((el) => {
-    el.addEventListener('click', () => openBrand(el.dataset.i, el.dataset.l));
+    /* 点品牌直接进品牌页（新标签），保留列表页便于继续浏览 */
+    el.addEventListener('click', () => {
+      const b = list.find((x) => String(x.i) === el.dataset.i);
+      if (!b) return;
+      window.open('brand.html?b=' + encodeURIComponent(b.n), '_blank', 'noopener');
+    });
   });
 }
 

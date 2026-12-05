@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261235">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261235">
+<link rel="stylesheet" href="assets/css/style.css?v=20261241">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261241">
 </head>
 <body data-page="products">
 
@@ -65,8 +65,8 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261235"></script>
-<script src="assets/js/app.js?v=20261235"></script>
+<script src="assets/js/data.js?v=20261241"></script>
+<script src="assets/js/app.js?v=20261241"></script>
 <script>
 /* ===================================================================
    状态
@@ -536,7 +536,7 @@ function itemHTML(p) {
     <!-- 型号 / 品牌 / 封装 / 类目 -->
     <div class="sr-col-name">
       <a class="sr-name" href="product.html?id=${p.id}">${hlName(p.name)}</a>
-      <div class="sr-kv"><span>品牌</span><b>${esc(p.brand)}（${esc(p.brandCn || '')}）</b></div>
+      <div class="sr-kv"><span>品牌</span><a class="sr-br" href="brand.html?b=${encodeURIComponent(p.brand)}">${esc(p.brand)}${p.brandCn ? '（' + esc(p.brandCn) + '）' : ''}</a></div>
       <div class="sr-kv"><span>封装</span><b>${esc(p.pkg)}</b></div>
       <div class="sr-kv"><span>类目</span><b>${esc(cat3)}</b></div>
       <div class="sr-kv"><span>编号</span><b class="mono">${p.id}</b></div>

@@ -10,7 +10,8 @@ const K = {
   articles: 'qs_admin_articles',
   settings: 'qs_admin_settings',
   session: 'qs_admin_session',
-  seeded: 'qs_admin_seeded_v4'
+  brands: 'qs_admin_brands',
+  seeded: 'qs_admin_seeded_v6'
 };
 
 const read = (k, def) => {
@@ -109,6 +110,43 @@ function seedIfEmpty() {
     };
   });
   write(K.orders, orders);
+  /* 品牌：把前台内置的 16 个品牌转成可管理的品牌记录 */
+  const seedBrands = (typeof BRANDS !== 'undefined' ? BRANDS : []).map((b, i) => ({
+    id: 'B' + (1001 + i),
+    name: b.name,
+    cn: b.cn || '',
+    en: b.en || b.name,
+    origin: b.origin || '',
+    site: b.site || '',
+    main: b.main || [],
+    desc: b.desc || '',
+    logo: b.logo ? b.logo : '',                 // 清单里的真实 LOGO；没有就前台用字标
+    certs: [],                                   // 授权代理证书（图片/PDF）
+    status: '启用',
+    createdAt: new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)
+  }));
+  /* 商品里出现、但内置品牌库没有的（AMS / Luxshare 等），也自动建档，
+     否则上架时品牌下拉选不中，商品会变成「无品牌」 */
+  (typeof PRODUCTS !== 'undefined' ? PRODUCTS : []).forEach((p) => {
+    if (!p.brand) return;
+    if (seedBrands.some((b) => b.name === p.brand)) return;
+    seedBrands.push({
+      id: 'B' + (2000 + seedBrands.length),
+      name: p.brand,
+      cn: p.brandCn || '',
+      en: p.brand,
+      origin: (typeof BRAND_MAP !== 'undefined' && BRAND_MAP[p.brand] && BRAND_MAP[p.brand].origin) || '',
+      site: '',
+      main: [],
+      desc: '',
+      logo: (typeof BRAND_MAP !== 'undefined' && BRAND_MAP[p.brand] && BRAND_MAP[p.brand].logo) || '',
+      certs: [],
+      status: '启用',
+      createdAt: new Date().toISOString().slice(0, 10)
+    });
+  });
+  write(K.brands, seedBrands);
+
   write(K.customers, SEED_CUSTOMERS);
   write(K.articles, SEED_ARTICLES);
   write(K.settings, {
@@ -123,6 +161,15 @@ function seedIfEmpty() {
     lowStock: 5000
   });
   localStorage.setItem(K.seeded, '1');
+  syncBrandsToFront();
+}
+
+/* 品牌改动同步给前台（前台 app.js 读 qs_front_brands） */
+function syncBrandsToFront() {
+  try {
+    const list = read(K.brands, []).filter((b) => b.status !== '停用');
+    localStorage.setItem('qs_front_brands', JSON.stringify(list));
+  } catch (e) { /* ignore */ }
 }
 
 /* ---------- API ---------- */
@@ -154,6 +201,30 @@ const DB = {
   nextProductId() {
     const nums = DB.products().map((p) => +String(p.id).replace(/\D/g, '')).filter((n) => !isNaN(n));
     return 'C' + (Math.max(1000, ...nums) + 1);
+  },
+
+  /* 品牌 */
+  brands() { return read(K.brands, []); },
+  saveBrands(list) { write(K.brands, list); syncBrandsToFront(); },
+  brand(id) { return DB.brands().find((b) => b.id === id); },
+  brandByName(name) { return DB.brands().find((b) => b.name === name); },
+  upsertBrand(b) {
+    const list = DB.brands();
+    const i = list.findIndex((x) => x.id === b.id);
+    if (i >= 0) list[i] = { ...list[i], ...b };
+    else list.unshift(b);
+    DB.saveBrands(list);
+    return b;
+  },
+  deleteBrand(id) {
+    DB.saveBrands(DB.brands().filter((b) => b.id !== id));
+  },
+  nextBrandId() {
+    const nums = DB.brands().map((b) => +String(b.id).replace(/\D/g, '')).filter((n) => !isNaN(n));
+    return 'B' + (Math.max(1000, ...nums) + 1);
+  },
+  brandProductCount(name) {
+    return DB.products().filter((p) => p.brand === name).length;
   },
 
   /* 订单 */
