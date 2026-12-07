@@ -92,6 +92,9 @@ function route() {
     maybeLoadCrossref(() => render());
     maybeLoadMiss(() => render());
   }
+  if (key === 'brands') {
+    maybeLoadBrands(() => render());
+  }
   const title = TITLES[key] || '仪表盘';
   renderMenu(key);
   el('crumb2').innerHTML = `<span>启明芯城</span><span>/</span><b>${title}</b>`;
@@ -480,7 +483,10 @@ function vBrands() {
                   <div><b>${esc(b.name)}</b><span>${esc(b.cn || '')}${b.en ? ' · ' + esc(b.en) : ''}</span></div>
                 </div>
               </td>
-              <td style="font-size:12px">${esc(b.origin || '—')}</td>
+              <td style="font-size:12px">${esc(b.origin || '—')}
+                ${b.region === 'cn' ? '<span class="cr-tag q">国产</span>'
+                  : b.region === 'import' ? '<span class="cr-tag">进口</span>'
+                  : '<span class="cr-tag i" title="前台国产品牌/国际品牌筛选不包含它">未设</span>'}</td>
               <td style="font-size:12px">${b.site ? `<a href="${esc(b.site)}" target="_blank" rel="noopener" class="lnk2">${esc(b.site.replace(/^https?:\/\//, ''))}</a>` : '—'}</td>
               <td class="num">${DB.brandProductCount(b.name)}</td>
               <td class="num" style="color:${(b.certs || []).length ? '#0B6BCB' : '#B4BCC7'}">${(b.certs || []).length || '—'}</td>
@@ -525,6 +531,13 @@ function editBrand(id) {
         <input class="input" id="b-en" value="${esc(b.en || '')}" placeholder="如 Texas Instruments"></div>
       <div class="field"><label>归属地</label>
         <input class="input" id="b-origin" value="${esc(b.origin || '')}" placeholder="如 美国 / 中国 / 中国台湾"></div>
+      <div class="field"><label>品牌类型<span class="req">*</span></label>
+        <select class="select" id="b-region">
+          <option value="" ${!b.region ? 'selected' : ''}>未设置</option>
+          <option value="cn" ${b.region === 'cn' ? 'selected' : ''}>国产品牌</option>
+          <option value="import" ${b.region === 'import' ? 'selected' : ''}>进口品牌</option>
+        </select>
+        <div class="hint">前台「国产品牌 / 国际品牌」筛选就按这个走，比归属地可靠</div></div>
       <div class="field full"><label>官网网址</label>
         <input class="input" id="b-site" value="${esc(b.site || '')}" placeholder="https://www.ti.com.cn"></div>
       <div class="field full"><label>主营产品（标签，逗号分隔）</label>
@@ -639,6 +652,7 @@ function saveBrand(isNew) {
     cn: el('b-cn').value.trim(),
     en: el('b-en').value.trim(),
     origin: el('b-origin').value.trim(),
+    region: el('b-region').value,
     site: el('b-site').value.trim(),
     main: mainRaw ? mainRaw.split(/[、,，\/]/).map((x) => x.trim()).filter(Boolean) : [],
     desc: el('b-desc').value.trim(),
@@ -1545,6 +1559,22 @@ function saveSettings() {
    替代关系（crossref）
    queryPn = 客户会搜的型号（可以不在商品库）；altId = 我们已上架的商品
    =================================================================== */
+/* 品牌也要从云端拉：region（国产/进口）这类新字段只存在库里，
+   不拉的话后台列表一直显示"未设"，前台筛选也就白搭 */
+let __brAt = 0, __brLoading = false;
+function maybeLoadBrands(cb) {
+  if (__brLoading || Date.now() - __brAt < 60000) return;
+  __brLoading = true;
+  apiFetch('/api/brands').then((d) => {
+    __brLoading = false;
+    __brAt = Date.now();
+    if (d && d.ok && Array.isArray(d.brands) && d.brands.length) {
+      DB.saveBrands(d.brands);          // 顺带把前台缓存也刷新
+      if (typeof cb === 'function') cb();
+    }
+  }).catch(() => { __brLoading = false; });
+}
+
 let __crAt = 0, __crLoading = false;
 function maybeLoadCrossref(cb) {
   if (__crLoading || Date.now() - __crAt < 60000) return;
@@ -1560,8 +1590,7 @@ function maybeLoadCrossref(cb) {
     .catch(() => { __crLoading = false; });
 }
 
-let __missAt = 0, __missLoading = false;
-function maybeLoadMiss(cb) {
+let __missAt = 0, __missLoading = false;function maybeLoadMiss(cb) {
   /* 这个接口很轻，10 秒节流就够；间隔太长会让人以为报表是空的 */
   if (__missLoading || Date.now() - __missAt < 10000) return;
   __missLoading = true;

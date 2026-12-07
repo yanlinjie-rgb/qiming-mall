@@ -48,6 +48,30 @@ function intcomma(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d)
   } catch (e) { /* 忽略，回退到静态数据 */ }
 })();
 
+/* 品牌同步：region（国产/进口）等后台改的字段要能到前台，
+   否则「国产品牌 / 国际品牌」筛选只能靠 data.js 里的老数据猜 */
+(function syncBrands() {
+  if (typeof BRANDS === 'undefined') return;
+  try {
+    const saved = JSON.parse(localStorage.getItem('qs_front_brands') || 'null');
+    if (!Array.isArray(saved) || !saved.length) return;
+    const map = {};
+    BRANDS.forEach((b) => { map[b.name] = b; });
+    saved.forEach((sb) => {
+      if (!sb || !sb.name) return;
+      const hit = map[sb.name];
+      if (hit) {
+        /* 只覆盖数据字段，天面展示用不到的字段留着 */
+        ['cn', 'en', 'origin', 'region', 'site', 'main', 'desc', 'logo', 'certs', 'status']
+          .forEach((k) => { if (sb[k] !== undefined && sb[k] !== null) hit[k] = sb[k]; });
+      } else {
+        BRANDS.push(sb);
+        map[sb.name] = sb;
+      }
+    });
+  } catch (e) { /* 忽略 */ }
+})();
+
 /* ---------- 商品字段兜底 + 阶梯价初始化 ---------- */
 if (typeof PRODUCTS !== 'undefined') {
   PRODUCTS.forEach((p) => {

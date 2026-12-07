@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261311">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261311">
+<link rel="stylesheet" href="assets/css/style.css?v=20261351">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261351">
 </head>
 <body data-page="products">
 
@@ -70,9 +70,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261311"></script>
-<script src="assets/js/cloud.js?v=20261311"></script>
-<script src="assets/js/app.js?v=20261311"></script>
+<script src="assets/js/data.js?v=20261351"></script>
+<script src="assets/js/cloud.js?v=20261351"></script>
+<script src="assets/js/app.js?v=20261351"></script>
 <script>
 /* ===================================================================
    状态
@@ -287,23 +287,29 @@ function applyAlt(directIds) {
   return out;
 }
 
-/* 结果列表 = 直接命中的商品 + 紧跟其后的替代行（替代行是完整商品行，左侧挂竖排标签） */
 /* ---------- 快捷筛选：现货 / 国产品牌 / 国际品牌 ----------
-   品牌产地取自 brands 表的 origin 字段（中国 / 美国 / 德国…），
-   origin 为空的品牌两边都不归，避免瞎归类。 */
-function brandOrigin(name) {
+   品牌类型优先用后台设置的 region（cn / import），比猜"归属地"可靠；
+   没设 region 的老品牌退回按 origin 推断。 */
+function brandInfo(name) {
   const bs = (typeof BRANDS !== 'undefined' && Array.isArray(BRANDS)) ? BRANDS : [];
   const b = bs.find((x) => x.name === name);
-  return (b && b.origin) || '';
+  if (!b) return { region: '', origin: '' };
+  return { region: b.region || '', origin: b.origin || '' };
 }
 
 function matchQuick(p) {
   const q = state.quick || {};
   if (q.stock && !(p.stock > 0)) return false;
   if (q.cn || q.intl) {
-    const o = brandOrigin(p.brand);
-    const isCn = /中国/.test(o);
-    const isIntl = !!o && !isCn;
+    const bi = brandInfo(p.brand);
+    let isCn = false, isIntl = false;
+    if (bi.region === 'cn') isCn = true;
+    else if (bi.region === 'import') isIntl = true;
+    else {
+      /* 后台没设的按归属地兜底；归属地也空的，两边都不归 */
+      isCn = /中国/.test(bi.origin);
+      isIntl = !!bi.origin && !isCn;
+    }
     if (q.cn && !isCn) return false;
     if (q.intl && !isIntl) return false;
   }
@@ -317,6 +323,7 @@ function toggleQuick(kind, on) {
   render();
 }
 
+/* 结果列表 = 直接命中的商品 + 紧跟其后的替代行（替代行是完整商品行，左侧挂竖排标签） */
 function baseList() {
   buildSrcAlts();
   ALT_ROW_INFO = new Map();
