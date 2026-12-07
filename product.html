@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261251">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261251">
+<link rel="stylesheet" href="assets/css/style.css?v=20261291">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261291">
 </head>
 <body data-page="products">
 
@@ -22,9 +22,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261251"></script>
-<script src="assets/js/cloud.js?v=20261251"></script>
-<script src="assets/js/app.js?v=20261251"></script>
+<script src="assets/js/data.js?v=20261291"></script>
+<script src="assets/js/cloud.js?v=20261291"></script>
+<script src="assets/js/app.js?v=20261291"></script>
 <script>
 /* ---------- 取商品 ---------- */
 const pid = new URLSearchParams(location.search).get('id');
@@ -81,11 +81,10 @@ function qrSVG(seed) {
 /* ---------- 阶梯价表 ---------- */
 function ladderTable(p) {
   return `<table class="pd-ladder">
-    <tr><th>数量</th><th>单价（含税）</th><th>相对单价</th></tr>
+    <tr><th>数量</th><th>单价（含税）</th></tr>
     ${p.ladder.map(([q, pr], i) => `<tr>
       <td>${intcomma(q)}${i === p.ladder.length - 1 ? '+' : ' ~'} ${i === p.ladder.length - 1 ? '' : intcomma(p.ladder[i + 1][0] - 1)}</td>
       <td>¥${money(pr)}</td>
-      <td>${i === 0 ? '标准价' : '-' + Math.round((1 - pr / p.price) * 100) + '%'}</td>
     </tr>`).join('')}
   </table>`;
 }
@@ -125,20 +124,6 @@ function accSection(p) {
 function addAllAcc() {
   (P0.accessories || []).forEach((id) => { if (PRODUCTS.some((x) => x.id === id)) Cart.add(id, 1); });
   toast('配套产品已全部加入购物车', 'ok');
-}
-
-/* ---------- 替代型号 ---------- */
-function altList(p) {
-  const alts = PRODUCTS.filter((x) => x.id !== p.id && (x.cat3 === p.cat3 || x.cat2 === p.cat2 || x.cat === p.cat)).slice(0, 3);
-  return alts.map((a) => `
-    <tr>
-      <td><a href="product.html?id=${a.id}">${a.name}</a></td>
-      <td>${a.brand}</td>
-      <td>${a.pkg}</td>
-      <td class="num">¥${money(a.price)}</td>
-      <td>${intcomma(a.stock)}</td>
-      <td><span class="chip ${a.pkg.split('-')[0] === p.pkg.split('-')[0] ? 'green' : 'orange'}">${a.pkg.split('-')[0] === p.pkg.split('-')[0] ? 'Pin 兼容' : '需改板'}</span></td>
-    </tr>`).join('');
 }
 
 /* ---------- 渲染 ---------- */
@@ -239,11 +224,6 @@ $('#app').innerHTML += `
     <h4>服务保障</h4>
     <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 1.8l4.8 1.7v4c0 2.9-2 5.2-4.8 6.5C5.2 12.7 3.2 10.4 3.2 7.5v-4z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><div>原厂授权渠道，可提供 COC / 追溯</div></div>
     <div class="li"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.6v4l2.4 1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><div>7 天无理由退换（未拆封）</div></div>
-    <div class="divider"></div>
-    <div class="qrcode">
-      <div class="box">${qrSVG(P0.id)}</div>
-      <p>微信扫码 · 联系工程师选型</p>
-    </div>
   </div>
 </div>
 
@@ -253,9 +233,8 @@ $('#app').innerHTML += `
     <button class="on" data-t="0">商品详情</button>
     <button data-t="1">技术参数</button>
     <button data-t="2">封装与包装</button>
-    <button data-t="3">替代型号</button>
-    <button data-t="4">常见问题</button>
-    <button data-t="5">技术文档</button>
+    <button data-t="3">常见问题</button>
+    <button data-t="4">技术文档</button>
   </div>
   <div class="pd-content" id="pd-content"></div>
 </div>
@@ -293,14 +272,6 @@ const TAB_HTML = [
    <p>标准包装：${P0.mpq} ${P0.unit} / 盘（卷带编带），适合自动贴片机生产。小批量订单按数量分装于防静电袋，附标签注明型号、批次与数量。</p>
    <h3>存储建议</h3>
    <p>未开封状态下建议存放于温度 5~30℃、相对湿度 &lt;60% RH 的环境中。MSL 等级较高的器件开封后请在规定时间内完成回流焊，超期需按规范烘烤。</p>`,
-
-  `<h3>可替代型号参考</h3>
-   <p>以下型号为同类别可参考的替代方案。<b>是否为 Pin-to-Pin 完全兼容，请务必核对原厂数据手册后再切换</b>，封装一致不代表电气参数完全等效。</p>
-   <table class="alt-table">
-     <tr><th>型号</th><th>品牌</th><th>封装</th><th>单价</th><th>库存</th><th>兼容性判断</th></tr>
-     ${altList(P0)}
-   </table>
-   <p style="margin-top:14px;font-size:12.5px;color:#8D97A5">兼容性判断为系统基于封装名的初步归类，仅供筛选参考，不构成技术结论。需要工程师确认替代风险，可联系在线客服。</p>`,
 
   `<h3>常见问题</h3>
    <dl>

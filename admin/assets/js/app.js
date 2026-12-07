@@ -1666,100 +1666,297 @@ function vCrossref() {
   </div>`;
 }
 
+/* ---------- 替代关系编辑器 ----------
+   一个「替代商品」 + 多行「被替代型号」。每行有两种身份：
+   · 能从商品库匹配到 → 带 srcId，前台挂在那款商品下面
+   · 匹配不到（手打）→ srcId 为空，只按搜索词命中
+   保存走 /api/crossref/batch，一次把增/改/删都做完。 */
+let editingAltRows = [];
+let editingBatchIds = [];
+let editingAltId = '';
+
+function altRowKey() { return 'ar' + Math.random().toString(36).slice(2, 8); }
+
+function findProd(kw) {
+  const k = String(kw || '').trim().toLowerCase();
+  if (!k) return [];
+  return DB.products()
+    .filter((p) => String(p.name).toLowerCase().includes(k) || String(p.id).toLowerCase().includes(k))
+    .sort((a, b) => (String(a.name).toLowerCase() === k ? -1 : 0) - (String(b.name).toLowerCase() === k ? -1 : 0))
+    .slice(0, 8);
+}
+
+function prodLabelOf(p) {
+  if (!p || !p.name) return '';
+  return p.name + (p.brand ? '（' + p.brand + '）' : '') + ' · ' + p.id;
+}
+
+function acRender(boxId, list) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  if (!list.length) { box.innerHTML = ''; box.classList.remove('on'); return; }
+  box.innerHTML = list.map((p) => `
+    <div class="ac-item" onmousedown="acChoose('${boxId}','${p.id}')">
+      <b>${esc(p.name)}</b>
+      <span>${esc(p.id)} · ${esc(p.brand || '')} · ${esc(p.pkg || '')}</span>
+    </div>`).join('');
+  box.classList.add('on');
+}
+
+function acChoose(boxId, prodId) {
+  const p = DB.product(prodId);
+  if (!p) return;
+
+  if (boxId === 'ac-alt') {
+    editingAltId = p.id;
+    const inp = el('x-alt-kw');
+    if (inp) inp.value = prodLabelOf(p);
+    const hint = el('x-alt-hint');
+    if (hint) hint.textContent = '已选：' + prodLabelOf(p);
+    acRender('ac-alt', []);
+    return;
+  }
+
+  if (boxId.startsWith('ac-row-')) {
+    const k = boxId.slice(7);
+    const row = editingAltRows.find((r) => r.k === k);
+    if (!row) return;
+    row.srcId = p.id;
+    row.pn = p.name;
+    row.brand = p.brand || '';
+    const pin = el('pn-' + k);
+    if (pin) pin.value = p.name;
+    const br = el('br-' + k);
+    if (br) br.value = row.brand;
+    acRender(boxId, []);
+    updateSrcTag(k);
+  }
+}
+
+function altSearch(kind, k) {
+  const inpId = kind === 'alt' ? 'x-alt-kw' : 'pn-' + k;
+  const boxId = kind === 'alt' ? 'ac-alt' : 'ac-row-' + k;
+  const v = (el(inpId) || {}).value || '';
+  acRender(boxId, findProd(v));
+}
+
+function onAltKw() {
+  editingAltId = '';                     // 手打就当作未确认，必须点建议才生效
+  const hint = el('x-alt-hint');
+  if (hint) hint.textContent = '从建议里点一下才算选中，必须是已上架商品';
+  altSearch('alt');
+}
+
+function onRowPn(k, v) {
+  const row = editingAltRows.find((r) => r.k === k);
+  if (!row) return;
+  row.pn = v;
+  if (row.srcId) {
+    const p = DB.product(row.srcId);
+    /* 手改成别的型号就当库外型号处理 */
+    if (!p || p.name !== String(v).trim()) row.srcId = '';
+  }
+  altSearch('row', k);
+  updateSrcTag(k);
+}
+
+function onRowBrand(k, v) {
+  const row = editingAltRows.find((r) => r.k === k);
+  if (row) row.brand = v;
+}
+
+function updateSrcTag(k) {
+  const row = editingAltRows.find((r) => r.k === k);
+  const tag = document.getElementById('tag-' + k);
+  if (!row || !tag) return;
+  const inLib = !!(row.srcId && DB.product(row.srcId));
+  tag.textContent = inLib ? '库内' : '库外';
+  tag.className = 'cr-src' + (inLib ? ' in' : '');
+  tag.title = inLib ? '库内商品，客户搜到它时会挂出这个替代' : '库外型号，只按搜索词命中';
+}
+
+function paintAltRows() {
+  const box = el('x-rows');
+  if (!box) return;
+  box.innerHTML = editingAltRows.map((r) => {
+    const inLib = !!(r.srcId && DB.product(r.srcId));
+    return `<div class="cr-row">
+      <input type="checkbox" class="cr-sel" data-k="${r.k}">
+      <div class="ac-wrap cr-pnw">
+        <input class="input" id="pn-${r.k}" autocomplete="off" value="${esc(r.pn)}"
+          placeholder="输型号 / 编号，从建议里选；也可以直接打库外型号"
+          oninput="onRowPn('${r.k}', this.value)" onfocus="altSearch('row','${r.k}')">
+        <div class="ac-list" id="ac-row-${r.k}"></div>
+      </div>
+      <input class="input cr-br" id="br-${r.k}" value="${esc(r.brand)}" placeholder="品牌"
+        oninput="onRowBrand('${r.k}', this.value)">
+      <span class="cr-src ${inLib ? 'in' : ''}" id="tag-${r.k}"
+        title="${inLib ? '库内商品，客户搜到它时会挂出这个替代' : '库外型号，只按搜索词命中'}">${inLib ? '库内' : '库外'}</span>
+      <button class="cr-del" onclick="delAltRow('${r.k}')" title="删除这一行">×</button>
+    </div>`;
+  }).join('');
+}
+
+function addAltRow() {
+  editingAltRows.push({ k: altRowKey(), pn: '', brand: '', srcId: '', origId: null });
+  paintAltRows();
+  const last = editingAltRows[editingAltRows.length - 1];
+  setTimeout(() => { const i = el('pn-' + last.k); if (i) i.focus(); }, 30);
+}
+
+function delAltRow(k) {
+  editingAltRows = editingAltRows.filter((r) => r.k !== k);
+  if (!editingAltRows.length) editingAltRows = [{ k: altRowKey(), pn: '', brand: '', srcId: '', origId: null }];
+  paintAltRows();
+}
+
+function toggleAltAll(on) {
+  document.querySelectorAll('.cr-sel').forEach((c) => { c.checked = !!on; });
+}
+
+function delAltSelected() {
+  const ks = [...document.querySelectorAll('.cr-sel')].filter((c) => c.checked).map((c) => c.getAttribute('data-k'));
+  if (!ks.length) return toast2('先勾选要删除的行', 'err');
+  editingAltRows = editingAltRows.filter((r) => !ks.includes(r.k));
+  if (!editingAltRows.length) editingAltRows = [{ k: altRowKey(), pn: '', brand: '', srcId: '', origId: null }];
+  paintAltRows();
+  toast2(`已删除 ${ks.length} 行`, 'ok');
+}
+
 function editCrossref(id, presetPn) {
   const r = id ? (DB.crossrefRow(id) || {}) : {};
-  const pn = r.queryPn || presetPn || '';
-  const prods = [...DB.products()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
-  const opts = prods.map((p) =>
-    `<option value="${p.id}" ${r.altId === p.id ? 'selected' : ''}>${esc(p.id)} · ${esc(p.name)}${p.brand ? '（' + esc(p.brand) + '）' : ''}</option>`
-  ).join('');
-  const srcOpts = prods.map((p) =>
-    `<option value="${p.id}" ${r.srcId === p.id ? 'selected' : ''}>${esc(p.id)} · ${esc(p.name)}${p.brand ? '（' + esc(p.brand) + '）' : ''}</option>`
-  ).join('');
+
+  /* 批次 = 同一个替代商品 + 同等级 + 同可见性 + 同差异说明，视为一组一起编辑。
+     这样同一个替代商品可以存在多组（不同说明/可见性），互不覆盖。 */
+  let batch = [];
+  if (id && r.altId) {
+    batch = DB.crossref().filter((x) =>
+      x.altId === r.altId
+      && (x.altType || 'func') === (r.altType || 'func')
+      && (x.visibility || 'public') === (r.visibility || 'public')
+      && (x.note || '') === (r.note || ''));
+  }
+  editingBatchIds = batch.map((x) => x.id).filter(Boolean);
+  editingAltId = r.altId || '';
+
+  const seed = batch.length ? batch : [{ queryPn: presetPn || '', queryBrand: '', srcId: '' }];
+  editingAltRows = seed.map((x) => ({
+    k: altRowKey(),
+    pn: x.queryPn || '',
+    brand: x.queryBrand || '',
+    srcId: x.srcId || '',
+    origId: x.id || null
+  }));
 
   const body = `
     <div class="form-grid">
-      <div class="field full"><label>挂在哪一行下面</label>
-        <select class="select" id="x-src" onchange="onSrcPick()">
-          <option value="">不挂商品 —— 只按搜索词命中（原型号没上架时用）</option>
-          ${srcOpts}
-        </select>
-        <div class="hint">选商品 = 客户搜到这款时，型号下方直接列出替代型号；不选 = 只有搜「被替代型号」这个词才出结果</div></div>
-      <div class="field"><label>被替代型号<span class="req">*</span></label>
-        <input class="input" id="x-pn" value="${esc(pn)}" placeholder="客户会搜的型号，如 XHP-2">
-        <div class="hint">这个型号可以不在商品库里，这正是「没上架也能命中」的关键</div></div>
-      <div class="field"><label>该型号品牌</label>
-        <input class="input" id="x-brand" value="${esc(r.queryBrand || '')}" placeholder="如 JST / TI / Vishay"></div>
       <div class="field full"><label>替代商品<span class="req">*</span></label>
-        <select class="select" id="x-alt">
-          <option value="">— 选择要推荐的商品 —</option>
-          ${opts}
-        </select></div>
+        <div class="ac-wrap">
+          <input class="input" id="x-alt-kw" autocomplete="off" placeholder="输入型号或商品编号搜索，如 SS34 / C1019"
+            value="${esc(editingAltId ? prodLabelOf(DB.product(editingAltId) || {}) : '')}"
+            oninput="onAltKw()" onfocus="altSearch('alt')">
+          <div class="ac-list" id="ac-alt"></div>
+        </div>
+        <div class="hint" id="x-alt-hint">${editingAltId ? '已选：' + esc(prodLabelOf(DB.product(editingAltId) || {})) : '输入型号或编号后，从下拉建议里点一下选中'}</div>
+      </div>
+
       <div class="field"><label>替代等级<span class="req">*</span></label>
         <select class="select" id="x-type">
           <option value="pin" ${r.altType === 'pin' ? 'selected' : ''}>引脚兼容（可直接换）</option>
           <option value="func" ${!r.altType || r.altType === 'func' ? 'selected' : ''}>功能等效（参数满足，封装可能不同）</option>
           <option value="alias" ${r.altType === 'alias' ? 'selected' : ''}>同型号别名（叫法不同）</option>
         </select></div>
+      <div class="field"><label>前台可见性<span class="req">*</span></label>
+        <select class="select" id="x-vis">
+          <option value="public" ${(r.visibility || 'public') !== 'internal' ? 'selected' : ''}>公开 —— 客户能看到</option>
+          <option value="internal" ${r.visibility === 'internal' ? 'selected' : ''}>仅内部 —— 只有后台能看到</option>
+        </select></div>
       <div class="field"><label>状态</label>
         <select class="select" id="x-status">
           <option ${r.status !== '停用' ? 'selected' : ''}>启用</option>
           <option ${r.status === '停用' ? 'selected' : ''}>停用</option>
         </select></div>
-      <div class="field"><label>前台可见性<span class="req">*</span></label>
-        <select class="select" id="x-vis">
-          <option value="public" ${(r.visibility || 'public') !== 'internal' ? 'selected' : ''}>公开 —— 客户能看到这个替代</option>
-          <option value="internal" ${r.visibility === 'internal' ? 'selected' : ''}>仅内部 —— 只有后台能看到</option>
-        </select>
-        <div class="hint">内部关系不会下发到前台接口，客户和外部都拿不到</div></div>
-      <div class="field full"><label>差异说明<span class="req">*</span></label>
-        <textarea class="input" id="x-note" style="height:88px;line-height:1.7" placeholder="写清引脚、封装、电气参数上的区别，客户要靠它判断能不能换">${esc(r.note || '')}</textarea>
-        <div class="hint">前台会把它作为「替代参考」的悬浮说明展示。空着不给保存——替代买错是要赔钱的</div></div>
       <div class="field"><label>排序权重</label>
-        <input class="input" type="number" id="x-pri" value="${r.priority || 0}">
-        <div class="hint">数字越大越靠前</div></div>
+        <input class="input" type="number" id="x-pri" value="${r.priority || 0}"></div>
+
+      <div class="field full"><label>差异说明<span class="req">*</span></label>
+        <textarea class="input" id="x-note" style="height:76px;line-height:1.7"
+          placeholder="这一批型号共用同一条说明：写清引脚、封装、电气参数上的区别">${esc(r.note || '')}</textarea>
+        <div class="hint">前台作为「替代参考」的悬浮说明；空着不给保存——替代买错是要赔钱的</div></div>
+
+      <div class="field full">
+        <label>被替代型号<span class="req">*</span>
+          <span style="float:right;font-weight:400;font-size:12px;color:#8B95A3">共 ${editingAltRows.length} 行</span>
+        </label>
+        <div class="cr-tools">
+          <label class="cr-all"><input type="checkbox" id="x-all" onchange="toggleAltAll(this.checked)"> 全选</label>
+          <button class="btn btn-ghost btn-sm" onclick="delAltSelected()">删除所选</button>
+          <button class="btn btn-ghost btn-sm" onclick="addAltRow()">+ 添加一行</button>
+        </div>
+        <div class="cr-rows" id="x-rows"></div>
+        <div class="hint">
+          带「库内」的行是商品库里的商品，客户搜到它时会挂出这个替代；
+          带「库外」的行是你手打的型号，只有客户搜这个词才命中。
+        </div>
+      </div>
     </div>`;
 
   openDrawer(id ? '编辑替代关系' : '新增替代关系', body,
     `<button class="btn btn-ghost" onclick="closeDrawer()">取消</button>
-     <button class="btn btn-primary" onclick="saveCrossref(${id ? JSON.stringify(id).replace(/"/g, '&quot;') : "''"})">保存</button>`);
+     <button class="btn btn-primary" onclick="saveCrossref()">保存</button>`);
+
+  paintAltRows();
 }
 
-function saveCrossref(id) {
-  const queryPn = el('x-pn').value.trim();
-  const altId = el('x-alt').value;
+async function saveCrossref() {
+  const altId = editingAltId;
   const note = el('x-note').value.trim();
-  const srcId = el('x-src').value;
-  if (!queryPn) return toast2('请填写被替代型号', 'err');
-  if (!altId) return toast2('请选择替代商品', 'err');
+  if (!altId) return toast2('请选择替代商品：输型号或编号后从建议里点一下', 'err');
   if (!note) return toast2('请填写差异说明', 'err');
-  if (srcId && srcId === altId) return toast2('替代商品不能是被替代的那个商品本身', 'err');
 
-  const row = {
-    id: id || DB.nextCrossrefId(),
-    srcId,
-    queryPn,
-    queryBrand: el('x-brand').value.trim(),
-    altId,
-    altType: el('x-type').value,
-    note,
-    priority: +el('x-pri').value || 0,
-    status: el('x-status').value,
-    visibility: el('x-vis').value,
-    createdAt: new Date().toISOString().slice(0, 10)
-  };
-  DB.upsertCrossref(row);
+  const rows = editingAltRows
+    .map((r) => ({
+      id: r.origId || '',
+      pn: String(r.pn || '').trim(),
+      brand: String(r.brand || '').trim(),
+      srcId: r.srcId || ''
+    }))
+    .filter((r) => r.pn);
+
+  if (!rows.length) return toast2('至少填一个被替代型号', 'err');
+
+  const seen = new Set();
+  for (const r of rows) {
+    const key = r.pn.toUpperCase();
+    if (seen.has(key)) return toast2('型号重复了：' + r.pn, 'err');
+    seen.add(key);
+    if (r.srcId && r.srcId === altId) return toast2('「' + r.pn + '」就是替代商品本身，不能当被替代型号', 'err');
+  }
+
+  const keep = new Set(rows.map((r) => r.id).filter(Boolean));
+  const delIds = editingBatchIds.filter((x) => !keep.has(x));
+
+  const d = await apiFetch('/api/crossref/batch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      altId,
+      altType: el('x-type').value,
+      visibility: el('x-vis').value,
+      note,
+      priority: +el('x-pri').value || 0,
+      status: el('x-status').value,
+      rows,
+      delIds
+    })
+  });
+  if (!d || !d.ok) return toast2('保存失败：' + ((d && d.error) || '网络异常，稍后重试'), 'err');
+
   closeDrawer();
+  const fresh = await Cloud.loadCrossref();
+  if (fresh) __crAt = Date.now();
   render();
-  toast2(id ? '已保存' : '已新增替代关系', 'ok');
-}
-
-/* 选了「挂在哪一行」就顺手把型号填上，省得手打 */
-function onSrcPick() {
-  const id = el('x-src').value;
-  if (!id) return;
-  const p = DB.product(id);
-  if (p && !el('x-pn').value.trim()) el('x-pn').value = p.name;
+  toast2(`已保存 ${d.saved} 条${d.deleted ? '，删除 ' + d.deleted + ' 条' : ''}`, 'ok');
 }
 
 function delCrossref(id) {
@@ -1778,28 +1975,161 @@ function doDelCrossref(id) {
   toast2('已删除');
 }
 
+/* CSV 解析：支持引号包裹的字段（差异说明里常有逗号） */
+function parseCSV(text) {
+  const rows = [];
+  let row = [], cell = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { cell += '"'; i++; } else inQ = false;
+      } else cell += c;
+    } else if (c === '"') inQ = true;
+    else if (c === ',' || c === '\t') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += c;
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  return rows
+    .map((r) => r.map((s) => String(s).trim()))
+    .filter((r) => r.some((x) => x));
+}
+
+function csvCell(v) {
+  const s = String(v == null ? '' : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+/* 下载导入模板：带 BOM，Excel 直接打开不乱码 */
+function downloadCrossRefTpl() {
+  const head = ['被替代型号', '品牌', '替代商品编号', '类型', '差异说明', '挂载商品编号(可选)', '可见性(内部/公开,可选)'];
+  const demo = [
+    ['LM1117-3.3', 'TI', 'C1011', 'pin', 'SOT-223 引脚定义一致，800mA 输出能力相当；压差与静态电流略有差异，低压差场景建议实测', '', '公开'],
+    ['STM32F103C8T6', 'ST', 'C1003', 'pin', 'LQFP-48 引脚兼容可直换；GD32F103 主频 108MHz 高于 72MHz，Flash 等待周期与外设时序需重新验证', 'C1001', '公开'],
+    ['XHP-2', 'JST', 'C1033', 'func', '2.5mm 间距 2 位带锁扣；本行挂 C1033 仅作示意，实际请换成确认过的等效件', 'C1033', '内部']
+  ];
+  const csv = '\uFEFF' + [head, ...demo].map((r) => r.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '替代关系导入模板.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast2('模板已下载，用 Excel 打开填写', 'ok');
+}
+
+/* Excel 解析库按需加载，失败就提示另存 CSV */
+function loadXLSX(cb) {
+  if (window.XLSX) return cb();
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  s.onload = () => cb();
+  s.onerror = () => cb(new Error('解析库加载失败'));
+  document.head.appendChild(s);
+}
+
+function pickImportFile(file) {
+  if (!file) return;
+  const hint = el('x-file-name');
+  const fill = (rows) => {
+    const txt = rows.map((r) => r.map(csvCell).join(',')).join('\n');
+    el('x-csv').value = txt;
+    if (hint) hint.textContent = `已读取 ${file.name}，共 ${rows.length} 行，可在下面核对后再导入`;
+  };
+
+  if (/\.csv$/i.test(file.name)) {
+    const r = new FileReader();
+    r.onload = () => fill(parseCSV(String(r.result).replace(/^\uFEFF/, '')));
+    r.readAsText(file, 'UTF-8');
+    return;
+  }
+
+  if (/\.(xlsx|xls)$/i.test(file.name)) {
+    loadXLSX((err) => {
+      if (err || !window.XLSX) {
+        return toast2('Excel 解析库没加载出来，请把表格另存为 CSV 再上传', 'err');
+      }
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const wb = XLSX.read(new Uint8Array(r.result), { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, blankrows: false, defval: '' });
+          /* 首行是表头就跳过 */
+          const body = rows.filter((a) => a.some((x) => String(x).trim()));
+          if (body.length && /被替代型号|型号|query/i.test(String(body[0][0] || ''))) body.shift();
+          fill(body);
+        } catch (e) {
+          toast2('读取表格失败：' + e.message, 'err');
+        }
+      };
+      r.readAsArrayBuffer(file);
+    });
+    return;
+  }
+
+  toast2('只支持 .xlsx / .xls / .csv', 'err');
+}
+
 function openImportCrossref() {
   openDrawer('批量导入替代关系', `
-    <div class="hint" style="margin-bottom:10px;line-height:1.8">
-      每行一条，格式：<b>被替代型号,品牌,替代商品编号,类型,差异说明,挂载商品编号（可选）,可见性（可选）</b><br>
-      类型填 <b>pin</b>（引脚兼容）/ <b>func</b>（功能等效）/ <b>alias</b>（同型号别名），留空默认 func。<br>
-      第 6 列填商品编号 = 挂在那个商品行内；不填 = 只按搜索词命中。<br>
-      第 7 列填 <b>内部</b> = 仅后台可见，客户搜不到；留空 = 公开。<br>
-      可以直接从 Excel 复制粘贴（逗号或制表符分隔都行），一次最多 500 行。
+    <div class="imp-steps">
+      <div class="imp-step"><b>1</b><span>下载模板，用 Excel 填写</span></div>
+      <div class="imp-step"><b>2</b><span>把填好的表格拖进来，或点下方选择文件</span></div>
+      <div class="imp-step"><b>3</b><span>核对解析结果，点「开始导入」</span></div>
     </div>
-    <textarea class="input" id="x-csv" style="height:280px;font-family:var(--mono);font-size:12px;line-height:1.8"
+
+    <div style="margin:14px 0 12px">
+      <button class="btn btn-ghost btn-sm" onclick="downloadCrossRefTpl()">↓ 下载导入模板（CSV）</button>
+      <span class="hint" style="margin-left:8px">7 列：型号 / 品牌 / 替代商品编号 / 类型 / 差异说明 / 挂载商品编号 / 可见性</span>
+    </div>
+
+    <label class="imp-drop" id="imp-drop">
+      <input type="file" accept=".csv,.xlsx,.xls" hidden onchange="pickImportFile(this.files[0]);this.value=''">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13A1.5 1.5 0 0 0 20 18.5V15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <b>点击选择 Excel / CSV 文件</b>
+      <span>支持 .xlsx / .xls / .csv，一次最多 500 行</span>
+    </label>
+    <div class="hint" id="x-file-name" style="margin:8px 0 0"></div>
+
+    <div class="imp-or">或者直接把表格内容粘贴到下面（逗号或制表符分隔）</div>
+    <textarea class="input" id="x-csv" style="height:210px;font-family:var(--mono);font-size:12px;line-height:1.8"
       placeholder="LM1117-3.3,TI,C1011,pin,SOT-223 引脚定义一致，800mA 输出相当
 1N5822,Vishay,C1019,func,同为 40V/3A 肖特基，封装由 DO-201AD 换为贴片 SMA
 STM32F103C8T6,ST,C1003,pin,LQFP-48 引脚兼容，主频与外设时序需重验,C1001"></textarea>
-    <div class="hint">替代商品编号必须是已上架商品的编号（如 C1011），不存在的那行会被跳过并列出来。</div>`,
+    <div class="hint">
+      类型：<b>pin</b> 引脚兼容 / <b>func</b> 功能等效 / <b>alias</b> 同型号别名，留空默认 func。<br>
+      第 6 列填商品编号 = 挂在那款商品下面；不填 = 只按搜索词命中。<br>
+      第 7 列填 <b>内部</b> = 仅后台可见；留空 = 公开。替代商品编号不存在的那行会被跳过。
+    </div>`,
     `<button class="btn btn-ghost" onclick="closeDrawer()">取消</button>
      <button class="btn btn-primary" onclick="doImportCrossref()">开始导入</button>`);
+
+  /* 拖拽 */
+  setTimeout(() => {
+    const dz = el('imp-drop');
+    if (!dz) return;
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('over');
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) pickImportFile(f);
+    });
+  }, 60);
 }
 
 async function doImportCrossref() {
   const raw = el('x-csv').value.trim();
-  if (!raw) return toast2('请先粘贴内容', 'err');
-  const rows = raw.split(/\r?\n/).map((line) => line.split(/[,\t]/).map((s) => s.trim())).filter((a) => a[0]);
+  if (!raw) return toast2('请先选择文件或粘贴内容', 'err');
+
+  const rows = parseCSV(raw).filter((a) => a[0] && !/^被替代型号$/.test(a[0]));
   if (!rows.length) return toast2('没解析到有效行', 'err');
 
   const payload = rows.map((a) => ({

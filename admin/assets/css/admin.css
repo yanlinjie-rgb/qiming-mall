@@ -446,3 +446,65 @@ img { display: block; max-width: 100%; }
 }
 .cr-tag.q { background: #EDF3FB; color: #2B6CB0; border-color: #CBDDF3; }
 .cr-tag.i { background: #F1EFE8; color: #5F5E5A; border-color: #D9D6CC; }
+
+/* ---------- 可搜索商品输入 ---------- */
+.ac-wrap { position: relative; }
+.ac-list {
+  position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 60;
+  background: #fff; border: 1px solid var(--line); border-radius: 4px;
+  box-shadow: 0 8px 22px rgba(16, 42, 76, .12);
+  max-height: 250px; overflow: auto; display: none;
+}
+.ac-list.on { display: block; }
+.ac-item { padding: 8px 10px; cursor: pointer; border-bottom: 1px solid #F2F4F7; }
+.ac-item:last-child { border-bottom: none; }
+.ac-item:hover { background: #F5F9FF; }
+.ac-item b { display: block; font-size: 12.5px; color: #1F2733; font-weight: 500; }
+.ac-item span { font-size: 11.5px; color: #8B95A3; }
+
+/* ---------- 多行被替代型号 ---------- */
+.cr-tools { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+.cr-all { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: #5A6675; cursor: pointer; }
+.cr-all input { width: 14px; height: 14px; }
+.cr-rows { border: 1px solid var(--line); border-radius: 4px; max-height: 280px; overflow: auto; }
+.cr-row {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) 100px 42px 22px;
+  gap: 8px; align-items: center; padding: 7px 9px;
+  border-bottom: 1px solid #F2F4F7; background: #fff;
+}
+.cr-row:last-child { border-bottom: none; }
+.cr-row .cr-sel { width: 14px; height: 14px; margin: 0; }
+.cr-row .input { height: 32px; font-size: 12.5px; }
+.cr-pnw { position: relative; }
+.cr-src {
+  font-size: 10.5px; color: #96651A; background: #FFF4E2; border: 1px solid #F0D9B0;
+  border-radius: 2px; padding: 2px 0; text-align: center; line-height: 1.2;
+}
+.cr-src.in { color: #1B6B3A; background: #EAF7EF; border-color: #C9E8D6; }
+.cr-del {
+  border: none; background: none; color: #B4BCC7; font-size: 17px;
+  cursor: pointer; line-height: 1; padding: 0;
+}
+.cr-del:hover { color: #E23B2E; }
+
+/* ---------- 批量导入 ---------- */
+.imp-steps { display: flex; gap: 8px; flex-wrap: wrap; }
+.imp-step {
+  flex: 1; min-width: 150px; display: flex; gap: 7px; align-items: flex-start;
+  padding: 9px 11px; background: #F7F9FC; border-radius: 4px;
+  font-size: 12px; color: #5A6675; line-height: 1.5;
+}
+.imp-step b {
+  flex-shrink: 0; width: 17px; height: 17px; border-radius: 50%; background: var(--navy);
+  color: #fff; font-size: 10.5px; font-weight: 500;
+  display: flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.imp-drop {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  border: 1.5px dashed #C9D3E0; border-radius: 6px; padding: 22px 16px;
+  cursor: pointer; color: #8B95A3; background: #FCFDFF; transition: all .15s;
+}
+.imp-drop:hover, .imp-drop.over { border-color: var(--orange); background: #FFFBF4; color: #96651A; }
+.imp-drop b { font-size: 13px; color: #2B3A4D; font-weight: 500; }
+.imp-drop span { font-size: 11.5px; }
+.imp-or { text-align: center; font-size: 11.5px; color: #B4BCC7; margin: 14px 0 8px; }
