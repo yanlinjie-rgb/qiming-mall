@@ -437,3 +437,11 @@ img { display: block; max-width: 100%; }
 .mw-item em { font-style: normal; font-size: 11px; color: #B4BCC7; }
 .mw-item a { font-size: 11.5px; color: var(--orange); }
 .mw-item a:hover { text-decoration: underline; }
+
+/* 替代关系：展示方式标记 */
+.cr-tag {
+  display: inline-block; margin-left: 6px; font-size: 10px; line-height: 1;
+  padding: 2px 4px; border-radius: 2px; vertical-align: middle;
+  background: #FFF1D6; color: #96651A; border: 1px solid #EFD2A0;
+}
+.cr-tag.q { background: #EDF3FB; color: #2B6CB0; border-color: #CBDDF3; }

@@ -1626,7 +1626,11 @@ function vCrossref() {
             <tr>
               <td>
                 <b style="font-family:var(--mono);font-size:12.5px">${esc(r.queryPn)}</b>
+                ${r.srcId
+                  ? `<span class="cr-tag">行内</span>`
+                  : `<span class="cr-tag q">搜索词</span>`}
                 ${r.queryBrand ? `<br><span style="font-size:11px;color:#8B95A3">${esc(r.queryBrand)}</span>` : ''}
+                ${r.srcId ? `<br><span style="font-size:11px;color:#8B95A3">挂在 ${esc(r.srcId)} 那一行</span>` : ''}
               </td>
               <td>
                 <a href="javascript:;" onclick="editProduct('${r.altId}')" style="color:#2B6CB0;font-size:12.5px">${esc(prodLabel(r.altId))}</a>
@@ -1668,9 +1672,18 @@ function editCrossref(id, presetPn) {
   const opts = prods.map((p) =>
     `<option value="${p.id}" ${r.altId === p.id ? 'selected' : ''}>${esc(p.id)} · ${esc(p.name)}${p.brand ? '（' + esc(p.brand) + '）' : ''}</option>`
   ).join('');
+  const srcOpts = prods.map((p) =>
+    `<option value="${p.id}" ${r.srcId === p.id ? 'selected' : ''}>${esc(p.id)} · ${esc(p.name)}${p.brand ? '（' + esc(p.brand) + '）' : ''}</option>`
+  ).join('');
 
   const body = `
     <div class="form-grid">
+      <div class="field full"><label>挂在哪一行下面</label>
+        <select class="select" id="x-src" onchange="onSrcPick()">
+          <option value="">不挂商品 —— 只按搜索词命中（原型号没上架时用）</option>
+          ${srcOpts}
+        </select>
+        <div class="hint">选商品 = 客户搜到这款时，型号下方直接列出替代型号；不选 = 只有搜「被替代型号」这个词才出结果</div></div>
       <div class="field"><label>被替代型号<span class="req">*</span></label>
         <input class="input" id="x-pn" value="${esc(pn)}" placeholder="客户会搜的型号，如 XHP-2">
         <div class="hint">这个型号可以不在商品库里，这正是「没上架也能命中」的关键</div></div>
@@ -1709,12 +1722,15 @@ function saveCrossref(id) {
   const queryPn = el('x-pn').value.trim();
   const altId = el('x-alt').value;
   const note = el('x-note').value.trim();
+  const srcId = el('x-src').value;
   if (!queryPn) return toast2('请填写被替代型号', 'err');
   if (!altId) return toast2('请选择替代商品', 'err');
   if (!note) return toast2('请填写差异说明', 'err');
+  if (srcId && srcId === altId) return toast2('替代商品不能是被替代的那个商品本身', 'err');
 
   const row = {
     id: id || DB.nextCrossrefId(),
+    srcId,
     queryPn,
     queryBrand: el('x-brand').value.trim(),
     altId,
@@ -1728,6 +1744,14 @@ function saveCrossref(id) {
   closeDrawer();
   render();
   toast2(id ? '已保存' : '已新增替代关系', 'ok');
+}
+
+/* 选了「挂在哪一行」就顺手把型号填上，省得手打 */
+function onSrcPick() {
+  const id = el('x-src').value;
+  if (!id) return;
+  const p = DB.product(id);
+  if (p && !el('x-pn').value.trim()) el('x-pn').value = p.name;
 }
 
 function delCrossref(id) {
@@ -1749,13 +1773,15 @@ function doDelCrossref(id) {
 function openImportCrossref() {
   openDrawer('批量导入替代关系', `
     <div class="hint" style="margin-bottom:10px;line-height:1.8">
-      每行一条，格式：<b>被替代型号,品牌,替代商品编号,类型,差异说明</b><br>
+      每行一条，格式：<b>被替代型号,品牌,替代商品编号,类型,差异说明,挂载商品编号（可选）</b><br>
       类型填 <b>pin</b>（引脚兼容）/ <b>func</b>（功能等效）/ <b>alias</b>（同型号别名），留空默认 func。<br>
+      第 6 列填了商品编号 = 这条挂在那个商品行内；不填 = 只按搜索词命中。<br>
       可以直接从 Excel 复制粘贴（逗号或制表符分隔都行），一次最多 500 行。
     </div>
     <textarea class="input" id="x-csv" style="height:280px;font-family:var(--mono);font-size:12px;line-height:1.8"
       placeholder="LM1117-3.3,TI,C1011,pin,SOT-223 引脚定义一致，800mA 输出相当
-1N5822,Vishay,C1019,func,同为 40V/3A 肖特基，封装由 DO-201AD 换为贴片 SMA"></textarea>
+1N5822,Vishay,C1019,func,同为 40V/3A 肖特基，封装由 DO-201AD 换为贴片 SMA
+STM32F103C8T6,ST,C1003,pin,LQFP-48 引脚兼容，主频与外设时序需重验,C1001"></textarea>
     <div class="hint">替代商品编号必须是已上架商品的编号（如 C1011），不存在的那行会被跳过并列出来。</div>`,
     `<button class="btn btn-ghost" onclick="closeDrawer()">取消</button>
      <button class="btn btn-primary" onclick="doImportCrossref()">开始导入</button>`);
@@ -1768,7 +1794,8 @@ async function doImportCrossref() {
   if (!rows.length) return toast2('没解析到有效行', 'err');
 
   const payload = rows.map((a) => ({
-    queryPn: a[0], queryBrand: a[1] || '', altId: a[2] || '', altType: (a[3] || 'func'), note: a[4] || ''
+    queryPn: a[0], queryBrand: a[1] || '', altId: a[2] || '', altType: (a[3] || 'func'),
+    note: a[4] || '', srcId: a[5] || ''
   }));
   const d = await Cloud.importCrossref(payload);
   if (!d || !d.ok) return toast2('导入失败：' + ((d && d.error) || '未知错误'), 'err');
