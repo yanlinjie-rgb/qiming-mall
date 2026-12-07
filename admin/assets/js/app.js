@@ -1037,6 +1037,8 @@ function onCatChange() {
    =================================================================== */
 function vCategories() {
   const prods = DB.products();
+  /* custom 必须在 rows 之前算：rows 的模板里要用到它（原来放后面，导致 TDZ 报错、整页渲染不出来） */
+  const custom = JSON.parse(localStorage.getItem('qs_custom_cats') || '[]').map((c) => c.key);
   const rows = CATS.map((c) => {
     const n = prods.filter((p) => p.cat === c.key).length;
     return `
@@ -1052,7 +1054,6 @@ function vCategories() {
       </tr>`;
   }).join('');
 
-  const custom = JSON.parse(localStorage.getItem('qs_custom_cats') || '[]').map((c) => c.key);
   return `
   <div class="page-head">
     <div><h1>分类管理</h1><div class="desc">前台导航与筛选面板的分类结构，共 ${CATS.length} 个一级分类（其中自定义 ${custom.length} 个）</div></div>
@@ -1695,13 +1696,50 @@ function acRender(boxId, list) {
   const box = document.getElementById(boxId);
   if (!box) return;
   if (!list.length) { box.innerHTML = ''; box.classList.remove('on'); return; }
+
+  /* 下拉用 fixed 定位，跟着输入框走，免得被多行容器的 overflow 裁掉 */
+  const inpId = boxId === 'ac-alt' ? 'x-alt-kw' : 'pn-' + boxId.slice(7);
+  const inp = el(inpId);
+  if (inp) {
+    const r = inp.getBoundingClientRect();
+    const w = Math.min(Math.max(r.width, 400), window.innerWidth - 24);
+    box.style.width = w + 'px';
+    box.style.left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) + 'px';
+    const below = window.innerHeight - r.bottom;
+    /* 下面放不下就翻到上方 */
+    box.style.top = (below < 200 && r.top > 240) ? '' : (r.bottom + 3) + 'px';
+    box.style.bottom = (below < 200 && r.top > 240) ? (window.innerHeight - r.top + 3) + 'px' : '';
+  }
+
   box.innerHTML = list.map((p) => `
     <div class="ac-item" onmousedown="acChoose('${boxId}','${p.id}')">
       <b>${esc(p.name)}</b>
       <span>${esc(p.id)} · ${esc(p.brand || '')} · ${esc(p.pkg || '')}</span>
+      ${p.stock ? `<span class="ac-stock">库存 ${shortNum(p.stock)}</span>` : ''}
     </div>`).join('');
   box.classList.add('on');
 }
+
+/* 滚动时把下拉挪到输入框下面；输入框滚出视口才关掉。
+   不能一滚动就关：输入框 focus 本身就会触发一次滚动 */
+function repositionAc() {
+  document.querySelectorAll('.ac-list.on').forEach((b) => {
+    const inpId = b.id === 'ac-alt' ? 'x-alt-kw' : 'pn-' + b.id.slice(7);
+    const inp = el(inpId);
+    if (!inp) return;
+    const r = inp.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) {
+      b.classList.remove('on');
+      b.innerHTML = '';
+      return;
+    }
+    b.style.left = Math.max(12, Math.min(r.left, window.innerWidth - b.offsetWidth - 12)) + 'px';
+    b.style.top = (r.bottom + 3) + 'px';
+    b.style.bottom = '';
+  });
+}
+document.addEventListener('scroll', repositionAc, true);
+window.addEventListener('resize', repositionAc);
 
 function acChoose(boxId, prodId) {
   const p = DB.product(prodId);

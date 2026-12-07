@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261291">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261291">
+<link rel="stylesheet" href="assets/css/style.css?v=20261311">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261311">
 </head>
 <body data-page="products">
 
@@ -56,6 +56,11 @@
       <button data-sort="stock">库存</button>
       <button data-sort="new">上新</button>
     </div>
+    <div class="quick-filters">
+      <label><input type="checkbox" id="qf-stock" onchange="toggleQuick('stock', this.checked)"> 现货</label>
+      <label><input type="checkbox" id="qf-cn" onchange="toggleQuick('cn', this.checked)"> 国产品牌</label>
+      <label><input type="checkbox" id="qf-intl" onchange="toggleQuick('intl', this.checked)"> 国际品牌</label>
+    </div>
     <div class="right"><span class="cnt">共 <b id="cnt">0</b> 款</span></div>
   </div>
 
@@ -65,9 +70,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261291"></script>
-<script src="assets/js/cloud.js?v=20261291"></script>
-<script src="assets/js/app.js?v=20261291"></script>
+<script src="assets/js/data.js?v=20261311"></script>
+<script src="assets/js/cloud.js?v=20261311"></script>
+<script src="assets/js/app.js?v=20261311"></script>
 <script>
 /* ===================================================================
    状态
@@ -86,7 +91,8 @@ const state = {
   q: P.get('q') || '',
   sort: P.get('sort') || 'default',
   page: 1, per: 12, view: 'list',
-  f: {}          // 筛选条件：{ key: string[] | [min,max] }
+  f: {},         // 筛选条件：{ key: string[] | [min,max] }
+  quick: {}      // 快捷筛选：{ stock / cn / intl: true }
 };
 /* URL 里的分类被删掉时，回退到全部商品，避免出现 undefined */
 if (state.cat && !CATS.some((c) => c.key === state.cat)) state.cat = '';
@@ -282,6 +288,35 @@ function applyAlt(directIds) {
 }
 
 /* 结果列表 = 直接命中的商品 + 紧跟其后的替代行（替代行是完整商品行，左侧挂竖排标签） */
+/* ---------- 快捷筛选：现货 / 国产品牌 / 国际品牌 ----------
+   品牌产地取自 brands 表的 origin 字段（中国 / 美国 / 德国…），
+   origin 为空的品牌两边都不归，避免瞎归类。 */
+function brandOrigin(name) {
+  const bs = (typeof BRANDS !== 'undefined' && Array.isArray(BRANDS)) ? BRANDS : [];
+  const b = bs.find((x) => x.name === name);
+  return (b && b.origin) || '';
+}
+
+function matchQuick(p) {
+  const q = state.quick || {};
+  if (q.stock && !(p.stock > 0)) return false;
+  if (q.cn || q.intl) {
+    const o = brandOrigin(p.brand);
+    const isCn = /中国/.test(o);
+    const isIntl = !!o && !isCn;
+    if (q.cn && !isCn) return false;
+    if (q.intl && !isIntl) return false;
+  }
+  return true;
+}
+
+function toggleQuick(kind, on) {
+  state.quick = state.quick || {};
+  state.quick[kind] = !!on;
+  state.page = 1;
+  render();
+}
+
 function baseList() {
   buildSrcAlts();
   ALT_ROW_INFO = new Map();
@@ -289,7 +324,7 @@ function baseList() {
   ALT_QUERY = null;
   ALT_DIRECT_COUNT = 0;
 
-  let list = PRODUCTS.slice();
+  let list = PRODUCTS.filter(matchQuick);
   if (state.cat) list = list.filter((p) => p.cat === state.cat);
   if (!state.q) return list;
 
@@ -616,7 +651,16 @@ function removeTag(k, raw) {
   state.page = 1;
   render();
 }
-function clearAll() { state.f = {}; state.page = 1; render(); }
+function clearAll() {
+  state.f = {};
+  state.quick = {};
+  ['qf-stock', 'qf-cn', 'qf-intl'].forEach((id) => {
+    const cb = document.getElementById(id);
+    if (cb) cb.checked = false;
+  });
+  state.page = 1;
+  render();
+}
 function toggleMore(k) { expanded[k] = !expanded[k]; renderFacets(); }
 function toggleDir(name) {
   dirOpen[name] = !dirOpen[name];
