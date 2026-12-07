@@ -615,6 +615,23 @@
   transition: background .14s;
 }
 .sr-item:last-child { border-bottom: none; }
+
+/* ---------- 替代行：紧跟原型号，左侧竖排标签 ---------- */
+.sr-item.is-alt {
+  position: relative; padding-left: 32px; background: #FFFCF5;
+  border-left: 0;
+}
+.sr-item.is-alt:hover { background: #FFF9EC; }
+.sr-alt-flag {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 20px;
+  background: #F08A24; color: #fff; font-size: 10.5px; letter-spacing: 3px;
+  writing-mode: vertical-rl; text-orientation: upright;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 0 0 0 0;
+}
+.sr-item.is-alt.flash { background: #FFF3D6; box-shadow: inset 0 0 0 2px #F5C97A; }
+.sr-altmore { color: #D2691E !important; }
+.sr-altmore:hover { color: #A8500F !important; }
 .sr-item:hover { background: #FCFDFF; }
 
 /* 图片列 */
@@ -752,12 +769,8 @@
 }
 .alt-tip .at-btn:hover { background: #8A5A12; color: #fff; border-color: #8A5A12; }
 
-.sr-alt-ref { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
-.sr-alt-ref .ar-tag {
-  font-size: 10.5px; line-height: 1; padding: 3px 5px; border-radius: 2px;
-  background: #FFF1D6; color: #96651A; border: 1px solid #EFD2A0;
-}
-.sr-alt-ref .ar-pn { font-size: 11.5px; color: #8B7A5E; font-family: var(--mono); }
+.sr-alt-ref { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.sr-alt-ref .ar-pn { font-size: 11px; color: #A8783A; }
 .sr-alt-ref em { font-style: normal; font-size: 10.5px; color: #B08948; }
 
 /* 行内替代参考：挂在原型号那一行下面 */

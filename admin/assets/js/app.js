@@ -1629,6 +1629,7 @@ function vCrossref() {
                 ${r.srcId
                   ? `<span class="cr-tag">行内</span>`
                   : `<span class="cr-tag q">搜索词</span>`}
+                ${r.visibility === 'internal' ? `<span class="cr-tag i">仅内部</span>` : ''}
                 ${r.queryBrand ? `<br><span style="font-size:11px;color:#8B95A3">${esc(r.queryBrand)}</span>` : ''}
                 ${r.srcId ? `<br><span style="font-size:11px;color:#8B95A3">挂在 ${esc(r.srcId)} 那一行</span>` : ''}
               </td>
@@ -1705,6 +1706,12 @@ function editCrossref(id, presetPn) {
           <option ${r.status !== '停用' ? 'selected' : ''}>启用</option>
           <option ${r.status === '停用' ? 'selected' : ''}>停用</option>
         </select></div>
+      <div class="field"><label>前台可见性<span class="req">*</span></label>
+        <select class="select" id="x-vis">
+          <option value="public" ${(r.visibility || 'public') !== 'internal' ? 'selected' : ''}>公开 —— 客户能看到这个替代</option>
+          <option value="internal" ${r.visibility === 'internal' ? 'selected' : ''}>仅内部 —— 只有后台能看到</option>
+        </select>
+        <div class="hint">内部关系不会下发到前台接口，客户和外部都拿不到</div></div>
       <div class="field full"><label>差异说明<span class="req">*</span></label>
         <textarea class="input" id="x-note" style="height:88px;line-height:1.7" placeholder="写清引脚、封装、电气参数上的区别，客户要靠它判断能不能换">${esc(r.note || '')}</textarea>
         <div class="hint">前台会把它作为「替代参考」的悬浮说明展示。空着不给保存——替代买错是要赔钱的</div></div>
@@ -1738,6 +1745,7 @@ function saveCrossref(id) {
     note,
     priority: +el('x-pri').value || 0,
     status: el('x-status').value,
+    visibility: el('x-vis').value,
     createdAt: new Date().toISOString().slice(0, 10)
   };
   DB.upsertCrossref(row);
@@ -1773,9 +1781,10 @@ function doDelCrossref(id) {
 function openImportCrossref() {
   openDrawer('批量导入替代关系', `
     <div class="hint" style="margin-bottom:10px;line-height:1.8">
-      每行一条，格式：<b>被替代型号,品牌,替代商品编号,类型,差异说明,挂载商品编号（可选）</b><br>
+      每行一条，格式：<b>被替代型号,品牌,替代商品编号,类型,差异说明,挂载商品编号（可选）,可见性（可选）</b><br>
       类型填 <b>pin</b>（引脚兼容）/ <b>func</b>（功能等效）/ <b>alias</b>（同型号别名），留空默认 func。<br>
-      第 6 列填了商品编号 = 这条挂在那个商品行内；不填 = 只按搜索词命中。<br>
+      第 6 列填商品编号 = 挂在那个商品行内；不填 = 只按搜索词命中。<br>
+      第 7 列填 <b>内部</b> = 仅后台可见，客户搜不到；留空 = 公开。<br>
       可以直接从 Excel 复制粘贴（逗号或制表符分隔都行），一次最多 500 行。
     </div>
     <textarea class="input" id="x-csv" style="height:280px;font-family:var(--mono);font-size:12px;line-height:1.8"
@@ -1795,7 +1804,7 @@ async function doImportCrossref() {
 
   const payload = rows.map((a) => ({
     queryPn: a[0], queryBrand: a[1] || '', altId: a[2] || '', altType: (a[3] || 'func'),
-    note: a[4] || '', srcId: a[5] || ''
+    note: a[4] || '', srcId: a[5] || '', visibility: /内部|internal/i.test(a[6] || '') ? 'internal' : 'public'
   }));
   const d = await Cloud.importCrossref(payload);
   if (!d || !d.ok) return toast2('导入失败：' + ((d && d.error) || '未知错误'), 'err');

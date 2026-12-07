@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261271">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261271">
+<link rel="stylesheet" href="assets/css/style.css?v=20261281">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261281">
 </head>
 <body data-page="products">
 
@@ -65,9 +65,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261271"></script>
-<script src="assets/js/cloud.js?v=20261271"></script>
-<script src="assets/js/app.js?v=20261271"></script>
+<script src="assets/js/data.js?v=20261281"></script>
+<script src="assets/js/cloud.js?v=20261281"></script>
+<script src="assets/js/app.js?v=20261281"></script>
 <script>
 /* ===================================================================
    状态
@@ -213,6 +213,7 @@ let ALT_HITS = new Map();
 let ALT_QUERY = null;          // 当前搜索词命中的对照记录（用于顶部提示条）
 let ALT_DIRECT_COUNT = 0;      // 直接命中的数量（区别于替代带出来的）
 let ALT_BY_SRC = new Map();    // 商品 id → 可替代它的 crossref 记录
+let ALT_ROW_INFO = new Map();  // 替代行商品 id → { refName, type, note } 供渲染标签
 
 const ALT_TYPE_LABEL = { pin: '引脚兼容', func: '功能等效', alias: '同型号别名' };
 
@@ -224,34 +225,30 @@ function crRows() {
   return (typeof CROSSREF !== 'undefined' && Array.isArray(CROSSREF)) ? CROSSREF : [];
 }
 
-/* 行内替代：不看搜索词，只要该商品被挂过替代关系就显示 */
+/* 替代关系按「挂在哪个商品下面」分组。
+   只认 visibility 不为 internal 的——内部关系服务端就不下发，这里再兜一层。 */
 function buildSrcAlts() {
   ALT_BY_SRC = new Map();
   crRows().forEach((r) => {
-    if (!r.srcId || !r.altId || (r.status || '启用') === '停用') return;
+    if (!r.srcId || !r.altId) return;
+    if ((r.status || '启用') === '停用') return;
+    if ((r.visibility || 'public') === 'internal') return;
     if (!PRODUCTS.some((p) => p.id === r.srcId)) return;
     if (!ALT_BY_SRC.has(r.srcId)) ALT_BY_SRC.set(r.srcId, []);
     ALT_BY_SRC.get(r.srcId).push(r);
   });
 }
 
-function altInlineHTML(p) {
-  const recs = ALT_BY_SRC.get(p.id);
-  if (!recs || !recs.length) return '';
-  const items = recs.map((r) => {
-    const alt = PRODUCTS.find((x) => x.id === r.altId);
-    if (!alt) return '';
-    return `<div class="sai-item">
-      <a href="product.html?id=${alt.id}" title="${esc(r.note || '')}">${esc(alt.name)}</a>
-      <em>${ALT_TYPE_LABEL[r.altType] || '功能等效'}</em>
-      <span class="sai-ok">有货</span>
-    </div>`;
-  }).join('');
-  if (!items) return '';
-  return `<div class="sr-alt-inline">
-    <div class="sai-hd">可替代参考</div>
-    ${items}
-  </div>`;
+/* 「替代款 (N)」跳到下方替代行 */
+function jumpAlt(id) {
+  const row = document.querySelector('.sr-item[data-id="' + id + '"]');
+  if (!row) return;
+  let s = row.nextElementSibling;
+  while (s && !(s.classList && s.classList.contains('is-alt'))) s = s.nextElementSibling;
+  if (!s) return;
+  s.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  s.classList.add('flash');
+  setTimeout(() => s.classList.remove('flash'), 1300);
 }
 
 function altRecordsFor(q) {
@@ -259,55 +256,77 @@ function altRecordsFor(q) {
   if (nq.length < 3) return [];
   /* 只取没挂商品的记录，否则会和行内替代重复出现 */
   return crRows().filter((r) =>
-    !r.srcId && (r.status || '启用') !== '停用' && r.altId && normPn(r.queryPn) === nq);
+    !r.srcId && (r.status || '启用') !== '停用' && r.altId
+    && (r.visibility || 'public') !== 'internal'
+    && normPn(r.queryPn) === nq);
 }
 
-/* 只在有搜索词时调用；返回替代商品对象数组 */
-function applyAlt(list, directIds) {
+/* 只在有搜索词时调用；返回替代商品对象数组（场景②：原型号没上架） */
+function applyAlt(directIds) {
   ALT_HITS = new Map();
-  ALT_QUERY = null;
   if (!state.q) return [];
-
   const recs = altRecordsFor(state.q);
   if (!recs.length) return [];
-
   ALT_QUERY = recs[0];
+
   const out = [];
   recs.forEach((r) => {
-    /* 已经直接命中的不再重复、也不打替代标记——
-       提示条里的数量必须是「额外带出来」的，否则会出现「另附 1 款」但页面没变的怪现象 */
     if (directIds.has(r.altId)) return;
-    if (!ALT_HITS.has(r.altId)) {
-      ALT_HITS.set(r.altId, { pn: r.queryPn, brand: r.queryBrand || '', type: r.altType || 'func', note: r.note || '' });
-    }
     const p = PRODUCTS.find((x) => x.id === r.altId);
-    if (p && !out.some((x) => x.id === p.id)) out.push(p);
+    if (!p || out.some((x) => x.id === p.id)) return;
+    ALT_HITS.set(p.id, { pn: r.queryPn, brand: r.queryBrand || '', type: r.altType || 'func', note: r.note || '' });
+    ALT_ROW_INFO.set(p.id, { refName: r.queryPn, brand: r.queryBrand || '', type: r.altType || 'func', note: r.note || '' });
+    out.push(p);
   });
-  return out;                                      // 不按分类过滤：替代品常常不在同一类目
+  return out;
 }
 
+/* 结果列表 = 直接命中的商品 + 紧跟其后的替代行（替代行是完整商品行，左侧挂竖排标签） */
 function baseList() {
-  buildSrcAlts();                       // 行内替代：每次渲染重建，成本可忽略
+  buildSrcAlts();
+  ALT_ROW_INFO = new Map();
+  ALT_HITS = new Map();
+  ALT_QUERY = null;
+  ALT_DIRECT_COUNT = 0;
+
   let list = PRODUCTS.slice();
   if (state.cat) list = list.filter((p) => p.cat === state.cat);
-  if (state.q) {
-    const q = state.q.toLowerCase();
-    const direct = list.filter((p) =>
-      (p.name + ' ' + p.brand + ' ' + p.brandCn + ' ' + p.cat2 + ' ' + p.pkg).toLowerCase().includes(q));
-    const directIds = new Set(direct.map((p) => p.id));
-    const alts = applyAlt(list, directIds);
-    list = direct.concat(alts);
-    ALT_DIRECT_COUNT = direct.length;
-  } else {
-    ALT_HITS = new Map();
-    ALT_QUERY = null;
-    ALT_DIRECT_COUNT = 0;
-  }
-  return list;
+  if (!state.q) return list;
+
+  const q = state.q.toLowerCase();
+  const direct = list.filter((p) =>
+    (p.name + ' ' + p.brand + ' ' + p.brandCn + ' ' + p.cat2 + ' ' + p.pkg).toLowerCase().includes(q));
+  ALT_DIRECT_COUNT = direct.length;
+  const directIds = new Set(direct.map((p) => p.id));
+
+  const out = [];
+  const used = new Set();
+
+  direct.forEach((p) => {
+    out.push(p);
+    used.add(p.id);
+    /* 挂在这款商品下面的公开替代关系，紧跟其后出整行 */
+    (ALT_BY_SRC.get(p.id) || []).forEach((r) => {
+      if (directIds.has(r.altId) || used.has(r.altId)) return;
+      const alt = PRODUCTS.find((x) => x.id === r.altId);
+      if (!alt) return;
+      ALT_ROW_INFO.set(alt.id, { refName: p.name, brand: p.brand || '', type: r.altType || 'func', note: r.note || '' });
+      used.add(alt.id);
+      out.push(alt);
+    });
+  });
+
+  /* 场景②：搜索词命中的是被替代型号，商品库没有它 → 替代品自己成行 */
+  applyAlt(directIds).forEach((p) => {
+    if (used.has(p.id)) return;
+    used.add(p.id);
+    out.push(p);
+  });
+
+  return out;
 }
 
-/* 顶部提示条：只在「原型号没收录、全靠替代品顶上来」时出现。
-   原型号有货的情况不再挂提示条——替代型号直接列在那一行的型号下方。 */
+/* 顶部提示条：只在「原型号没收录、全靠替代品顶上来」时出现 */
 function altTipHTML() {
   if (!state.q || !ALT_HITS.size || ALT_DIRECT_COUNT) return '';
   const r = ALT_QUERY || {};
@@ -645,7 +664,8 @@ function itemHTML(p) {
     .filter(Boolean).join('') || '<span class="dim" style="font-size:12px">—</span>';
 
   return `
-  <div class="sr-item" data-id="${p.id}">
+  <div class="sr-item ${ALT_ROW_INFO.has(p.id) ? 'is-alt' : ''}" data-id="${p.id}">
+    ${ALT_ROW_INFO.has(p.id) ? '<div class="sr-alt-flag">替代参考</div>' : ''}
     <!-- 图片 + 工具 -->
     <div class="sr-col-img">
       <a class="sr-pic" href="product.html?id=${p.id}" title="${esc(p.name)}">
@@ -656,25 +676,26 @@ function itemHTML(p) {
         <button onclick="toast('对比功能开发中，可先加入收藏','')" title="对比">⇄ 对比</button>
         <a href="assets/docs/${p.id}.pdf" target="_blank" rel="noopener" title="数据手册">数据手册</a>
         <button onclick="copyPN('${p.id}')" title="复制型号">复制</button>
+        ${(!ALT_ROW_INFO.has(p.id) && (ALT_BY_SRC.get(p.id) || []).length)
+          ? `<button class="sr-altmore" onclick="jumpAlt('${p.id}')" title="查看可替代型号">替代款 (${ALT_BY_SRC.get(p.id).length})</button>` : ''}
       </div>
     </div>
 
     <!-- 型号 / 品牌 / 封装 / 类目 -->
     <div class="sr-col-name">
       <a class="sr-name" href="product.html?id=${p.id}">${hlName(p.name)}</a>
-      ${ALT_HITS.has(p.id) ? (() => {
-        const a = ALT_HITS.get(p.id);
-        return `<div class="sr-alt-ref" title="${esc(a.note || '')}">
-          <span class="ar-tag">替代参考</span>
-          <span class="ar-pn">${esc(a.pn)}${a.brand ? ' · ' + esc(a.brand) : ''}</span>
-          <em>${ALT_TYPE_LABEL[a.type] || '功能等效'}</em>
+      ${(() => {
+        const info = ALT_ROW_INFO.get(p.id);
+        if (!info) return '';
+        return `<div class="sr-alt-ref" title="${esc(info.note || '')}">
+          <span class="ar-pn">替代 ${esc(info.refName)}</span>
+          <em>${ALT_TYPE_LABEL[info.type] || '功能等效'}</em>
         </div>`;
-      })() : ''}
+      })()}
       <div class="sr-kv"><span>品牌</span><a class="sr-br" href="brand.html?b=${encodeURIComponent(p.brand)}">${esc(p.brand)}${p.brandCn ? '（' + esc(p.brandCn) + '）' : ''}</a></div>
       <div class="sr-kv"><span>封装</span><b>${esc(p.pkg)}</b></div>
       <div class="sr-kv"><span>类目</span><b>${esc(cat3)}</b></div>
       <div class="sr-kv"><span>编号</span><b class="mono">${p.id}</b></div>
-      ${altInlineHTML(p)}
     </div>
 
     <!-- 参数 / 描述 -->
