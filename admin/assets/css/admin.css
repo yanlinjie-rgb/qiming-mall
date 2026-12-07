@@ -427,3 +427,13 @@ img { display: block; max-width: 100%; }
 .empty-row { padding: 40px 0; text-align: center; color: var(--text-3); font-size: 13px; }
 .lnk2 { color: var(--text-2); }
 .lnk2:hover { color: var(--orange); }
+
+/* ---------- 替代关系：搜索无结果词云 ---------- */
+.miss-words { display: flex; flex-wrap: wrap; gap: 8px; }
+.mw-item {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
+  border: 1px solid var(--line); border-radius: 4px; background: #FAFBFD; font-size: 12.5px;
+}
+.mw-item em { font-style: normal; font-size: 11px; color: #B4BCC7; }
+.mw-item a { font-size: 11.5px; color: var(--orange); }
+.mw-item a:hover { text-decoration: underline; }

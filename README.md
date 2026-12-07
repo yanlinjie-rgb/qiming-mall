@@ -159,12 +159,44 @@ node _build-datasheets.js
 | GET/POST/DELETE | `/api/brands` `/api/brands/:id` | 读公开 / 写登录 | 品牌 |
 | POST | `/api/upload` | 登录 | 上传图片/PDF，返回可直接引用的 URL |
 | GET | `/api/file/<key>` | 公开 | 文件回源（先查 R2，再查 D1） |
+| GET/POST | `/api/crossref` | 登录 | 替代对照表列表 / 单条写入 |
+| DELETE | `/api/crossref/:id` | 登录 | 删除替代关系 |
+| POST | `/api/crossref/import` | 登录 | 批量导入（≤500 行，逐条校验替代商品编号） |
+| POST / GET | `/api/search-log` | 写公开 / 读登录 | 搜索无结果上报 / 按词聚合报表 |
 
 **认证**：登录后前端把 token 存 `localStorage.qs_admin_token`，所有写请求带 `Authorization: Bearer <token>`；返回 401 自动回登录页。token 有效期 7 天，退出登录即失效。**已移除原先硬编码在 `store.js` 里的 `X-Admin-Key`。**
 
 **图片存储**：优先写入 R2 桶 `qiming-assets`；若 R2 未开通，自动降级为 base64 存 D1 的 `files` 表（单张上限 1MB），前端无需区分。上传前浏览器会先把图压到长边 1200px / JPEG 0.82，手机原图 3MB 能压到 150KB 左右。
 
 **会话初始化**：`sessions` 表存的是 token 的 SHA-256 而非明文，库被读走也无法拿来登录。
+
+---
+
+## 替代参考（cross-reference）
+
+搜索结果里的「替代参考」不是系统算出来的，而是查一张人工维护的对照表 `crossref`：
+
+| 字段 | 含义 |
+|---|---|
+| `query_pn` | 客户会搜的型号。**允许不在商品库**——这是「原型号没上架也能出结果」的关键 |
+| `query_brand` | 该型号品牌，用于展示「替代参考 XXX · JST」 |
+| `alt_id` | 指向已上架商品，必须存在于 `products` |
+| `alt_type` | `pin` 引脚兼容 / `func` 功能等效 / `alias` 同型号别名 |
+| `note` | 差异说明。前台作为悬浮提示，后台保存时强制必填 |
+
+搜索时的判断顺序（`products.html` 的 `baseList()`）：
+
+1. 关键词照常过滤商品库 → 直接命中
+2. 同时拿关键词去 `crossref.query_pn` 做**标准化全等匹配**（去空格、横线、下划线、斜杠，统一大写）
+3. 命中记录里的 `alt_id` 商品补进结果，标「替代参考」，**不按当前分类过滤**（替代品常常不在同一类目）
+4. 直接命中为空时，顶部换成红色提示条「未收录 XXX」+ BOM 找料入口
+5. 直接命中不为空时，顶部是黄色提示条「另附 N 款 XXX 的替代参考」
+
+`CROSSREF` 由 `cloud.js` 从 `/api/bootstrap` 拉全量写进 `localStorage.qs_front_crossref`，前台在本地比对，敲字不发请求。
+
+后台「替代关系」页（菜单 · 商品 · 替代关系）提供：列表筛选、新增/编辑（选替代商品 + 强制填差异说明）、删除、**批量导入**（逗号/制表符分隔，从 Excel 直接粘贴，单次 500 行）、以及**搜索无结果报表**——前台搜索命中 0 条时自动上报 `/api/search-log`，报表里点「补一条」直接把那个型号填进新增表单。
+
+**写入可靠性**：推送失败会把任务写进 `localStorage.qs_crossref_dirty` 队列，下次进页面先补推再拉云端；`Cloud.loadCrossref()` 拉取后会把队列里未成功的行合并回去，避免「云端覆盖本地」。D1 是主副本 + 读副本，**写入后立即查询可能读到旧值，等几秒再查**。
 
 ---
 

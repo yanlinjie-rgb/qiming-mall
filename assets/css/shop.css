@@ -730,3 +730,32 @@
 .sr-kv .sr-br { color: var(--text-2); border-bottom: 1px dashed transparent; }
 .sr-kv .sr-br:hover { color: var(--orange); border-bottom-color: var(--orange); }
 .bz-auth.gray { background: #F3F5F8; color: var(--text-3); border-color: var(--line); }
+
+/* ---------- 替代参考 ---------- */
+.alt-tip {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 10px;
+  background: #FFF8EC; border: 1px solid #F3D9A8; border-radius: 6px;
+}
+.alt-tip.miss { background: #FEF2F0; border-color: #F2C9BE; }
+.alt-tip .at-ic {
+  flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: #E8A33D; color: #fff;
+  font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.alt-tip.miss .at-ic { background: #D9603F; }
+.alt-tip .at-tx { flex: 1; min-width: 0; }
+.alt-tip .at-tx b { display: block; font-size: 13px; color: #8A5A12; margin-bottom: 3px; }
+.alt-tip.miss .at-tx b { color: #A83A22; }
+.alt-tip .at-tx span { font-size: 12px; color: #8B7A5E; line-height: 1.6; }
+.alt-tip .at-btn {
+  flex-shrink: 0; font-size: 12.5px; color: #8A5A12; border: 1px solid #E0B96B;
+  background: #fff; padding: 6px 12px; border-radius: 4px;
+}
+.alt-tip .at-btn:hover { background: #8A5A12; color: #fff; border-color: #8A5A12; }
+
+.sr-alt-ref { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+.sr-alt-ref .ar-tag {
+  font-size: 10.5px; line-height: 1; padding: 3px 5px; border-radius: 2px;
+  background: #FFF1D6; color: #96651A; border: 1px solid #EFD2A0;
+}
+.sr-alt-ref .ar-pn { font-size: 11.5px; color: #8B7A5E; font-family: var(--mono); }
+.sr-alt-ref em { font-style: normal; font-size: 10.5px; color: #B08948; }

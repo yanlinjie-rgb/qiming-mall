@@ -8,6 +8,7 @@ const IC = {
   dash: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
   box: '<path d="M12 2.6l8.6 4.3v10.2L12 21.4 3.4 17.1V6.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.4 6.9L12 11.2l8.6-4.3M12 11.2v10.2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
   cat: '<path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  swap: '<path d="M4 8h13l-3-3M20 16H7l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
   brand: '<path d="M12 2.8l8.4 4.2v6.4c0 4-3.4 6.9-8.4 8.4-5-1.5-8.4-4.4-8.4-8.4V7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.8 12l2.3 2.3 4.2-4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
   stock: '<path d="M3 8h18v12H3zM3 8l2-4h14l2 4" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   order: '<path d="M5 3.5h14v17H5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
@@ -27,6 +28,7 @@ const MENUS = [
       { k: 'products', t: '商品管理', ic: IC.box },
       { k: 'brands', t: '品牌管理', ic: IC.brand },
       { k: 'categories', t: '分类管理', ic: IC.cat },
+      { k: 'crossref', t: '替代关系', ic: IC.swap },
       { k: 'stock', t: '库存管理', ic: IC.stock, badge: () => DB.stats().lowStock }
     ]
   },
@@ -44,6 +46,7 @@ const MENUS = [
 
 const TITLES = {
   dashboard: '仪表盘', products: '商品管理', brands: '品牌管理', categories: '分类管理', stock: '库存管理',
+  crossref: '替代关系',
   orders: '订单管理', shipments: '发货管理', aftersales: '售后管理',
   customers: '客户管理', articles: '文章公告', settings: '系统设置'
 };
@@ -62,7 +65,7 @@ function renderMenu(cur) {
 }
 
 /* ---------- 路由 ---------- */
-const state = { page: 1, per: 10, q: '', cat: '', status: '', ostatus: '' };
+const state = { page: 1, per: 10, q: '', cat: '', status: '', ostatus: '', xq: '' };
 
 /* 订单页/仪表盘：先拉一次云端订单（30 秒内不重复拉） */
 let __ordersAt = 0, __ordersLoading = false;
@@ -84,6 +87,10 @@ function route() {
   const key = hash.split('/')[0] || 'dashboard';
   if (key === 'orders' || key === 'shipments' || key === 'dashboard') {
     maybeSyncOrders(() => render());
+  }
+  if (key === 'crossref') {
+    maybeLoadCrossref(() => render());
+    maybeLoadMiss(() => render());
   }
   const title = TITLES[key] || '仪表盘';
   renderMenu(key);
@@ -386,7 +393,8 @@ function render() { el('view').innerHTML = (currentView())() || ''; }
 
 function currentView() {
   const key = ((location.hash || '#/dashboard').replace(/^#\/?/, '')).split('/')[0] || 'dashboard';
-  return { dashboard: vDashboard, products: vProducts, categories: vCategories, stock: vStock, orders: vOrders, shipments: vShipments, aftersales: vAftersales, customers: vCustomers, articles: vArticles, settings: vSettings }[key] || vDashboard;
+  /* 注意 brands / crossref 都要在这里，否则保存后 render() 会退回仪表盘 */
+  return { dashboard: vDashboard, products: vProducts, brands: vBrands, categories: vCategories, crossref: vCrossref, stock: vStock, orders: vOrders, shipments: vShipments, aftersales: vAftersales, customers: vCustomers, articles: vArticles, settings: vSettings }[key] || vDashboard;
 }
 
 function toggleProd(id) {
@@ -1530,6 +1538,249 @@ function saveSettings() {
     ship: { sf: el('sh-sf').checked, sfe: el('sh-sfe').checked, pick: el('sh-pick').checked }
   });
   toast2('设置已保存', 'ok');
+}
+
+/* ===================================================================
+   替代关系（crossref）
+   queryPn = 客户会搜的型号（可以不在商品库）；altId = 我们已上架的商品
+   =================================================================== */
+let __crAt = 0, __crLoading = false;
+function maybeLoadCrossref(cb) {
+  if (__crLoading || Date.now() - __crAt < 60000) return;
+  __crLoading = true;
+  /* 先把上次没推成功的补推一遍，再拉云端 */
+  flushCrossrefDirty()
+    .then(() => Cloud.loadCrossref())
+    .then((rows) => {
+      __crLoading = false;
+      __crAt = Date.now();
+      if (rows && typeof cb === 'function') cb();
+    })
+    .catch(() => { __crLoading = false; });
+}
+
+let __missAt = 0, __missLoading = false;
+function maybeLoadMiss(cb) {
+  /* 这个接口很轻，10 秒节流就够；间隔太长会让人以为报表是空的 */
+  if (__missLoading || Date.now() - __missAt < 10000) return;
+  __missLoading = true;
+  Cloud.searchLog().then((w) => {
+    __missLoading = false;
+    __missAt = Date.now();
+    window.__missWords = w || [];
+    if (typeof cb === 'function') cb();
+  }).catch(() => { __missLoading = false; });
+}
+
+const ALT_TYPE_TXT = { pin: '引脚兼容', func: '功能等效', alias: '同型号别名' };
+
+function prodLabel(id) {
+  const p = DB.product(id);
+  return p ? (p.name + (p.brand ? '（' + p.brand + '）' : '')) : '未找到（' + id + '）';
+}
+
+function vCrossref() {
+  const all = DB.crossref();
+  const kw = String(state.xq || '').toLowerCase();
+  const list = kw
+    ? all.filter((r) => (r.queryPn + ' ' + (r.queryBrand || '') + ' ' + prodLabel(r.altId)).toLowerCase().includes(kw))
+    : all;
+
+  const pnCount = new Set(all.map((r) => r.queryPn)).size;
+  const pinCount = all.filter((r) => r.altType === 'pin').length;
+  const miss = window.__missWords || [];
+
+  return `
+  <div class="page-head">
+    <div>
+      <h1>替代关系</h1>
+      <div class="desc">客户搜左列型号时，右侧商品会作为「替代参考」一起出现；左列型号没上架也能命中。</div>
+    </div>
+    <div class="acts">
+      <button class="btn btn-ghost" onclick="openImportCrossref()">批量导入</button>
+      <button class="btn btn-primary" onclick="editCrossref('')">+ 新增替代关系</button>
+    </div>
+  </div>
+
+  <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+    <div class="stat"><div class="lb">替代关系</div><div class="vl">${all.length}<small>条</small></div><div class="df">覆盖 ${pnCount} 个被替代型号</div></div>
+    <div class="stat"><div class="lb">引脚兼容级</div><div class="vl" style="color:#0B6BCB">${pinCount}<small>条</small></div><div class="df">客户可直接替换</div></div>
+    <div class="stat"><div class="lb">搜索无结果</div><div class="vl" style="color:#E23B2E">${miss.length}<small>个词</small></div><div class="df">按这些词补替代关系</div></div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar2">
+      <div class="search2">
+        ${svgIc('<circle cx="11" cy="11" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>', 14)}
+        <input class="input" id="xq" placeholder="被替代型号 / 品牌 / 替代商品" value="${esc(state.xq)}" onkeydown="if(event.key==='Enter'){state.xq=this.value.trim();render()}">
+      </div>
+      <div class="sp"></div>
+      <span class="hint">共 ${list.length} 条</span>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>被替代型号</th><th>替代商品</th><th>替代等级</th><th>差异说明</th><th>状态</th><th style="width:120px">操作</th></tr></thead>
+        <tbody>
+          ${list.length ? list.map((r) => `
+            <tr>
+              <td>
+                <b style="font-family:var(--mono);font-size:12.5px">${esc(r.queryPn)}</b>
+                ${r.queryBrand ? `<br><span style="font-size:11px;color:#8B95A3">${esc(r.queryBrand)}</span>` : ''}
+              </td>
+              <td>
+                <a href="javascript:;" onclick="editProduct('${r.altId}')" style="color:#2B6CB0;font-size:12.5px">${esc(prodLabel(r.altId))}</a>
+                <br><span style="font-size:11px;color:#8B95A3">${esc(r.altId)}</span>
+              </td>
+              <td><span class="badge ${r.altType === 'pin' ? 'info' : (r.altType === 'alias' ? 'done' : 'warn')}">${ALT_TYPE_TXT[r.altType] || '功能等效'}</span></td>
+              <td style="font-size:12px;color:#5A6675;max-width:320px;line-height:1.6">${esc(r.note || '—')}</td>
+              <td><span class="badge ${r.status === '停用' ? 'off' : 'on'}">${esc(r.status || '启用')}</span></td>
+              <td>
+                <div class="ops">
+                  <button class="btn-text" onclick="editCrossref('${r.id}')">编辑</button>
+                  <button class="btn-text danger" onclick="delCrossref('${r.id}')">删除</button>
+                </div>
+              </td>
+            </tr>`).join('') : `<tr><td colspan="6"><div class="empty2"><h4>还没有替代关系</h4><p>点右上角「新增替代关系」，或从「搜索无结果」里挑客户真搜过的型号</p></div></td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="card-head">
+      <h3>搜索无结果</h3>
+      <span class="more">客户搜了但商城没命中的词，点「补一条」直接建替代关系</span>
+    </div>
+    <div style="padding:14px 16px">
+      ${miss.length ? `<div class="miss-words">
+        ${miss.map((w) => `<span class="mw-item">${esc(w.q)}<em>${w.times} 次</em>
+          <a href="javascript:;" onclick="editCrossref('', ${JSON.stringify(w.q).replace(/"/g, '&quot;')})">补一条</a></span>`).join('')}
+      </div>` : `<div class="hint">最近还没有搜不到的型号。前台搜索命中 0 条时会自动记到这里。</div>`}
+    </div>
+  </div>`;
+}
+
+function editCrossref(id, presetPn) {
+  const r = id ? (DB.crossrefRow(id) || {}) : {};
+  const pn = r.queryPn || presetPn || '';
+  const prods = [...DB.products()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const opts = prods.map((p) =>
+    `<option value="${p.id}" ${r.altId === p.id ? 'selected' : ''}>${esc(p.id)} · ${esc(p.name)}${p.brand ? '（' + esc(p.brand) + '）' : ''}</option>`
+  ).join('');
+
+  const body = `
+    <div class="form-grid">
+      <div class="field"><label>被替代型号<span class="req">*</span></label>
+        <input class="input" id="x-pn" value="${esc(pn)}" placeholder="客户会搜的型号，如 XHP-2">
+        <div class="hint">这个型号可以不在商品库里，这正是「没上架也能命中」的关键</div></div>
+      <div class="field"><label>该型号品牌</label>
+        <input class="input" id="x-brand" value="${esc(r.queryBrand || '')}" placeholder="如 JST / TI / Vishay"></div>
+      <div class="field full"><label>替代商品<span class="req">*</span></label>
+        <select class="select" id="x-alt">
+          <option value="">— 选择要推荐的商品 —</option>
+          ${opts}
+        </select></div>
+      <div class="field"><label>替代等级<span class="req">*</span></label>
+        <select class="select" id="x-type">
+          <option value="pin" ${r.altType === 'pin' ? 'selected' : ''}>引脚兼容（可直接换）</option>
+          <option value="func" ${!r.altType || r.altType === 'func' ? 'selected' : ''}>功能等效（参数满足，封装可能不同）</option>
+          <option value="alias" ${r.altType === 'alias' ? 'selected' : ''}>同型号别名（叫法不同）</option>
+        </select></div>
+      <div class="field"><label>状态</label>
+        <select class="select" id="x-status">
+          <option ${r.status !== '停用' ? 'selected' : ''}>启用</option>
+          <option ${r.status === '停用' ? 'selected' : ''}>停用</option>
+        </select></div>
+      <div class="field full"><label>差异说明<span class="req">*</span></label>
+        <textarea class="input" id="x-note" style="height:88px;line-height:1.7" placeholder="写清引脚、封装、电气参数上的区别，客户要靠它判断能不能换">${esc(r.note || '')}</textarea>
+        <div class="hint">前台会把它作为「替代参考」的悬浮说明展示。空着不给保存——替代买错是要赔钱的</div></div>
+      <div class="field"><label>排序权重</label>
+        <input class="input" type="number" id="x-pri" value="${r.priority || 0}">
+        <div class="hint">数字越大越靠前</div></div>
+    </div>`;
+
+  openDrawer(id ? '编辑替代关系' : '新增替代关系', body,
+    `<button class="btn btn-ghost" onclick="closeDrawer()">取消</button>
+     <button class="btn btn-primary" onclick="saveCrossref(${id ? JSON.stringify(id).replace(/"/g, '&quot;') : "''"})">保存</button>`);
+}
+
+function saveCrossref(id) {
+  const queryPn = el('x-pn').value.trim();
+  const altId = el('x-alt').value;
+  const note = el('x-note').value.trim();
+  if (!queryPn) return toast2('请填写被替代型号', 'err');
+  if (!altId) return toast2('请选择替代商品', 'err');
+  if (!note) return toast2('请填写差异说明', 'err');
+
+  const row = {
+    id: id || DB.nextCrossrefId(),
+    queryPn,
+    queryBrand: el('x-brand').value.trim(),
+    altId,
+    altType: el('x-type').value,
+    note,
+    priority: +el('x-pri').value || 0,
+    status: el('x-status').value,
+    createdAt: new Date().toISOString().slice(0, 10)
+  };
+  DB.upsertCrossref(row);
+  closeDrawer();
+  render();
+  toast2(id ? '已保存' : '已新增替代关系', 'ok');
+}
+
+function delCrossref(id) {
+  const r = DB.crossrefRow(id);
+  if (!r) return;
+  openModal('删除替代关系',
+    `<p style="font-size:13px;line-height:1.8">确定删除 <b>${esc(r.queryPn)}</b> → <b>${esc(prodLabel(r.altId))}</b> ？<br>
+     删除后客户搜这个型号就不会再看到该替代品。</p>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="doDelCrossref('${id}')">确认删除</button>`);
+}
+function doDelCrossref(id) {
+  DB.deleteCrossref(id);
+  closeModal();
+  render();
+  toast2('已删除');
+}
+
+function openImportCrossref() {
+  openDrawer('批量导入替代关系', `
+    <div class="hint" style="margin-bottom:10px;line-height:1.8">
+      每行一条，格式：<b>被替代型号,品牌,替代商品编号,类型,差异说明</b><br>
+      类型填 <b>pin</b>（引脚兼容）/ <b>func</b>（功能等效）/ <b>alias</b>（同型号别名），留空默认 func。<br>
+      可以直接从 Excel 复制粘贴（逗号或制表符分隔都行），一次最多 500 行。
+    </div>
+    <textarea class="input" id="x-csv" style="height:280px;font-family:var(--mono);font-size:12px;line-height:1.8"
+      placeholder="LM1117-3.3,TI,C1011,pin,SOT-223 引脚定义一致，800mA 输出相当
+1N5822,Vishay,C1019,func,同为 40V/3A 肖特基，封装由 DO-201AD 换为贴片 SMA"></textarea>
+    <div class="hint">替代商品编号必须是已上架商品的编号（如 C1011），不存在的那行会被跳过并列出来。</div>`,
+    `<button class="btn btn-ghost" onclick="closeDrawer()">取消</button>
+     <button class="btn btn-primary" onclick="doImportCrossref()">开始导入</button>`);
+}
+
+async function doImportCrossref() {
+  const raw = el('x-csv').value.trim();
+  if (!raw) return toast2('请先粘贴内容', 'err');
+  const rows = raw.split(/\r?\n/).map((line) => line.split(/[,\t]/).map((s) => s.trim())).filter((a) => a[0]);
+  if (!rows.length) return toast2('没解析到有效行', 'err');
+
+  const payload = rows.map((a) => ({
+    queryPn: a[0], queryBrand: a[1] || '', altId: a[2] || '', altType: (a[3] || 'func'), note: a[4] || ''
+  }));
+  const d = await Cloud.importCrossref(payload);
+  if (!d || !d.ok) return toast2('导入失败：' + ((d && d.error) || '未知错误'), 'err');
+
+  const fresh = await Cloud.loadCrossref();
+  if (fresh) __crAt = Date.now();
+  closeDrawer();
+  render();
+  toast2(`导入 ${d.inserted} 条${d.skipped ? '，跳过 ' + d.skipped + ' 条' : ''}`, d.skipped ? 'err' : 'ok');
+  if (d.skipped && d.detail && d.detail.length) {
+    console.warn('导入跳过的行：', d.detail);
+  }
 }
 
 /* ---------- 会话 ---------- */

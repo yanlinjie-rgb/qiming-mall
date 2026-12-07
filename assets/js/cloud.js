@@ -45,6 +45,14 @@
         window.__cloudBrands = alive.length;
       } catch (e) { /* ignore */ }
     }
+
+    /* 替代对照表：搜索页用它判断「搜的型号有没有替代品」 */
+    if (Array.isArray(d.crossref)) {
+      try {
+        localStorage.setItem('qs_front_crossref', JSON.stringify(d.crossref));
+        window.__cloudCrossref = d.crossref.length;
+      } catch (e) { /* ignore */ }
+    }
   } catch (e) {
     /* 离线或接口异常，继续用静态数据 */
   }

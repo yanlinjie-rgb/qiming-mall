@@ -11,6 +11,8 @@ const K = {
   settings: 'qs_admin_settings',
   session: 'qs_admin_session',
   brands: 'qs_admin_brands',
+  crossref: 'qs_admin_crossref',
+  crossrefDirty: 'qs_crossref_dirty',
   seeded: 'qs_admin_seeded_v6'
 };
 
@@ -231,6 +233,27 @@ const DB = {
     return DB.products().filter((p) => p.brand === name).length;
   },
 
+  /* 替代对照表：queryPn 是客户会搜的型号（可以不在商品库），altId 指向已上架商品 */
+  crossref() { return read(K.crossref, []); },
+  saveCrossref(list) { write(K.crossref, list); },
+  crossrefRow(id) { return DB.crossref().find((r) => r.id === id); },
+  upsertCrossref(r) {
+    const list = DB.crossref();
+    const i = list.findIndex((x) => x.id === r.id);
+    if (i >= 0) list[i] = { ...list[i], ...r };
+    else list.unshift(r);
+    DB.saveCrossref(list);
+    pushCrossref(r);
+    return r;
+  },
+  deleteCrossref(id) {
+    DB.saveCrossref(DB.crossref().filter((r) => r.id !== id));
+    pushCrossrefDelete(id);
+  },
+  nextCrossrefId() {
+    return 'cr' + Math.random().toString(16).slice(2, 8);
+  },
+
   /* 订单 */
   orders() { return read(K.orders, []); },
   saveOrders(list) { write(K.orders, list); },
@@ -421,6 +444,60 @@ function pushDelete(table, id) {
   apiFetch('/api/' + table + '/' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {});
 }
 
+/* 推送失败就排队，下次进页面时补推。
+   不然会出现「后台建好了、云端没有、客户在前台搜不到」——之前商品也踩过这个坑。 */
+function crossrefDirty() { return read(K.crossrefDirty, []); }
+
+function markDirtyJob(job) {
+  const list = crossrefDirty();
+  if (job.op === 'upsert') {
+    const i = list.findIndex((x) => x.op === 'upsert' && x.row && x.row.id === job.row.id);
+    if (i >= 0) list.splice(i, 1);
+  }
+  list.push(job);
+  write(K.crossrefDirty, list);
+}
+
+async function flushCrossrefDirty() {
+  const jobs = crossrefDirty();
+  if (!jobs.length) return 0;
+  const rest = [];
+  for (const j of jobs) {
+    const d = j.op === 'del'
+      ? await apiFetch('/api/crossref/' + encodeURIComponent(j.id), { method: 'DELETE' })
+      : await apiFetch('/api/crossref', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(j.row)
+      });
+    if (!d || !d.ok) rest.push(j);
+  }
+  write(K.crossrefDirty, rest);
+  return jobs.length - rest.length;
+}
+
+function pushCrossref(r) {
+  if (!r || !r.queryPn || !r.altId) return;
+  apiFetch('/api/crossref', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(r)
+  }).then((d) => {
+    if (!d || !d.ok) {
+      markDirtyJob({ op: 'upsert', row: r });
+      if (typeof toast2 === 'function') toast2('替代关系暂未同步到云端，已排队稍后重试', 'err');
+    }
+  });
+}
+
+function pushCrossrefDelete(id) {
+  apiFetch('/api/crossref/' + encodeURIComponent(id), { method: 'DELETE' }).then((d) => {
+    /* 404 说明云端本来就没有，不用重试 */
+    if (d && !d.ok) markDirtyJob({ op: 'del', id });
+    else if (!d) markDirtyJob({ op: 'del', id });
+  }).catch(() => markDirtyJob({ op: 'del', id }));
+}
+
 /* 订单：云端读 / 云端改状态 */
 const Cloud = {
   async login(username, password) {
@@ -429,6 +506,35 @@ const Cloud = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
     });
+  },
+  async loadCrossref() {
+    const d = await apiFetch('/api/crossref');
+    if (d && d.ok && Array.isArray(d.crossref)) {
+      /* 合并本地未推送成功的改动：直接覆盖会把刚建的关系吃掉 */
+      const dirty = crossrefDirty();
+      const ups = dirty.filter((j) => j.op === 'upsert' && j.row).map((j) => j.row);
+      const dels = new Set(dirty.filter((j) => j.op === 'del').map((j) => j.id));
+      const merged = d.crossref.filter((r) => !dels.has(r.id));
+      ups.forEach((r) => {
+        const i = merged.findIndex((x) => x.id === r.id);
+        if (i >= 0) merged[i] = r;
+        else merged.push(r);
+      });
+      DB.saveCrossref(merged);
+      return merged;
+    }
+    return null;
+  },
+  async importCrossref(rows) {
+    return apiFetch('/api/crossref/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rows })
+    });
+  },
+  async searchLog() {
+    const d = await apiFetch('/api/search-log');
+    return (d && d.ok) ? (d.words || []) : [];
   },
   async logout() {
     try { await apiFetch('/api/logout', { method: 'POST' }); } catch (e) {}

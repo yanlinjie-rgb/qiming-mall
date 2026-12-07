@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261251">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261251">
+<link rel="stylesheet" href="assets/css/style.css?v=20261261">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261261">
 </head>
 <body data-page="products">
 
@@ -65,9 +65,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261251"></script>
-<script src="assets/js/cloud.js?v=20261251"></script>
-<script src="assets/js/app.js?v=20261251"></script>
+<script src="assets/js/data.js?v=20261261"></script>
+<script src="assets/js/cloud.js?v=20261261"></script>
+<script src="assets/js/app.js?v=20261261"></script>
 <script>
 /* ===================================================================
    状态
@@ -75,6 +75,11 @@
 const P = new URLSearchParams(location.search);
 /* HTML 转义 */
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* 替代对照表（由 cloud.js 从后端同步到 localStorage） */
+const CROSSREF = (() => {
+  try { return JSON.parse(localStorage.getItem('qs_front_crossref') || '[]') || []; } catch (e) { return []; }
+})();
 
 const state = {
   cat: P.get('cat') || '',
@@ -199,15 +204,106 @@ function activeFacets() {
 /* ===================================================================
    筛选与联动
    =================================================================== */
+/* ---------- 替代参考 ----------
+   搜索词先跟「替代对照表」的 queryPn 比对（标准化后全等），
+   命中的记录给出替代商品 id。这些商品即使没被关键词直接命中，
+   也要出现在结果里并标注「替代参考」。
+   ALT_HITS 是渲染时用的临时映射：商品 id → 被替代的型号信息。 */
+let ALT_HITS = new Map();
+let ALT_QUERY = null;          // 当前搜索词命中的对照记录（用于顶部提示条）
+let ALT_DIRECT_COUNT = 0;      // 直接命中的数量（区别于替代带出来的）
+
+const ALT_TYPE_LABEL = { pin: '引脚兼容', func: '功能等效', alias: '同型号别名' };
+
+function normPn(s) {
+  return String(s || '').toUpperCase().replace(/[\s\-_.\/]/g, '');
+}
+
+function altRecordsFor(q) {
+  const nq = normPn(q);
+  if (nq.length < 3) return [];
+  const rows = (typeof CROSSREF !== 'undefined' && Array.isArray(CROSSREF)) ? CROSSREF : [];
+  return rows.filter((r) => (r.status || '启用') !== '停用' && r.altId && normPn(r.queryPn) === nq);
+}
+
+/* 只在有搜索词时调用；返回替代商品对象数组 */
+function applyAlt(list, directIds) {
+  ALT_HITS = new Map();
+  ALT_QUERY = null;
+  if (!state.q) return [];
+
+  const recs = altRecordsFor(state.q);
+  if (!recs.length) return [];
+
+  ALT_QUERY = recs[0];
+  const out = [];
+  recs.forEach((r) => {
+    /* 已经直接命中的不再重复、也不打替代标记——
+       提示条里的数量必须是「额外带出来」的，否则会出现「另附 1 款」但页面没变的怪现象 */
+    if (directIds.has(r.altId)) return;
+    if (!ALT_HITS.has(r.altId)) {
+      ALT_HITS.set(r.altId, { pn: r.queryPn, brand: r.queryBrand || '', type: r.altType || 'func', note: r.note || '' });
+    }
+    const p = PRODUCTS.find((x) => x.id === r.altId);
+    if (p && !out.some((x) => x.id === p.id)) out.push(p);
+  });
+  return out;                                      // 不按分类过滤：替代品常常不在同一类目
+}
+
 function baseList() {
   let list = PRODUCTS.slice();
   if (state.cat) list = list.filter((p) => p.cat === state.cat);
   if (state.q) {
     const q = state.q.toLowerCase();
-    list = list.filter((p) =>
+    const direct = list.filter((p) =>
       (p.name + ' ' + p.brand + ' ' + p.brandCn + ' ' + p.cat2 + ' ' + p.pkg).toLowerCase().includes(q));
+    const directIds = new Set(direct.map((p) => p.id));
+    const alts = applyAlt(list, directIds);
+    list = direct.concat(alts);
+    ALT_DIRECT_COUNT = direct.length;
+  } else {
+    ALT_HITS = new Map();
+    ALT_QUERY = null;
+    ALT_DIRECT_COUNT = 0;
   }
   return list;
+}
+
+/* 顶部提示条：区分「没收录原型号」与「已收录但另附替代」 */
+function altTipHTML() {
+  if (!state.q || !ALT_HITS.size) return '';
+  const r = ALT_QUERY || {};
+  const pn = r.queryPn || state.q;
+  const brand = r.queryBrand || '';
+  const n = ALT_HITS.size;
+  if (!ALT_DIRECT_COUNT) {
+    return `<div class="alt-tip miss">
+      <div class="at-ic">!</div>
+      <div class="at-tx">
+        <b>未收录「${esc(pn)}」${brand ? '（' + esc(brand) + '）' : ''}</b>
+        <span>以下是可替代参考的型号，共 ${n} 款。替代品不是原型号，采购前请核对引脚、尺寸与电气参数。</span>
+      </div>
+      <a class="at-btn" href="bom.html">要原型号？提交找料</a>
+    </div>`;
+  }
+  return `<div class="alt-tip">
+    <div class="at-ic">≡</div>
+    <div class="at-tx">
+      <b>另附 ${n} 款「${esc(pn)}」的替代参考型号</b>
+      <span>带「替代参考」标记的型号可作等效选择，下单前请核对差异说明。</span>
+    </div>
+  </div>`;
+}
+
+/* 搜索没结果时上报，后台「搜索无结果」报表用它决定补哪些替代关系 */
+function reportSearchMiss(q) {
+  const key = 'qs_reported_' + normPn(q);
+  try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) {}
+  fetch('https://qiming-api.603779789.workers.dev/api/search-log', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ q, hits: 0 })
+  }).catch(() => {});
 }
 
 /* 应用某个维度的筛选 */
@@ -537,6 +633,14 @@ function itemHTML(p) {
     <!-- 型号 / 品牌 / 封装 / 类目 -->
     <div class="sr-col-name">
       <a class="sr-name" href="product.html?id=${p.id}">${hlName(p.name)}</a>
+      ${ALT_HITS.has(p.id) ? (() => {
+        const a = ALT_HITS.get(p.id);
+        return `<div class="sr-alt-ref" title="${esc(a.note || '')}">
+          <span class="ar-tag">替代参考</span>
+          <span class="ar-pn">${esc(a.pn)}${a.brand ? ' · ' + esc(a.brand) : ''}</span>
+          <em>${ALT_TYPE_LABEL[a.type] || '功能等效'}</em>
+        </div>`;
+      })() : ''}
       <div class="sr-kv"><span>品牌</span><a class="sr-br" href="brand.html?b=${encodeURIComponent(p.brand)}">${esc(p.brand)}${p.brandCn ? '（' + esc(p.brandCn) + '）' : ''}</a></div>
       <div class="sr-kv"><span>封装</span><b>${esc(p.pkg)}</b></div>
       <div class="sr-kv"><span>类目</span><b>${esc(cat3)}</b></div>
@@ -648,6 +752,7 @@ function renderList() {
   $('#page-sub').textContent = `共 ${total} 款现货商品 · 一件起订，支持拆零与批量阶梯价`;
 
   if (!slice.length) {
+    if (state.q) reportSearchMiss(state.q);
     const hasFilter = Object.keys(state.f).length > 0 || state.q;
     // 分类本身没上货（不是筛选筛掉了）
     if (!hasFilter && !baseList().length) {
@@ -671,9 +776,9 @@ function renderList() {
       </div>`;
     }
   } else if (state.view === 'grid') {
-    $('#list-wrap').innerHTML = `<div class="pgrid">${slice.map(cardHTML).join('')}</div>`;
+    $('#list-wrap').innerHTML = altTipHTML() + `<div class="pgrid">${slice.map(cardHTML).join('')}</div>`;
   } else {
-    $('#list-wrap').innerHTML = `<div class="sr-list">${slice.map(itemHTML).join('')}</div>`;
+    $('#list-wrap').innerHTML = altTipHTML() + `<div class="sr-list">${slice.map(itemHTML).join('')}</div>`;
   }
 
   let ph = `<button ${state.page === 1 ? 'disabled' : ''} onclick="goPage(${state.page - 1})">上一页</button>`;
