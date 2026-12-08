@@ -670,12 +670,43 @@ function saveBrand(isNew) {
 function askDelBrand(id) {
   const b = DB.brand(id);
   const n = DB.brandProductCount(b.name);
+
+  /* 有商品在用就直接拦住：删掉品牌不会动商品，但商品里的品牌会变成"孤儿值"——
+     前台照常显示，品牌页却打不开，最坑的是下次编辑这件商品时，
+     品牌下拉里没有这个选项，一保存就被清成空。 */
+  if (n) {
+    openModal('这个品牌不能直接删',
+      `<p style="font-size:13.5px;line-height:1.9">
+        <b>${esc(b.name)}</b> 下面还有 <b style="color:#E23B2E">${n}</b> 款在售商品。</p>
+       <p style="font-size:13px;line-height:1.9;color:#5A6675">
+        商品不会跟着被删，但会出这些问题：</p>
+       <ul style="font-size:12.5px;line-height:2;color:#5A6675;padding-left:18px;margin:6px 0 12px">
+         <li>商品上的品牌名还在，但<b>品牌页打不开</b>（没有介绍、没有该品牌的其他料）</li>
+         <li>品牌筛选里会出现一个"对不上档案"的选项</li>
+         <li>下次编辑这些商品时，品牌下拉里没有它，<b>一保存就会被清空</b></li>
+       </ul>
+       <p style="font-size:13px;line-height:1.9;color:#5A6675">
+        正确做法：先把这 ${n} 款商品的品牌改到别的品牌（或新建一个承接品牌），再回来删除。</p>`,
+      `<button class="btn btn-ghost" onclick="closeModal()">知道了</button>
+       <button class="btn btn-primary" onclick="gotoBrandProducts('${esc(b.name)}')">去看这 ${n} 款商品</button>`);
+    return;
+  }
+
   openModal('删除品牌',
-    `<p style="font-size:13.5px;line-height:1.9">确定删除品牌 <b>${esc(b.name)}</b> 吗？<br>
-     ${n ? `<span style="color:#E23B2E">该品牌下有 ${n} 款在售商品，删除后这些商品会失去品牌归属，客户点不进去品牌页。</span>` : '该品牌下暂无商品。'}</p>`,
+    `<p style="font-size:13.5px;line-height:1.9">确定删除品牌 <b>${esc(b.name)}</b> 吗？该品牌下暂无商品。</p>`,
     `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
      <button class="btn btn-primary" style="background:#E23B2E" onclick="doDelBrand('${id}')">确认删除</button>`);
 }
+
+/* 从品牌弹窗跳到商品管理，并把这个品牌名填进搜索框 */
+function gotoBrandProducts(name) {
+  closeModal();
+  state.q = name;
+  state.page = 1;
+  location.hash = '#/products';
+  render();
+}
+
 function doDelBrand(id) {
   DB.deleteBrand(id);
   closeModal();
@@ -714,11 +745,21 @@ function editProduct(id) {
       <div class="field"><label>品牌<span class="req">*</span></label>
         <select class="select" id="p-brand" onchange="onBrandChange()">
           <option value="">— 请选择品牌 —</option>
+          ${(() => {
+            /* 商品上的品牌如果已经不在品牌档案里（品牌被删了），
+               补一个占位选项并标红。不补的话下拉显示空，一保存品牌就被清掉 */
+            const missing = p.brand && !DB.brands().some((b) => b.name === p.brand);
+            return missing
+              ? `<option value="${esc(p.brand)}" selected>${esc(p.brand)}（品牌档案已删除）</option>`
+              : '';
+          })()}
           ${DB.brands().map((b) => `<option value="${esc(b.name)}" ${p.brand === b.name ? 'selected' : ''}>${esc(b.name)}${b.cn ? '（' + esc(b.cn) + '）' : ''}</option>`).join('')}
         </select>
-        <div class="hint">${DB.brands().length
-          ? '只列出「品牌管理」里已建档的品牌；找不到就去品牌管理新增'
-          : '<span style="color:#E23B2E">还没有品牌档案，请先到「品牌管理」新增品牌</span>'}</div></div>
+        <div class="hint">${(p.brand && !DB.brands().some((b) => b.name === p.brand))
+          ? `<span style="color:#E23B2E">这个品牌已从品牌管理里删除：前台还显示「${esc(p.brand)}」，但品牌页点不开。建议改选别的品牌，或去品牌管理把它重新建回来。</span>`
+          : DB.brands().length
+            ? '只列出「品牌管理」里已建档的品牌；找不到就去品牌管理新增'
+            : '<span style="color:#E23B2E">还没有品牌档案，请先到「品牌管理」新增品牌</span>'}</div></div>
       <div class="field"><label>品牌中文名</label>
         <input class="input" id="p-brandcn" value="${esc(p.brandCn || '')}" readonly style="background:#F7F9FC;color:#8B95A3">
         <div class="hint" id="brand-count-tip">选择品牌后自动带出，并显示该品牌在售商品数</div></div>
@@ -1565,14 +1606,17 @@ let __brAt = 0, __brLoading = false;
 function maybeLoadBrands(cb) {
   if (__brLoading || Date.now() - __brAt < 60000) return;
   __brLoading = true;
+  /* 兜底：请求要是挂住不回，别让标志位一直卡住（否则以后进页面再也不拉了） */
+  const t = setTimeout(() => { __brLoading = false; }, 12000);
   apiFetch('/api/brands').then((d) => {
+    clearTimeout(t);
     __brLoading = false;
     __brAt = Date.now();
     if (d && d.ok && Array.isArray(d.brands) && d.brands.length) {
       DB.saveBrands(d.brands);          // 顺带把前台缓存也刷新
       if (typeof cb === 'function') cb();
     }
-  }).catch(() => { __brLoading = false; });
+  }).catch(() => { clearTimeout(t); __brLoading = false; });
 }
 
 let __crAt = 0, __crLoading = false;
