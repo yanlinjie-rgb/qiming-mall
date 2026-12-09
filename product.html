@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261381">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261381">
+<link rel="stylesheet" href="assets/css/style.css?v=20261401">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261401">
 </head>
 <body data-page="products">
 
@@ -22,9 +22,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261381"></script>
-<script src="assets/js/cloud.js?v=20261381"></script>
-<script src="assets/js/app.js?v=20261381"></script>
+<script src="assets/js/data.js?v=20261401"></script>
+<script src="assets/js/cloud.js?v=20261401"></script>
+<script src="assets/js/app.js?v=20261401"></script>
 <script>
 /* ---------- 取商品 ---------- */
 const pid = new URLSearchParams(location.search).get('id');
@@ -149,7 +149,16 @@ $('#app').innerHTML += `
 
   <!-- 信息 -->
   <div class="pd-info">
-    <h1>${P0.name}</h1>
+    <div class="pd-h1row">
+      <h1>${P0.name}</h1>
+      <div class="pd-tools">
+        <button class="ptool" id="fav-btn" onclick="toggleFav()" title="收藏这个商品"></button>
+        <button class="ptool" onclick="shareProduct()" title="复制链接分享给同事">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="18" cy="5.5" r="2.6" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="12" r="2.6" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="18.5" r="2.6" stroke="currentColor" stroke-width="1.6"/><path d="M8.4 10.7l7.2-3.9M8.4 13.3l7.2 3.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          分享
+        </button>
+      </div>
+    </div>
     <div class="pd-brandrow">
       <a class="b brand-link" href="brand.html?b=${encodeURIComponent(P0.brand)}">${P0.brand}</a>
       <a class="brand-link2" href="brand.html?b=${encodeURIComponent(P0.brand)}">${P0.brandCn}</a>
@@ -261,6 +270,7 @@ const TAB_HTML = [
      <tr><th>商品分类</th><td>${catName} › ${P0.cat2 || '—'}${P0.cat3 ? ' › ' + P0.cat3 : ''}</td></tr>
      ${P0.params.map((x) => `<tr><th>${x[0]}</th><td>${x[1]}</td></tr>`).join('')}
      <tr><th>封装</th><td>${P0.pkg}</td></tr>
+     <tr><th>商品毛重</th><td>${P0.weight != null ? (+P0.weight.toFixed(3)) + ' 克(g)' : '—'}</td></tr>
      <tr><th>最小包装</th><td>${P0.mpq} ${P0.unit}</td></tr>
      <tr><th>环保属性</th><td>RoHS  compliant</td></tr>
    </table>`,
@@ -353,6 +363,46 @@ function stepQty(d) { qtyNow = Math.max(1, qtyNow + d); paintPrice(); }
 function onQty(v) { qtyNow = Math.max(1, parseInt(v) || 1); paintPrice(); }
 function addNow() { Cart.add(P0.id, qtyNow); }
 function buyNow() { Cart.add(P0.id, qtyNow); setTimeout(() => location.href = 'checkout.html', 500); }
+
+/* ---------- 收藏 / 分享 ---------- */
+function favList() {
+  try { return JSON.parse(localStorage.getItem('qs_favs') || '[]'); } catch (e) { return []; }
+}
+function isFav() { return favList().includes(P0.id); }
+function paintFav() {
+  const b = document.getElementById('fav-btn');
+  if (!b) return;
+  const on = isFav();
+  b.classList.toggle('on', on);
+  b.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}"><path d="M12 3.2l2.65 5.6 6.05.82-4.45 4.2 1.1 6.03L12 16.9l-5.35 2.95 1.1-6.03L3.3 9.62l6.05-.82z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>${on ? '已收藏' : '收藏'}`;
+}
+function toggleFav() {
+  const list = favList();
+  const i = list.indexOf(P0.id);
+  if (i >= 0) { list.splice(i, 1); toast('已取消收藏'); }
+  else { list.unshift(P0.id); toast('已加入收藏，可在会员中心查看', 'ok'); }
+  localStorage.setItem('qs_favs', JSON.stringify(list.slice(0, 200)));
+  paintFav();
+}
+function shareProduct() {
+  const url = location.href;
+  const done = () => toast('链接已复制，发给同事就能看', 'ok');
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(url).then(done).catch(() => fallbackCopy(url, done));
+  } else {
+    fallbackCopy(url, done);
+  }
+}
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); cb(); } catch (e) { toast('复制失败，请手动复制地址栏'); }
+  document.body.removeChild(ta);
+}
+paintFav();
 
 /* ---------- 相关推荐 ---------- */
 const rec = PRODUCTS.filter((p) => p.id !== P0.id).slice(0, 5);

@@ -267,3 +267,46 @@
   .order-foot { flex-wrap: wrap; }
   .order-foot .sum { width: 100%; margin-bottom: 8px; }
 }
+
+/* ---------- 我的物料编码 ---------- */
+.mat-note {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: #F5F9FF; border: 1px solid #DCE8F7; border-radius: var(--r-m);
+  padding: 14px 16px; font-size: 12.5px; color: var(--text-2);
+  line-height: 1.95; margin-bottom: 12px;
+}
+.mat-note b { color: var(--navy); font-weight: 600; }
+.mat-note svg { color: #4A82C4; }
+
+.mat-q { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.mat-q .input { width: 240px; }
+
+.mat-ops { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.mat-hint { font-size: 11.5px; color: var(--text-3); margin-left: 4px; }
+
+.mat-tb { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.mat-tb th { text-align: left; font-weight: 500; color: var(--text-3); background: #FAFBFD; padding: 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.mat-tb td { padding: 12px 10px; border-bottom: 1px solid var(--line-2); color: var(--text-2); vertical-align: middle; }
+.mat-tb tbody tr:hover { background: #FAFCFF; }
+.mat-tb input[type=checkbox] { accent-color: var(--orange); width: auto; }
+
+.mat-pager { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 14px; font-size: 12.5px; color: var(--text-3); }
+.mat-pager button { min-width: 30px; height: 30px; padding: 0 9px; border: 1px solid var(--line); border-radius: var(--r-s); background: #fff; font-size: 12.5px; color: var(--text-2); }
+.mat-pager button:hover:not(:disabled) { border-color: var(--orange); color: var(--orange); }
+.mat-pager button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.mat-pager button:disabled { opacity: .45; cursor: not-allowed; }
+.mat-pager span { margin-right: 6px; }
+
+@media (max-width: 720px) {
+  .mat-q .input { width: 100%; }
+  .mat-tb { display: block; overflow-x: auto; white-space: nowrap; }
+}
+
+/* 订单行：客户物料编码 */
+.oi-name .oi-mat {
+  display: inline-block; width: auto; margin-top: 5px;
+  font-size: 11px; color: var(--orange);
+  background: var(--orange-tint); border: 1px solid #FBD9BF;
+  border-radius: 3px; padding: 1px 7px;
+  font-family: var(--mono);
+}

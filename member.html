@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261381">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261381">
-<link rel="stylesheet" href="assets/css/trade.css?v=20261381">
+<link rel="stylesheet" href="assets/css/style.css?v=20261401">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261401">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261401">
 <style>
   .ov-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
   .ov { background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); padding: 16px 18px; cursor: pointer; transition: border-color .15s; }
@@ -48,6 +48,8 @@
         <div class="m2">
           <a href="#/profile" data-p="profile">账户资料</a>
           <a href="#/address" data-p="address">收货地址</a>
+          <a href="#/material" data-p="material">我的物料编码</a>
+          <a href="#/favs" data-p="favs">我的收藏</a>
         </div>
 
         <div class="grp">
@@ -95,9 +97,9 @@
   </div>
 </div>
 
-<script src="assets/js/data.js?v=20261381"></script>
-<script src="assets/js/cloud.js?v=20261381"></script>
-<script src="assets/js/app.js?v=20261381"></script>
+<script src="assets/js/data.js?v=20261401"></script>
+<script src="assets/js/cloud.js?v=20261401"></script>
+<script src="assets/js/app.js?v=20261401"></script>
 <script>
 /* ========== 基础工具 ========== */
 function E(s) {
@@ -153,12 +155,20 @@ let invInfo = JSON.parse(localStorage.getItem('qs_invinfo') || 'null') || {
 let profile = JSON.parse(localStorage.getItem('qs_profile') || 'null') || {
   phone: u || '13800138000', company: '深圳市欧朋洋电子科技有限公司', contact: '张工', email: ''
 };
+let matcodes = JSON.parse(localStorage.getItem('qs_matcodes') || 'null') || [
+  { id: 'M1', sku: 'C1001', code: 'WL005' },
+  { id: 'M2', sku: 'C1024', code: 'WL010' }
+];
+let matQ = { sku: '', code: '' };
+let matPage = 1;
+const MAT_PER = 10;
 
 const save = {
   addrs: () => localStorage.setItem('qs_addrs', JSON.stringify(addrs)),
   as: () => localStorage.setItem('qs_aftersales', JSON.stringify(aftersales)),
   inv: () => localStorage.setItem('qs_invinfo', JSON.stringify(invInfo)),
-  pf: () => localStorage.setItem('qs_profile', JSON.stringify(profile))
+  pf: () => localStorage.setItem('qs_profile', JSON.stringify(profile)),
+  mat: () => localStorage.setItem('qs_matcodes', JSON.stringify(matcodes))
 };
 
 /* ========== 弹层 ========== */
@@ -180,7 +190,7 @@ function route() {
   const [page, qs] = raw.split('?');
   const q = new URLSearchParams(qs || '');
   $$('#mem-menu a').forEach((a) => a.classList.remove('on'));
-  const map = { orders: renderOrders, aftersale: renderAfterSale, address: renderAddress, invoice: renderInvoice, profile: renderProfile };
+  const map = { orders: renderOrders, aftersale: renderAfterSale, address: renderAddress, invoice: renderInvoice, profile: renderProfile, material: renderMaterial, favs: renderFavs };
   const fn = map[page] || renderOrders;
   let key = page;
   if (page === 'invoice' && q.get('t') === 'info') key = 'invoice-info';
@@ -196,12 +206,14 @@ function itemRow(it) {
   const name = p ? p.name : '商品已下架';
   const spec = p ? `${p.brand} ${p.brandCn || ''} · ${p.pkg} · ${p.mpq} ${p.unit}/盘` : `商品编号 ${it.id}`;
   const unit = it.qty ? it.sum / it.qty : 0;
+  const mc = matcodes.find((m) => String(m.sku).toUpperCase() === String(it.id).toUpperCase());
   return `
     <div class="oi" ${p ? `onclick="goProduct('${it.id}')"` : ''} title="${p ? '查看商品详情' : ''}">
       <div class="oi-th">${p ? artSVG(p.art) : '<svg width="40" viewBox="0 0 24 24" fill="none"><rect x="5" y="5" width="14" height="14" rx="2" stroke="#C6CDD6" stroke-width="1.4"/><path d="M9 12h6" stroke="#C6CDD6" stroke-width="1.4" stroke-linecap="round"/></svg>'}</div>
       <div class="oi-name">
         <b>${E(name)}</b>
         <span>${E(spec)}</span>
+        ${mc ? `<span class="oi-mat" title="按您录入的物料编码对应关系显示">贵司物料 ${E(mc.code)}</span>` : ''}
       </div>
       <div class="oi-qty">¥${money(unit)} × ${it.qty}</div>
       <div class="oi-sum">¥${money(it.sum)}</div>
@@ -572,6 +584,229 @@ function saveProfile() {
   closeModal();
   toast('资料已保存', 'ok');
   renderProfile();
+}
+
+/* ========== 6. 我的物料编码 ========== */
+function renderMaterial() {
+  const kw = matQ;
+  const list = matcodes.filter((m) =>
+    (!kw.sku || String(m.sku).toUpperCase().includes(kw.sku.toUpperCase())) &&
+    (!kw.code || String(m.code || '').toUpperCase().includes(kw.code.toUpperCase()))
+  );
+  const pages = Math.max(1, Math.ceil(list.length / MAT_PER));
+  if (matPage > pages) matPage = pages;
+  const start = (matPage - 1) * MAT_PER;
+  const slice = list.slice(start, start + MAT_PER);
+
+  const rows = slice.map((m, i) => {
+    const p = prod(m.sku);
+    const mpn = p ? `${p.name} / ${p.brand}` : '—';
+    const nm = p ? `${p.cat3 || p.cat2 || ''} ${p.pkg}` : '商品已下架';
+    return `<tr>
+      <td><input type="checkbox" class="mat-ck" data-id="${m.id}"></td>
+      <td style="color:var(--text-3)">${start + i + 1}</td>
+      <td><b style="font-family:var(--mono);color:var(--navy)">${E(m.sku)}</b></td>
+      <td>${E(mpn)}</td>
+      <td style="color:var(--text-2)">${E(nm)}</td>
+      <td><b style="font-family:var(--mono);color:var(--orange)">${E(m.code)}</b></td>
+      <td>
+        <a href="javascript:;" onclick="editMat('${m.id}')" style="color:var(--navy)">编辑</a>
+        <span style="color:var(--line);margin:0 6px">|</span>
+        <a href="javascript:;" onclick="delMat('${m.id}')" style="color:#E24B4A">删除</a>
+      </td>
+    </tr>`;
+  }).join('');
+
+  const pager = pages > 1 ? `
+    <div class="mat-pager">
+      <span>共 ${list.length} 条</span>
+      <button ${matPage === 1 ? 'disabled' : ''} onclick="matPage--;renderMaterial()">上一页</button>
+      ${Array.from({ length: pages }, (_, i) => `<button class="${i + 1 === matPage ? 'on' : ''}" onclick="matPage=${i + 1};renderMaterial()">${i + 1}</button>`).join('')}
+      <button ${matPage === pages ? 'disabled' : ''} onclick="matPage++;renderMaterial()">下一页</button>
+    </div>` : `<div class="mat-pager"><span>共 ${list.length} 条</span></div>`;
+
+  $('#view').innerHTML = `
+    <div class="mat-note">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5M12 7.6v.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <div>
+        <b>说明：</b>此功能可以导入您的物料编码，以便建立与商城商品编号之间的对应关系。<br>
+        <b>举例：</b>商品编号 <b>C1001</b> 与贵司对应的物料编码是 <b>WL005</b>，那么您购买了 C1001，我们会在订单页面、送货单上显示贵司的物料编号 <b>WL005</b>，方便您核对物料。
+      </div>
+    </div>
+
+    <div class="m-panel">
+      <div class="m-head"><h3>我的物料编码</h3></div>
+      <div class="m-body">
+        <div class="mat-q">
+          <input class="input" id="q-sku" value="${E(kw.sku)}" placeholder="商品编码 请输入">
+          <input class="input" id="q-code" value="${E(kw.code)}" placeholder="贵司物料编码 请输入">
+          <button class="btn btn-sm btn-primary" onclick="doMatQuery()">查询</button>
+          <button class="btn btn-sm btn-ghost" onclick="resetMatQuery()">重置</button>
+        </div>
+
+        <div class="mat-ops">
+          <button class="btn btn-sm btn-ghost" onclick="delMatChecked()">批量删除</button>
+          <button class="btn btn-sm btn-ghost" onclick="document.getElementById('mat-file').click()">导入物料编码</button>
+          <button class="btn btn-sm btn-ghost" onclick="tplMat()">下载模板</button>
+          <input type="file" id="mat-file" accept=".csv,.txt" style="display:none" onchange="importMat(this)">
+          <span class="mat-hint">支持 CSV（Excel 另存为 CSV 即可）</span>
+        </div>
+
+        <table class="mat-tb">
+          <thead><tr>
+            <th style="width:34px"><input type="checkbox" id="mat-all" onchange="toggleMatAll(this)"></th>
+            <th style="width:52px">序号</th>
+            <th style="width:110px">商品编号</th>
+            <th>厂家型号 / 品牌</th>
+            <th>商品名称</th>
+            <th style="width:140px">贵司物料编码</th>
+            <th style="width:100px">操作</th>
+          </tr></thead>
+          <tbody>${rows || `<tr><td colspan="7" style="text-align:center;padding:44px 0;color:var(--text-3)">
+            ${matcodes.length ? '没有匹配的记录' : '还没有录入物料编码，点「导入物料编码」或「下载模板」开始'}</td></tr>`}</tbody>
+        </table>
+        ${pager}
+      </div>
+    </div>`;
+}
+
+function doMatQuery() {
+  matQ = { sku: $('#q-sku').value.trim(), code: $('#q-code').value.trim() };
+  matPage = 1;
+  renderMaterial();
+}
+function resetMatQuery() {
+  matQ = { sku: '', code: '' };
+  matPage = 1;
+  renderMaterial();
+}
+function toggleMatAll(cb) {
+  document.querySelectorAll('.mat-ck').forEach((x) => (x.checked = cb.checked));
+}
+function editMat(id) {
+  const m = matcodes.find((x) => x.id === id);
+  if (!m) return;
+  const p = prod(m.sku);
+  openModal('修改物料编码',
+    `<div class="fld"><label>商品编号</label>
+       <input class="input" value="${E(m.sku)}" disabled style="background:#F5F7FA;color:var(--text-3)"></div>
+     <div class="fld"><label>商品</label>
+       <input class="input" value="${E(p ? p.name + ' / ' + p.brand : '商品已下架')}" disabled style="background:#F5F7FA;color:var(--text-3)"></div>
+     <div class="fld"><label>贵司物料编码 <span style="color:#E24B4A">*</span></label>
+       <input class="input" id="mat-code" value="${E(m.code)}" placeholder="如 WL005"></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="saveMat('${id}')">保存</button>`);
+  setTimeout(() => { const el = $('#mat-code'); if (el) el.focus(); }, 60);
+}
+function saveMat(id) {
+  const code = $('#mat-code').value.trim();
+  if (!code) return toast('请填写贵司物料编码');
+  const dup = matcodes.find((x) => x.id !== id && String(x.code).toUpperCase() === code.toUpperCase());
+  if (dup) return toast('该物料编码已被 ' + dup.sku + ' 占用');
+  matcodes.find((x) => x.id === id).code = code;
+  save.mat();
+  closeModal();
+  toast('已保存', 'ok');
+  renderMaterial();
+}
+function delMat(id) {
+  if (!confirm('确定删除这条物料编码对应关系？')) return;
+  matcodes = matcodes.filter((x) => x.id !== id);
+  save.mat();
+  toast('已删除', 'ok');
+  renderMaterial();
+}
+function delMatChecked() {
+  const ids = [...document.querySelectorAll('.mat-ck:checked')].map((x) => x.dataset.id);
+  if (!ids.length) return toast('请先勾选要删除的记录');
+  if (!confirm(`确定删除选中的 ${ids.length} 条记录？`)) return;
+  matcodes = matcodes.filter((x) => !ids.includes(x.id));
+  save.mat();
+  toast('已删除 ' + ids.length + ' 条', 'ok');
+  renderMaterial();
+}
+
+/* CSV 解析：兼容逗号/制表符、UTF-8 与 GBK */
+function parseCSV(text) {
+  const body = text.replace(/^\uFEFF/, '');
+  return body.split(/\r?\n/).filter((l) => l.trim()).map((line) =>
+    line.split(/\t|,/).map((s) => s.trim().replace(/^"|"$/g, '').trim())
+  );
+}
+function importMat(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (ext === 'xlsx' || ext === 'xls') {
+    toast('请用 Excel 打开后「另存为 CSV」再导入');
+    input.value = '';
+    return;
+  }
+  const fr = new FileReader();
+  fr.onload = () => {
+    const buf = fr.result;
+    let text = new TextDecoder('utf-8').decode(buf);
+    if (text.includes('\uFFFD')) {
+      try { text = new TextDecoder('gbk').decode(buf); } catch (e) { /* 保持 utf-8 */ }
+    }
+    const rows = parseCSV(text);
+    if (!rows.length) { toast('文件是空的'); input.value = ''; return; }
+    let add = 0, upd = 0, skip = 0;
+    rows.forEach((cells, idx) => {
+      const sku = (cells[0] || '').trim();
+      const code = (cells[1] || '').trim();
+      if (idx === 0 && /商品|编号|sku/i.test(sku)) return;
+      if (!sku || !code) { if (sku || code) skip++; return; }
+      if (!PRODUCTS.some((p) => p.id.toUpperCase() === sku.toUpperCase())) { skip++; return; }
+      const real = PRODUCTS.find((p) => p.id.toUpperCase() === sku.toUpperCase()).id;
+      const ex = matcodes.find((x) => String(x.sku).toUpperCase() === sku.toUpperCase());
+      if (ex) { ex.code = code; upd++; }
+      else { matcodes.unshift({ id: 'M' + Date.now() + Math.random().toString(36).slice(2, 6), sku: real, code }); add++; }
+    });
+    save.mat();
+    matPage = 1;
+    renderMaterial();
+    toast(`导入完成：新增 ${add} 条，更新 ${upd} 条${skip ? `，跳过 ${skip} 条（商品编号不存在或为空）` : ''}`, 'ok');
+    input.value = '';
+  };
+  fr.readAsArrayBuffer(f);
+}
+function tplMat() {
+  const rows = [['商城商品编号', '贵司物料编码'], ['C1001', 'WL005'], ['C1024', 'WL010']];
+  const csv = '\uFEFF' + rows.map((r) => r.join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '物料编码导入模板.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('模板已下载，用 Excel 打开填写后另存为 CSV', 'ok');
+}
+
+/* ========== 7. 我的收藏 ========== */
+function renderFavs() {
+  let ids = [];
+  try { ids = JSON.parse(localStorage.getItem('qs_favs') || '[]'); } catch (e) { ids = []; }
+  const list = ids.map((id) => prod(id)).filter(Boolean);
+
+  $('#view').innerHTML = `
+    <div class="m-panel">
+      <div class="m-head">
+        <h3>我的收藏</h3>
+        <div class="r"><span style="font-size:12.5px;color:var(--text-3)">共 ${list.length} 款</span></div>
+      </div>
+      <div class="m-body">
+        ${list.length
+          ? `<div class="p-grid-4">${list.map((p) => cardHTML(p)).join('')}</div>`
+          : `<div class="empty" style="padding:56px 20px;text-align:center">
+               <h4 style="font-size:15px;font-weight:600">还没有收藏商品</h4>
+               <p style="font-size:13px;color:var(--text-3);margin-top:8px">在商品页点「收藏」，型号会存到这里，方便下次找。</p>
+               <div style="margin-top:16px"><a class="btn btn-primary" href="products.html">去逛逛</a></div>
+             </div>`}
+      </div>
+    </div>`;
 }
 
 /* ========== 启动 ========== */

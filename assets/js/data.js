@@ -137,7 +137,7 @@ const CATS = [
 const PRODUCTS = [
   {
     id: 'C1001', name: 'STM32F103C8T6', brand: 'ST', brandCn: '意法半导体',
-    cat: 'ctrl', cat2: '微控制器与处理器', cat3: 'MCU/MPU/SOC单片机', art: 'ic', pkg: 'LQFP-48', mpq: 250, unit: '个',
+    cat: 'ctrl', cat2: '微控制器与处理器', cat3: 'MCU/MPU/SOC单片机', art: 'ic', pkg: 'LQFP-48', weight: 0.35, mpq: 250, unit: '个',
     price: 5.85, stock: 128600, sold: 8642, flags: ['hot'],
     tags: ['原厂正品', 'SMT 扩展库'], accessories: ['C1024', 'C1023', 'C1006'], orderStock: 20000, leadTime: '7 天',
     params: [['内核', 'ARM Cortex-M3'], ['主频', '72 MHz'], ['Flash', '64 KB'], ['SRAM', '20 KB'],
@@ -146,7 +146,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1002', name: 'STM32G030F6P6', brand: 'ST', brandCn: '意法半导体',
-    cat: 'ctrl', cat2: '微控制器与处理器', cat3: 'MCU/MPU/SOC单片机', art: 'ic', pkg: 'TSSOP-20', mpq: 740, unit: '个',
+    cat: 'ctrl', cat2: '微控制器与处理器', cat3: 'MCU/MPU/SOC单片机', art: 'ic', pkg: 'TSSOP-20', weight: 0.08, mpq: 740, unit: '个',
     price: 3.20, stock: 45200, sold: 3210, flags: ['new'],
     params: [['内核', 'ARM Cortex-M0+'], ['主频', '64 MHz'], ['Flash', '32 KB'], ['SRAM', '8 KB'],
              ['工作电压', '2.0 ~ 3.6 V'], ['I/O 数量', '16'], ['工作温度', '-40 ~ +85 ℃']],
@@ -154,7 +154,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1003', name: 'GD32F103C8T6', brand: 'GigaDevice', brandCn: '兆易创新',
-    cat: 'ctrl', cat2: '微控制器与处理器', cat3: 'MCU/MPU/SOC单片机', art: 'ic', pkg: 'LQFP-48', mpq: 250, unit: '个',
+    cat: 'ctrl', cat2: '微控制器与处理器', cat3: 'MCU/MPU/SOC单片机', art: 'ic', pkg: 'LQFP-48', weight: 0.35, mpq: 250, unit: '个',
     price: 4.60, stock: 96400, sold: 6120, flags: ['hot'],
     params: [['内核', 'ARM Cortex-M3'], ['主频', '108 MHz'], ['Flash', '64 KB'], ['SRAM', '20 KB'],
              ['工作电压', '2.6 ~ 3.6 V'], ['I/O 数量', '37'], ['工作温度', '-40 ~ +85 ℃']],
@@ -162,7 +162,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1004', name: 'ESP32-WROOM-32E (4MB)', brand: 'Espressif', brandCn: '乐鑫科技',
-    cat: 'module', cat2: '无线与通信模块', cat3: 'Wi-Fi通信模组', art: 'module', pkg: 'SMD-38', mpq: 650, unit: '个',
+    cat: 'module', cat2: '无线与通信模块', cat3: 'Wi-Fi通信模组', art: 'module', pkg: 'SMD-38', weight: 2.4, mpq: 650, unit: '个',
     price: 13.60, stock: 23800, sold: 4520, flags: ['hot'],
     params: [['芯片', 'ESP32-D0WD-V3'], ['无线', 'WiFi 802.11 b/g/n + BLE 4.2'], ['Flash', '4 MB'],
              ['工作电压', '3.0 ~ 3.6 V'], ['天线', '板载 PCB 天线'], ['工作温度', '-40 ~ +85 ℃']],
@@ -170,7 +170,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1005', name: 'ESP-12F (ESP8266)', brand: 'Ai-Thinker', brandCn: '安信可',
-    cat: 'module', cat2: '无线与通信模块', cat3: 'Wi-Fi通信模组', art: 'module', pkg: 'SMD-22', mpq: 800, unit: '个',
+    cat: 'module', cat2: '无线与通信模块', cat3: 'Wi-Fi通信模组', art: 'module', pkg: 'SMD-22', weight: 1.2, mpq: 800, unit: '个',
     price: 6.20, stock: 51200, sold: 7830, flags: [],
     params: [['芯片', 'ESP8266EX'], ['无线', 'WiFi 802.11 b/g/n'], ['Flash', '4 MB'],
              ['工作电压', '3.0 ~ 3.6 V'], ['接口', 'UART / HSPI / I2C'], ['工作温度', '-40 ~ +85 ℃']],
@@ -178,7 +178,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1006', name: 'CH340C', brand: 'WCH', brandCn: '沁恒微电子',
-    cat: 'iface', cat2: '通信接口IC', cat3: '总线转串口芯片', art: 'soic', pkg: 'SOP-16', mpq: 50, unit: '个',
+    cat: 'iface', cat2: '通信接口IC', cat3: '总线转串口芯片', art: 'soic', pkg: 'SOP-16', weight: 0.15, mpq: 50, unit: '个',
     price: 2.10, stock: 186000, sold: 15200, flags: ['hot'],
     params: [['功能', 'USB 转串口'], ['接口', 'USB 2.0 全速 / UART'], ['波特率', '50 bps ~ 2 Mbps'],
              ['工作电压', '3.3 V / 5 V'], ['内置晶振', '是'], ['工作温度', '-40 ~ +85 ℃']],
@@ -186,7 +186,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1007', name: 'MAX3232ESE+T', brand: 'Maxim', brandCn: '亚德诺',
-    cat: 'iface', cat2: '通信接口IC', cat3: 'RS-232收发芯片', art: 'soic', pkg: 'SOIC-16', mpq: 50, unit: '个',
+    cat: 'iface', cat2: '通信接口IC', cat3: 'RS-232收发芯片', art: 'soic', pkg: 'SOIC-16', weight: 0.18, mpq: 50, unit: '个',
     price: 3.80, stock: 32600, sold: 2180, flags: [],
     params: [['功能', 'RS-232 收发器'], ['通道', '2 收 2 发'], ['数据率', '250 kbps'],
              ['工作电压', '3.0 ~ 5.5 V'], ['外置电容', '4 × 0.1μF'], ['工作温度', '-40 ~ +85 ℃']],
@@ -194,7 +194,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1008', name: 'NE555DR', brand: 'TI', brandCn: '德州仪器',
-    cat: 'iface', cat2: '定时与时钟电路', cat3: '555时基定时器', art: 'soic', pkg: 'SOIC-8', mpq: 2500, unit: '个',
+    cat: 'iface', cat2: '定时与时钟电路', cat3: '555时基定时器', art: 'soic', pkg: 'SOIC-8', weight: 0.08, mpq: 2500, unit: '个',
     price: 0.28, stock: 420000, sold: 32600, flags: [],
     params: [['功能', '单定时器'], ['供电范围', '4.5 ~ 16 V'], ['输出电流', '±200 mA'],
              ['静态电流', '3 mA'], ['工作温度', '-40 ~ +85 ℃'], ['封装', 'SOIC-8']],
@@ -202,7 +202,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1009', name: 'LM358DR', brand: 'TI', brandCn: '德州仪器',
-    cat: 'analog', cat2: '运放与比较器', cat3: '运放器件', art: 'soic', pkg: 'SOIC-8', mpq: 2500, unit: '个',
+    cat: 'analog', cat2: '运放与比较器', cat3: '运放器件', art: 'soic', pkg: 'SOIC-8', weight: 0.08, mpq: 2500, unit: '个',
     price: 0.26, stock: 386000, sold: 28900, flags: [],
     params: [['通道', '双运放'], ['带宽', '1.2 MHz'], ['压摆率', '0.5 V/μs'],
              ['供电范围', '3 ~ 32 V（单/双电源）'], ['输入失调', '2 mV'], ['工作温度', '-40 ~ +85 ℃']],
@@ -210,7 +210,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1010', name: 'TL431AIDBZR', brand: 'TI', brandCn: '德州仪器',
-    cat: 'power', cat2: '电源管理与稳压', cat3: '基准电压芯片', art: 'sot', pkg: 'SOT-23-3', mpq: 3000, unit: '个',
+    cat: 'power', cat2: '电源管理与稳压', cat3: '基准电压芯片', art: 'sot', pkg: 'SOT-23-3', weight: 0.008, mpq: 3000, unit: '个',
     price: 0.19, stock: 268000, sold: 18600, flags: [],
     params: [['类型', '可调并联稳压源'], ['基准电压', '2.495 V'], ['精度', '±1%'],
              ['输出范围', '2.5 ~ 36 V'], ['灌电流', '1 ~ 100 mA'], ['工作温度', '-40 ~ +125 ℃']],
@@ -218,7 +218,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1011', name: 'AMS1117-3.3', brand: 'AMS', brandCn: 'AMC',
-    cat: 'power', cat2: '电源管理与稳压', cat3: 'LDO线性稳压器', art: 'sot', pkg: 'SOT-223', mpq: 2500, unit: '个',
+    cat: 'power', cat2: '电源管理与稳压', cat3: 'LDO线性稳压器', art: 'sot', pkg: 'SOT-223', weight: 0.12, mpq: 2500, unit: '个',
     price: 0.32, stock: 520000, sold: 68200, flags: ['hot'],
     tags: ['常用料'], accessories: ['C1023', 'C1024'], orderStock: 50000, leadTime: '5 天',
     params: [['类型', 'LDO 线性稳压'], ['输出电压', '3.3 V (固定)'], ['最大电流', '1 A'],
@@ -227,7 +227,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1012', name: 'MP1584EN', brand: 'MPS', brandCn: '芯源系统',
-    cat: 'power', cat2: '电源管理与稳压', cat3: 'DC-DC转换芯片', art: 'soic', pkg: 'SOIC-8', mpq: 2500, unit: '个',
+    cat: 'power', cat2: '电源管理与稳压', cat3: 'DC-DC转换芯片', art: 'soic', pkg: 'SOIC-8', weight: 0.08, mpq: 2500, unit: '个',
     price: 1.05, stock: 76400, sold: 9800, flags: ['new'],
     tags: ['SMT 扩展库'], accessories: ['C1027', 'C1019', 'C1023'], orderStock: 30000, leadTime: '15 天',
     params: [['类型', '同步降压 DC-DC'], ['输入电压', '4.5 ~ 28 V'], ['输出电流', '3 A'],
@@ -236,7 +236,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1013', name: 'LM2596S-5.0', brand: 'TI', brandCn: '德州仪器',
-    cat: 'power', cat2: '电源管理与稳压', cat3: 'DC-DC转换芯片', art: 'to220', pkg: 'TO-263-5', mpq: 45, unit: '个',
+    cat: 'power', cat2: '电源管理与稳压', cat3: 'DC-DC转换芯片', art: 'to220', pkg: 'TO-263-5', weight: 1.4, mpq: 45, unit: '个',
     price: 2.35, stock: 42800, sold: 7300, flags: [],
     params: [['类型', '降压 DC-DC'], ['输入电压', '4.5 ~ 40 V'], ['输出', '5.0 V 固定'],
              ['输出电流', '3 A'], ['开关频率', '150 kHz'], ['工作温度', '-40 ~ +125 ℃']],
@@ -244,7 +244,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1014', name: 'TPS5430DDAR', brand: 'TI', brandCn: '德州仪器',
-    cat: 'power', cat2: '电源管理与稳压', cat3: 'DC-DC转换芯片', art: 'soic', pkg: 'SOIC-8', mpq: 2500, unit: '个',
+    cat: 'power', cat2: '电源管理与稳压', cat3: 'DC-DC转换芯片', art: 'soic', pkg: 'SOIC-8', weight: 0.1, mpq: 2500, unit: '个',
     price: 4.60, stock: 18600, sold: 2140, flags: [],
     params: [['类型', '降压 DC-DC'], ['输入电压', '5.5 ~ 36 V'], ['输出电流', '3 A'],
              ['开关频率', '500 kHz'], ['基准电压', '1.221 V'], ['工作温度', '-40 ~ +125 ℃']],
@@ -252,7 +252,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1015', name: 'IRF540NPBF', brand: 'Infineon', brandCn: '英飞凌',
-    cat: 'discrete', cat2: '晶体管与MOS管', cat3: 'MOSFET场效应管', art: 'to220', pkg: 'TO-220AB', mpq: 50, unit: '个',
+    cat: 'discrete', cat2: '晶体管与MOS管', cat3: 'MOSFET场效应管', art: 'to220', pkg: 'TO-220AB', weight: 2, mpq: 50, unit: '个',
     price: 1.65, stock: 62400, sold: 8100, flags: [],
     params: [['类型', 'N 沟道 MOSFET'], ['Vds', '100 V'], ['Id', '33 A'],
              ['Rds(on)', '44 mΩ @ Vgs=10V'], ['Vgs(th)', '2 ~ 4 V'], ['功耗', '130 W']],
@@ -260,7 +260,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1016', name: 'IRLML6402TRPBF', brand: 'Infineon', brandCn: '英飞凌',
-    cat: 'discrete', cat2: '晶体管与MOS管', cat3: 'MOSFET场效应管', art: 'sot', pkg: 'SOT-23-3', mpq: 3000, unit: '个',
+    cat: 'discrete', cat2: '晶体管与MOS管', cat3: 'MOSFET场效应管', art: 'sot', pkg: 'SOT-23-3', weight: 0.008, mpq: 3000, unit: '个',
     price: 0.23, stock: 216000, sold: 26400, flags: [],
     params: [['类型', 'P 沟道 MOSFET'], ['Vds', '-20 V'], ['Id', '-3.7 A'],
              ['Rds(on)', '65 mΩ @ Vgs=-4.5V'], ['Vgs(th)', '-0.9 V'], ['功耗', '1.3 W']],
@@ -268,7 +268,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1017', name: '2N7002', brand: 'CJ', brandCn: '长电科技',
-    cat: 'discrete', cat2: '晶体管与MOS管', cat3: 'MOSFET场效应管', art: 'sot', pkg: 'SOT-23-3', mpq: 3000, unit: '个',
+    cat: 'discrete', cat2: '晶体管与MOS管', cat3: 'MOSFET场效应管', art: 'sot', pkg: 'SOT-23-3', weight: 0.008, mpq: 3000, unit: '个',
     price: 0.05, stock: 860000, sold: 128000, flags: [],
     params: [['类型', 'N 沟道 MOSFET'], ['Vds', '60 V'], ['Id', '115 mA'],
              ['Rds(on)', '7.5 Ω @ Vgs=10V'], ['Vgs(th)', '1 ~ 2.5 V'], ['功耗', '200 mW']],
@@ -276,7 +276,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1018', name: 'S8050 (J3Y)', brand: 'CJ', brandCn: '长电科技',
-    cat: 'discrete', cat2: '晶体管与MOS管', cat3: 'BJT三极管', art: 'sot', pkg: 'SOT-23-3', mpq: 3000, unit: '个',
+    cat: 'discrete', cat2: '晶体管与MOS管', cat3: 'BJT三极管', art: 'sot', pkg: 'SOT-23-3', weight: 0.008, mpq: 3000, unit: '个',
     price: 0.04, stock: 1200000, sold: 156000, flags: [],
     params: [['类型', 'NPN 小信号三极管'], ['Vceo', '25 V'], ['Ic', '500 mA'],
              ['hFE', '120 ~ 400'], ['功耗', '300 mW'], ['封装', 'SOT-23']],
@@ -284,7 +284,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1019', name: 'SS34', brand: 'CJ', brandCn: '长电科技',
-    cat: 'discrete', cat2: '二极管器件', cat3: '肖特基整流管', art: 'smd', pkg: 'SMA (DO-214AC)', mpq: 5000, unit: '个',
+    cat: 'discrete', cat2: '二极管器件', cat3: '肖特基整流管', art: 'smd', pkg: 'SMA (DO-214AC)', weight: 0.06, mpq: 5000, unit: '个',
     price: 0.06, stock: 940000, sold: 142000, flags: ['hot'],
     tags: ['基础分立件'], accessories: ['C1012'], orderStock: 100000, leadTime: '7 天',
     params: [['类型', '肖特基二极管'], ['Vrrm', '40 V'], ['If', '3 A'],
@@ -293,7 +293,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1020', name: '1N4148W', brand: 'CJ', brandCn: '长电科技',
-    cat: 'discrete', cat2: '二极管器件', cat3: '开关型二极管', art: 'smd', pkg: 'SOD-123', mpq: 3000, unit: '个',
+    cat: 'discrete', cat2: '二极管器件', cat3: '开关型二极管', art: 'smd', pkg: 'SOD-123', weight: 0.01, mpq: 3000, unit: '个',
     price: 0.03, stock: 2400000, sold: 286000, flags: [],
     params: [['类型', '高速开关二极管'], ['Vrrm', '100 V'], ['If', '150 mA'],
              ['trr', '4 ns'], ['封装', 'SOD-123'], ['工作温度', '-55 ~ +150 ℃']],
@@ -301,7 +301,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1021', name: 'SMAJ12A', brand: 'Littelfuse', brandCn: '力特',
-    cat: 'discrete', cat2: '二极管器件', cat3: 'TVS/ESD静电浪涌保护', art: 'smd', pkg: 'SMA (DO-214AC)', mpq: 5000, unit: '个',
+    cat: 'discrete', cat2: '二极管器件', cat3: 'TVS/ESD静电浪涌保护', art: 'smd', pkg: 'SMA (DO-214AC)', weight: 0.06, mpq: 5000, unit: '个',
     price: 0.21, stock: 168000, sold: 14200, flags: [],
     params: [['类型', 'TVS 瞬态抑制（单向）'], ['Vbr', '13.3 ~ 14.7 V'], ['Vwm', '12 V'],
              ['Ppk', '400 W'], ['封装', 'SMA'], ['工作温度', '-55 ~ +150 ℃']],
@@ -309,7 +309,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1022', name: 'SMBJ5.0A', brand: 'Littelfuse', brandCn: '力特',
-    cat: 'discrete', cat2: '二极管器件', cat3: 'TVS/ESD静电浪涌保护', art: 'smd', pkg: 'SMB (DO-214AA)', mpq: 3000, unit: '个',
+    cat: 'discrete', cat2: '二极管器件', cat3: 'TVS/ESD静电浪涌保护', art: 'smd', pkg: 'SMB (DO-214AA)', weight: 0.1, mpq: 3000, unit: '个',
     price: 0.29, stock: 96000, sold: 8600, flags: [],
     params: [['类型', 'TVS 瞬态抑制（单向）'], ['Vbr', '6.4 ~ 7.0 V'], ['Vwm', '5 V'],
              ['Ppk', '600 W'], ['封装', 'SMB'], ['工作温度', '-55 ~ +150 ℃']],
@@ -317,7 +317,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1023', name: '0805 10μF 25V X5R', brand: 'Samsung', brandCn: '三星电机',
-    cat: 'passive', cat2: '电容器', cat3: 'MLCC片式电容', art: 'smd', pkg: '0805 (2012)', mpq: 2000, unit: '个',
+    cat: 'passive', cat2: '电容器', cat3: 'MLCC片式电容', art: 'smd', pkg: '0805 (2012)', weight: 0.005, mpq: 2000, unit: '个',
     price: 0.046, stock: 1820000, sold: 320000, flags: ['hot'],
     tags: ['MLCC 常用'], accessories: ['C1024'], orderStock: 0, leadTime: '',
     params: [['容值', '10 μF'], ['耐压', '25 V'], ['介质', 'X5R'], ['精度', '±10%'],
@@ -326,7 +326,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1024', name: '0603 100nF 50V X7R', brand: 'Yageo', brandCn: '国巨',
-    cat: 'passive', cat2: '电容器', cat3: 'MLCC片式电容', art: 'smd', pkg: '0603 (1608)', mpq: 4000, unit: '个',
+    cat: 'passive', cat2: '电容器', cat3: 'MLCC片式电容', art: 'smd', pkg: '0603 (1608)', weight: 0.002, mpq: 4000, unit: '个',
     price: 0.0085, stock: 6200000, sold: 860000, flags: [],
     params: [['容值', '100 nF'], ['耐压', '50 V'], ['介质', 'X7R'], ['精度', '±10%'],
              ['封装', '0603'], ['工作温度', '-55 ~ +125 ℃']],
@@ -334,7 +334,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1025', name: '0805 10KΩ 1% 1/8W', brand: 'Yageo', brandCn: '国巨',
-    cat: 'passive', cat2: '电阻器', cat3: '片式电阻', art: 'smd', pkg: '0805 (2012)', mpq: 5000, unit: '个',
+    cat: 'passive', cat2: '电阻器', cat3: '片式电阻', art: 'smd', pkg: '0805 (2012)', weight: 0.005, mpq: 5000, unit: '个',
     price: 0.0062, stock: 8600000, sold: 1240000, flags: [],
     params: [['阻值', '10 kΩ'], ['精度', '±1%'], ['功率', '1/8 W'], ['温漂', '±100 ppm/℃'],
              ['封装', '0805'], ['工作温度', '-55 ~ +155 ℃']],
@@ -342,7 +342,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1026', name: '1206 0.1Ω 1% 合金采样电阻', brand: 'UniOhm', brandCn: '厚声',
-    cat: 'passive', cat2: '电阻器', cat3: '采样电阻与分流器', art: 'smd', pkg: '1206 (3216)', mpq: 4000, unit: '个',
+    cat: 'passive', cat2: '电阻器', cat3: '采样电阻与分流器', art: 'smd', pkg: '1206 (3216)', weight: 0.01, mpq: 4000, unit: '个',
     price: 0.028, stock: 324000, sold: 42600, flags: [],
     params: [['阻值', '0.1 Ω'], ['精度', '±1%'], ['功率', '1 W'], ['温漂', '±50 ppm/℃'],
              ['封装', '1206'], ['类型', '合金电流采样']],
@@ -350,7 +350,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1027', name: '10μH 2A 功率电感', brand: 'Sunlord', brandCn: '顺络电子',
-    cat: 'passive', cat2: '电感与变压器', cat3: '功率型电感', art: 'ind', pkg: 'CD54 (5.8×5.2mm)', mpq: 1500, unit: '个',
+    cat: 'passive', cat2: '电感与变压器', cat3: '功率型电感', art: 'ind', pkg: 'CD54 (5.8×5.2mm)', weight: 0.35, mpq: 1500, unit: '个',
     price: 0.23, stock: 142000, sold: 18600, flags: [],
     params: [['电感量', '10 μH'], ['额定电流', '2 A'], ['直流电阻', '68 mΩ'],
              ['精度', '±20%'], ['类型', '绕线屏蔽'], ['工作温度', '-40 ~ +125 ℃']],
@@ -358,7 +358,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1028', name: '220μF 25V 铝电解电容', brand: 'NCC', brandCn: '黑金刚',
-    cat: 'passive', cat2: '电容器', cat3: '片式铝电解电容', art: 'cap', pkg: '插件 D8×12mm', mpq: 500, unit: '个',
+    cat: 'passive', cat2: '电容器', cat3: '片式铝电解电容', art: 'cap', pkg: '插件 D8×12mm', weight: 1.2, mpq: 500, unit: '个',
     price: 0.36, stock: 86000, sold: 12400, flags: [],
     params: [['容值', '220 μF'], ['耐压', '25 V'], ['精度', '±20%'], ['寿命', '8000 h @ 105℃'],
              ['ESR', '低阻抗'], ['封装', '直插 D8×12']],
@@ -366,7 +366,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1029', name: 'DS18B20', brand: 'Maxim', brandCn: '亚德诺',
-    cat: 'memory', cat2: '感测器件', cat3: '温度感测器件', art: 'sot', pkg: 'TO-92', mpq: 2000, unit: '个',
+    cat: 'memory', cat2: '感测器件', cat3: '温度感测器件', art: 'sot', pkg: 'TO-92', weight: 0.2, mpq: 2000, unit: '个',
     price: 3.90, stock: 62800, sold: 9400, flags: ['hot'],
     params: [['类型', '单总线数字温度传感器'], ['测温范围', '-55 ~ +125 ℃'], ['精度', '±0.5 ℃ (-10~85℃)'],
              ['分辨率', '9 ~ 12 bit 可设'], ['供电', '3.0 ~ 5.5 V'], ['接口', '1-Wire']],
@@ -374,7 +374,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1030', name: 'MPU-6050', brand: 'TDK InvenSense', brandCn: 'TDK 应美盛',
-    cat: 'memory', cat2: '感测器件', cat3: '姿态陀螺感测', art: 'ic', pkg: 'QFN-24', mpq: 5000, unit: '个',
+    cat: 'memory', cat2: '感测器件', cat3: '姿态陀螺感测', art: 'ic', pkg: 'QFN-24', weight: 0.06, mpq: 5000, unit: '个',
     price: 6.80, stock: 23400, sold: 3820, flags: [],
     params: [['类型', '六轴姿态传感器'], ['陀螺量程', '±250 ~ ±2000 °/s'], ['加速度量程', '±2 ~ ±16 g'],
              ['接口', 'I2C / SPI'], ['供电', '2.375 ~ 3.46 V'], ['内置', 'DMP 运动处理单元']],
@@ -382,7 +382,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1031', name: 'USB Type-C 16P 母座', brand: 'Luxshare', brandCn: '立讯精密',
-    cat: 'conn', cat2: '接插件', cat3: 'USB接插件', art: 'usb', pkg: 'SMD 贴板式', mpq: 1000, unit: '个',
+    cat: 'conn', cat2: '接插件', cat3: 'USB接插件', art: 'usb', pkg: 'SMD 贴板式', weight: 0.25, mpq: 1000, unit: '个',
     price: 0.58, stock: 286000, sold: 42600, flags: ['hot'],
     tags: ['热销接口件'], accessories: ['C1032'], orderStock: 0, leadTime: '',
     params: [['针数', '16 Pin'], ['接口', 'USB 2.0 Type-C'], ['额定电流', '3 A'],
@@ -391,7 +391,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1032', name: '2.54mm 单排排针 1×40P', brand: 'BOOMELE', brandCn: '博穆',
-    cat: 'conn', cat2: '接插件', cat3: '排针座', art: 'header', pkg: '直插 1×40P', mpq: 1000, unit: '个',
+    cat: 'conn', cat2: '接插件', cat3: '排针座', art: 'header', pkg: '直插 1×40P', weight: 8.5, mpq: 1000, unit: '个',
     price: 0.19, stock: 620000, sold: 186000, flags: [],
     params: [['间距', '2.54 mm'], ['针数', '1 × 40P'], ['针长', '11.5 mm'],
              ['材质', '黄铜镀金'], ['额定电流', '3 A'], ['工作温度', '-40 ~ +105 ℃']],
@@ -399,7 +399,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1033', name: 'KF301-2P 接线端子', brand: 'KEFA', brandCn: '科发',
-    cat: 'conn', cat2: '接插件', cat3: '螺钉压接端子排', art: 'header', pkg: '直插 5.08mm', mpq: 500, unit: '个',
+    cat: 'conn', cat2: '接插件', cat3: '螺钉压接端子排', art: 'header', pkg: '直插 5.08mm', weight: 2.5, mpq: 500, unit: '个',
     price: 0.26, stock: 142000, sold: 26400, flags: [],
     params: [['间距', '5.08 mm'], ['位数', '2P'], ['额定电流', '15 A'],
              ['额定电压', '300 V'], ['接线方式', '螺钉压接'], ['可接线径', '22 ~ 14 AWG']],
@@ -407,7 +407,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1034', name: 'SRD-05VDC-SL-C 继电器', brand: 'Songle', brandCn: '松乐',
-    cat: 'emech', cat2: '继电器件', cat3: '功率型继电器', art: 'relay', pkg: 'DIP 5 脚', mpq: 100, unit: '个',
+    cat: 'emech', cat2: '继电器件', cat3: '功率型继电器', art: 'relay', pkg: 'DIP 5 脚', weight: 5, mpq: 100, unit: '个',
     price: 1.38, stock: 76400, sold: 12800, flags: [],
     params: [['线圈电压', '5 V DC'], ['触点形式', 'SPDT (1C)'], ['触点容量', '10 A / 250VAC'],
              ['线圈功率', '0.36 W'], ['吸合时间', '≤10 ms'], ['电气寿命', '10 万次']],
@@ -415,7 +415,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1035', name: 'TLP521-1 光耦', brand: 'Toshiba', brandCn: '东芝',
-    cat: 'opto', cat2: '光电耦合器', cat3: '晶体管输出型光耦', art: 'dip', pkg: 'DIP-4', mpq: 100, unit: '个',
+    cat: 'opto', cat2: '光电耦合器', cat3: '晶体管输出型光耦', art: 'dip', pkg: 'DIP-4', weight: 0.5, mpq: 100, unit: '个',
     price: 0.48, stock: 96000, sold: 14200, flags: [],
     params: [['类型', '光电晶体管耦合器'], ['隔离电压', '5000 Vrms'], ['CTR', '50 ~ 600%'],
              ['正向电流', '25 mA'], ['集电极电压', '55 V'], ['封装', 'DIP-4']],
@@ -423,7 +423,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1036', name: 'LM7805CT', brand: 'TI', brandCn: '德州仪器',
-    cat: 'power', cat2: '电源管理与稳压', cat3: 'LDO线性稳压器', art: 'to220', pkg: 'TO-220', mpq: 45, unit: '个',
+    cat: 'power', cat2: '电源管理与稳压', cat3: 'LDO线性稳压器', art: 'to220', pkg: 'TO-220', weight: 2, mpq: 45, unit: '个',
     price: 1.20, stock: 86400, sold: 19600, flags: [],
     params: [['类型', '线性稳压 LDO'], ['输出电压', '5.0 V 固定'], ['最大电流', '1.5 A'],
              ['压差', '2 V @ 1A'], ['输入电压', '≤ 35 V'], ['工作温度', '0 ~ +125 ℃']],
@@ -431,7 +431,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1037', name: '0.96 寸 OLED 显示屏 SSD1306', brand: '中景园', brandCn: '中景园电子',
-    cat: 'opto', cat2: '显示面板', cat3: 'OLED显示面板', art: 'oled', pkg: '模块 4Pin', mpq: 100, unit: '个',
+    cat: 'opto', cat2: '显示面板', cat3: 'OLED显示面板', art: 'oled', pkg: '模块 4Pin', weight: 4, mpq: 100, unit: '个',
     price: 8.60, stock: 28600, sold: 6200, flags: ['new'],
     params: [['尺寸', '0.96 英寸'], ['分辨率', '128 × 64'], ['驱动 IC', 'SSD1306'],
              ['接口', 'I2C (4Pin)'], ['供电', '3.3 ~ 5 V'], ['颜色', '白光 / 蓝光可选']],
@@ -439,7 +439,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1038', name: 'TTP223 单键触摸模块', brand: 'Generic', brandCn: '通用',
-    cat: 'module', cat2: '功能模块板', cat3: '其他功能模组', art: 'module', pkg: '模块 3Pin', mpq: 200, unit: '个',
+    cat: 'module', cat2: '功能模块板', cat3: '其他功能模组', art: 'module', pkg: '模块 3Pin', weight: 1.5, mpq: 200, unit: '个',
     price: 1.15, stock: 64200, sold: 9800, flags: [],
     params: [['功能', '单通道电容触摸'], ['供电', '2.0 ~ 5.5 V'], ['输出', '高低电平可选'],
              ['灵敏度', '可调（板载电容）'], ['功耗', '低功耗模式 <3 μA'], ['尺寸', '11×15 mm']],
@@ -447,7 +447,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1039', name: 'SS8050 直插三极管', brand: 'CJ', brandCn: '长电科技',
-    cat: 'discrete', cat2: '晶体管与MOS管', cat3: 'BJT三极管', art: 'dip', pkg: 'TO-92', mpq: 1000, unit: '个',
+    cat: 'discrete', cat2: '晶体管与MOS管', cat3: 'BJT三极管', art: 'dip', pkg: 'TO-92', weight: 0.2, mpq: 1000, unit: '个',
     price: 0.052, stock: 480000, sold: 96000, flags: [],
     params: [['类型', 'NPN 三极管'], ['Vceo', '25 V'], ['Ic', '1.5 A'],
              ['hFE', '120 ~ 400'], ['功耗', '1 W'], ['封装', 'TO-92']],
@@ -455,7 +455,7 @@ const PRODUCTS = [
   },
   {
     id: 'C1040', name: 'NRF24L01+ 2.4G 无线模块', brand: 'Nordic', brandCn: 'Nordic',
-    cat: 'module', cat2: '无线与通信模块', cat3: '射频模组', art: 'module', pkg: '模块 8Pin', mpq: 100, unit: '个',
+    cat: 'module', cat2: '无线与通信模块', cat3: '射频模组', art: 'module', pkg: '模块 8Pin', weight: 3, mpq: 100, unit: '个',
     price: 5.40, stock: 42600, sold: 7400, flags: [],
     params: [['频段', '2.4 GHz ISM'], ['速率', '250k / 1M / 2M bps'], ['通信距离', '开阔 100 m'],
              ['接口', 'SPI'], ['供电', '1.9 ~ 3.6 V'], ['通道数', '125 个可跳频']],

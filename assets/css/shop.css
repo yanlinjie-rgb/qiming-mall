@@ -806,3 +806,21 @@
 .quick-filters input[type="checkbox"] {
   width: 13px; height: 13px; margin: 0; accent-color: var(--orange); cursor: pointer;
 }
+
+/* ---------- 商品页：标题行 + 收藏/分享 ---------- */
+.pd-h1row { display: flex; align-items: flex-start; gap: 16px; }
+.pd-h1row h1 { flex: 1; min-width: 0; }
+.pd-tools { display: flex; gap: 8px; flex-shrink: 0; padding-top: 3px; }
+.ptool {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 12px; font-size: 12.5px; color: var(--text-2);
+  border: 1px solid var(--line); border-radius: var(--r-s); background: #fff;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.ptool:hover { border-color: var(--orange); color: var(--orange); background: #FFFCF8; }
+.ptool.on { border-color: var(--orange); color: var(--orange); background: var(--orange-tint); font-weight: 600; }
+
+@media (max-width: 720px) {
+  .pd-h1row { flex-direction: column; gap: 10px; }
+  .pd-tools { padding-top: 0; }
+}
