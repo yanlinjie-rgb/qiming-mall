@@ -824,3 +824,31 @@
   .pd-h1row { flex-direction: column; gap: 10px; }
   .pd-tools { padding-top: 0; }
 }
+
+/* ---------- 商品图下方提示 ---------- */
+.pd-img-note {
+  font-size: 11.5px; color: var(--text-3); text-align: center;
+  margin-top: 12px; line-height: 1.7;
+}
+
+/* ---------- 规格书预览 ---------- */
+.doc-viewer { border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; background: #525659; }
+.dv-bar { display: flex; align-items: center; gap: 12px; padding: 11px 16px; background: #fff; border-bottom: 1px solid var(--line-2); }
+.dv-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--text); min-width: 0; }
+.dv-title svg { color: var(--navy); flex-shrink: 0; }
+.dv-title span { font-size: 11.5px; font-weight: 400; color: var(--text-3); white-space: nowrap; }
+.dv-ops { margin-left: auto; display: flex; gap: 8px; flex-shrink: 0; }
+.dv-ops .btn { display: inline-flex; align-items: center; gap: 6px; }
+.dv-frame { display: block; width: 100%; height: 720px; border: 0; background: #525659; }
+.doc-viewer:fullscreen { border-radius: 0; border: 0; background: #525659; }
+.doc-viewer:fullscreen .dv-bar { background: #2B2F33; border-bottom-color: #3C4146; }
+.doc-viewer:fullscreen .dv-title { color: #fff; }
+.doc-viewer:fullscreen .dv-title svg { color: #9CC3EA; }
+.doc-viewer:fullscreen .dv-title span { color: #98A2AE; }
+.doc-viewer:fullscreen .dv-frame { height: calc(100vh - 56px); }
+
+@media (max-width: 720px) {
+  .dv-frame { height: 460px; }
+  .dv-bar { flex-wrap: wrap; }
+  .dv-ops { margin-left: 0; width: 100%; }
+}

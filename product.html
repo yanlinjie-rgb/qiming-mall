@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261401">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261401">
+<link rel="stylesheet" href="assets/css/style.css?v=20261421">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261421">
 </head>
 <body data-page="products">
 
@@ -22,9 +22,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261401"></script>
-<script src="assets/js/cloud.js?v=20261401"></script>
-<script src="assets/js/app.js?v=20261401"></script>
+<script src="assets/js/data.js?v=20261421"></script>
+<script src="assets/js/cloud.js?v=20261421"></script>
+<script src="assets/js/app.js?v=20261421"></script>
 <script>
 /* ---------- 取商品 ---------- */
 const pid = new URLSearchParams(location.search).get('id');
@@ -145,6 +145,7 @@ $('#app').innerHTML += `
           + `<div class="t" data-k="1" title="封装尺寸图">${pkgSVG(P0)}</div>`
         : `<div class="t on" data-k="0">${artSVG(P0.art)}</div><div class="t" data-k="1">${pkgSVG(P0)}</div>`}
     </div>
+    <div class="pd-img-note">注：图像仅供参考，请参阅产品规格</div>
   </div>
 
   <!-- 信息 -->
@@ -185,11 +186,6 @@ $('#app').innerHTML += `
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 11v5M9.8 14l2.2 2.2 2.2-2.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         数据手册 Datasheet
         <b>PDF</b>
-      </a>
-      <span class="sep2"></span>
-      <a class="doc-link plain" href="javascript:;" onclick="showTab(5)">
-        全部技术文档（4）
-        <svg width="12" height="12" viewBox="0 0 10 10" fill="none"><path d="M3.5 1.5L7 5l-3.5 3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
     </div>
 
@@ -241,9 +237,7 @@ $('#app').innerHTML += `
   <div class="tabs" id="pd-tabs">
     <button class="on" data-t="0">商品详情</button>
     <button data-t="1">技术参数</button>
-    <button data-t="2">封装与包装</button>
-    <button data-t="3">常见问题</button>
-    <button data-t="4">技术文档</button>
+    <button data-t="2">规格书</button>
   </div>
   <div class="pd-content" id="pd-content"></div>
 </div>
@@ -275,53 +269,49 @@ const TAB_HTML = [
      <tr><th>环保属性</th><td>RoHS  compliant</td></tr>
    </table>`,
 
-  `<h3>封装信息</h3>
-   <p>本商品封装为 <b>${P0.pkg}</b>。PCB 设计时请以原厂最新数据手册中的推荐焊盘尺寸（Land Pattern）为准，注意焊盘长度、宽度与间距公差，避免出现立碑、连锡或虚焊。</p>
-   <div style="max-width:340px;margin:18px 0">${pkgSVG(P0)}</div>
-   <h3>包装方式</h3>
-   <p>标准包装：${P0.mpq} ${P0.unit} / 盘（卷带编带），适合自动贴片机生产。小批量订单按数量分装于防静电袋，附标签注明型号、批次与数量。</p>
-   <h3>存储建议</h3>
-   <p>未开封状态下建议存放于温度 5~30℃、相对湿度 &lt;60% RH 的环境中。MSL 等级较高的器件开封后请在规定时间内完成回流焊，超期需按规范烘烤。</p>`,
-
-  `<h3>常见问题</h3>
-   <dl>
-     <div class="faq-item"><dt><span class="q">Q</span>1 只也卖吗？</dt><dd>可以。全站支持一件起订、拆零供应，研发打样无需整盘采购。小批量按防静电袋分装。</dd></div>
-     <div class="faq-item"><dt><span class="q">Q</span>价格是否含税？能开专票吗？</dt><dd>页面展示均为含税单价。下单时选择"增值税专用发票"并填写开票信息，出货后 3 个工作日内开具。</dd></div>
-     <div class="faq-item"><dt><span class="q">Q</span>怎么确认是原厂正品？</dt><dd>所有物料来自原厂或授权代理渠道，可提供 COC（合格证明）与批次追溯信息。若检测为非正品，假一赔十。</dd></div>
-     <div class="faq-item"><dt><span class="q">Q</span>下单后多久发货？</dt><dd>深圳仓现货，工作日 16:00 前下单当天发出，16:00 后顺延至下一工作日。默认顺丰，满 ¥99 包邮。</dd></div>
-     <div class="faq-item"><dt><span class="q">Q</span>能帮忙确认这个型号能不能替代我板子上的料吗？</dt><dd>可以。把原型号、封装截图和板子上的实际工作条件发给工程师，我们会逐项比对电压、电流、引脚定义与温度等级后给出结论。</dd></div>
-   </dl>`,
-
-  `<h3>技术文档</h3>
-   <p>以下资料由启明芯城整理提供。数据手册为原厂发布版本的镜像，<b>设计定型前请以原厂官网最新版本为准</b>；封装图纸与认证文件可联系在线客服索取加盖公章的正式版。</p>
-   <table class="doc-table">
-     <tr><th>文档名称</th><th>类型</th><th>语言</th><th>版本</th><th>大小</th><th>操作</th></tr>
-     <tr>
-       <td><b>${P0.name} Datasheet</b></td><td>数据手册</td><td>英文</td><td>Rev.A</td><td>PDF</td>
-       <td><a class="doc-dl" href="assets/docs/${P0.id}.pdf" download="${P0.name}_Datasheet.pdf">下载</a><span class="sep3">|</span><a href="assets/docs/${P0.id}.pdf" target="_blank" rel="noopener">在线预览</a></td>
-     </tr>
-     <tr>
-       <td>${P0.name} 封装图纸（Package Drawing）</td><td>封装图纸</td><td>英文</td><td>Rev.A</td><td>PDF</td>
-       <td><a href="javascript:;" onclick="toast('封装图纸请联系在线客服索取','')">申请</a></td>
-     </tr>
-     <tr>
-       <td>RoHS 符合性声明（CoC）</td><td>认证文件</td><td>中/英</td><td>—</td><td>PDF</td>
-       <td><a href="javascript:;" onclick="toast('RoHS 声明随货可提供，也可联系客服先行索取','')">申请</a></td>
-     </tr>
-     <tr>
-       <td>${P0.cat3 || P0.cat2} 选型与应用建议</td><td>应用笔记</td><td>中文</td><td>—</td><td>在线</td>
-       <td><a href="javascript:;" onclick="toast('应用笔记整理中，可先咨询工程师','')">查看</a></td>
-     </tr>
-   </table>
-   <div class="doc-note">
+  `<div class="doc-viewer" id="doc-viewer">
+     <div class="dv-bar">
+       <div class="dv-title">
+         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 13h7M8.5 16.5h4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+         ${P0.name} 规格书
+         <span>PDF · 原厂发布版</span>
+       </div>
+       <div class="dv-ops">
+         <a class="btn btn-sm btn-ghost" href="assets/docs/${P0.id}.pdf" download="${P0.name}_Datasheet.pdf">
+           <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 4v10M8.4 10.6L12 14.2l3.6-3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17.5v1.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-1.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+           下载
+         </a>
+         <button class="btn btn-sm btn-primary" onclick="fsDoc()">
+           <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 4H4v5M15 4h5v5M15 20h5v-5M9 20H4v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+           全屏查看
+         </button>
+       </div>
+     </div>
+     <iframe class="dv-frame" id="dv-frame" src="assets/docs/${P0.id}.pdf#view=FitH&navpanes=0" title="${P0.name} 规格书"></iframe>
+   </div>
+   <div class="doc-note" style="margin-top:14px">
      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4M8 4.6v.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-     <span>本站数据手册仅供选型参考。批量采购前，请向业务确认物料批次、生产年份与包装形式。</span>
+     <span>规格书为原厂发布版本镜像，<b>设计定型前请以原厂官网最新版为准</b>；需要加盖公章的正式版请联系在线客服。</span>
    </div>`
 ];
 
 function showTab(i) {
   $$('#pd-tabs button').forEach((b, k) => b.classList.toggle('on', k === i));
   $('#pd-content').innerHTML = TAB_HTML[i];
+}
+function fsDoc() {
+  const el = document.getElementById('doc-viewer');
+  if (!el) return;
+  if (document.fullscreenElement) { document.exitFullscreen(); return; }
+  const frame = document.getElementById('dv-frame');
+  const url = frame ? frame.getAttribute('src') : '';
+  const fallback = () => { if (url) window.open(url, '_blank'); };
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) { fallback(); return; }
+  try {
+    const p = req.call(el);
+    if (p && typeof p.catch === 'function') p.catch(fallback);
+  } catch (e) { fallback(); }
 }
 showTab(0);
 $$('#pd-tabs button').forEach((b) => b.addEventListener('click', () => showTab(+b.dataset.t)));
