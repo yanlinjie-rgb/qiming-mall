@@ -8,12 +8,13 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261351">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261351">
-<link rel="stylesheet" href="assets/css/trade.css?v=20261351">
+<link rel="stylesheet" href="assets/css/style.css?v=20261381">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261381">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261381">
 <style>
   .ov-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
-  .ov { background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); padding: 16px 18px; }
+  .ov { background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); padding: 16px 18px; cursor: pointer; transition: border-color .15s; }
+  .ov:hover { border-color: #C6D4E6; }
   .ov span { font-size: 12px; color: var(--text-3); }
   .ov b { display: block; font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--navy); margin-top: 4px; }
   .ov b i { font-style: normal; font-size: 12px; color: var(--text-3); font-weight: 400; margin-left: 2px; }
@@ -37,71 +38,91 @@
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.6" stroke="#fff" stroke-width="1.7"/><path d="M4.5 20c.6-4 3.6-6 7.5-6s6.9 2 7.5 6" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>
         </div>
         <b id="mem-name">138****8000</b>
-        <span>金牌会员 · 积分 2,860</span>
+        <span id="mem-sub">金牌会员 · 积分 2,860</span>
       </div>
-      <nav class="member-menu">
-        <div class="grp">交易管理</div>
-        <a href="javascript:;" class="on">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="4" y="3.5" width="16" height="17" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          我的订单
-        </a>
-        <a href="javascript:;" onclick="toast('演示环境：售后工单待接入')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 1 1-3.2-6.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M21 4v5h-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          退换 / 售后
-        </a>
-        <div class="grp">资料管理</div>
-        <a href="javascript:;" onclick="toast('演示环境：地址管理待接入')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="1.6"/></svg>
-          收货地址
-        </a>
-        <a href="javascript:;" id="invoice">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M5 3.5h14v17l-2.3-1.6-2.3 1.6-2.4-1.6-2.3 1.6L7.3 19 5 20.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8h7M8.5 12h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          发票管理
-        </a>
-        <a href="javascript:;" onclick="toast('演示环境：资料修改待接入')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.6"/><path d="M5 20c.6-3.8 3.4-5.6 7-5.6s6.4 1.8 7 5.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          账户资料
-        </a>
-        <div class="grp">其他</div>
-        <a href="index.html#bom">BOM 配单记录</a>
-        <a href="login.html" onclick="localStorage.removeItem('qs_user')">退出登录</a>
+      <nav class="member-menu" id="mem-menu">
+        <div class="grp">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.7"/><path d="M5 20c.6-3.8 3.4-5.6 7-5.6s6.4 1.8 7 5.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          账号中心
+        </div>
+        <div class="m2">
+          <a href="#/profile" data-p="profile">账户资料</a>
+          <a href="#/address" data-p="address">收货地址</a>
+        </div>
+
+        <div class="grp">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><rect x="4" y="3.5" width="16" height="17" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          交易管理
+        </div>
+        <div class="m2">
+          <a href="#/orders" data-p="orders">我的订单</a>
+          <a href="#/aftersale" data-p="aftersale">退换 / 售后</a>
+        </div>
+
+        <div class="grp">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 3.5h14v17l-2.3-1.6-2.3 1.6-2.4-1.6-2.3 1.6L7.3 19 5 20.5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 8h7M8.5 12h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          发票中心
+        </div>
+        <div class="m2">
+          <a href="#/invoice" data-p="invoice">我的发票</a>
+          <a href="#/invoice?t=info" data-p="invoice-info">开票资料</a>
+        </div>
+
+        <div class="grp">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          更多服务
+        </div>
+        <div class="m2">
+          <a href="index.html#bom">BOM 配单记录</a>
+          <a href="javascript:;" onclick="logout()">退出登录</a>
+        </div>
       </nav>
     </aside>
 
     <!-- 内容 -->
-    <div>
-      <div class="ov-grid" id="ov-grid"></div>
-      <div class="otabs" id="otabs">
-        <button class="on" data-s="全部">全部订单</button>
-        <button data-s="待付款">待付款</button>
-        <button data-s="待发货">待发货</button>
-        <button data-s="待收货">待收货</button>
-        <button data-s="已完成">已完成</button>
-      </div>
-      <div id="order-list"></div>
-    </div>
+    <div id="view"></div>
   </div>
 </main>
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261351"></script>
-<script src="assets/js/cloud.js?v=20261351"></script>
-<script src="assets/js/app.js?v=20261351"></script>
+<!-- 通用弹层 -->
+<div class="m-modal" id="m-modal">
+  <div class="box">
+    <h4 id="mm-title">标题</h4>
+    <div class="bd" id="mm-body"></div>
+    <div class="ft" id="mm-foot"></div>
+  </div>
+</div>
+
+<script src="assets/js/data.js?v=20261381"></script>
+<script src="assets/js/cloud.js?v=20261381"></script>
+<script src="assets/js/app.js?v=20261381"></script>
 <script>
-/* ---------- 用户 ---------- */
+/* ========== 基础工具 ========== */
+function E(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function prod(id) { return (typeof findProduct === 'function' ? findProduct(id) : null) || null; }
+function goProduct(id) {
+  const p = prod(id);
+  if (!p) { toast('该商品已下架'); return; }
+  location.href = 'product.html?id=' + encodeURIComponent(id);
+}
+function logout() {
+  localStorage.removeItem('qs_user');
+  location.href = 'login.html';
+}
+
+/* ========== 数据 ========== */
 const u = localStorage.getItem('qs_user');
 if (u) $('#mem-name').textContent = u.replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
 
-/* ---------- 订单数据 ---------- */
 const MOCK_ORDERS = [
   {
     no: 'QS202612030018', time: '2026-12-03 10:24', status: '待发货',
     payName: '微信支付', shipName: '顺丰标准快递',
-    items: [
-      { id: 'C1001', qty: 10, sum: 58.5 },
-      { id: 'C1023', qty: 200, sum: 8.1 }
-    ]
+    items: [{ id: 'C1001', qty: 10, sum: 58.5 }, { id: 'C1023', qty: 200, sum: 8.1 }]
   },
   {
     no: 'QS202611300126', time: '2026-11-30 16:08', status: '待收货',
@@ -119,59 +140,130 @@ let orders = JSON.parse(localStorage.getItem('qs_orders') || '[]')
   .concat(MOCK_ORDERS)
   .map((o) => ({ ...o, pay: o.pay != null ? o.pay : o.items.reduce((s, x) => s + x.sum, 0) }));
 
-let curS = '全部';
+let addrs = JSON.parse(localStorage.getItem('qs_addrs') || 'null') || [
+  { id: 'A1', name: '张工', tel: '13800138000', company: '深圳市欧朋洋电子科技有限公司',
+    region: '广东省 深圳市 福田区', detail: '华强北路 1002 号 赛格广场 12 楼 A1201', zip: '518031', def: true }
+];
+let aftersales = JSON.parse(localStorage.getItem('qs_aftersales') || '[]');
+let invInfo = JSON.parse(localStorage.getItem('qs_invinfo') || 'null') || {
+  type: '企业', title: '深圳市欧朋洋电子科技有限公司', tax: '91440300MA5XXXXX0X',
+  bank: '招商银行深圳分行营业部', acct: '7559 1234 5678 901',
+  addr: '广东省深圳市福田区华强北路 1002 号赛格广场 12 楼', tel: '0755-8888 6666'
+};
+let profile = JSON.parse(localStorage.getItem('qs_profile') || 'null') || {
+  phone: u || '13800138000', company: '深圳市欧朋洋电子科技有限公司', contact: '张工', email: ''
+};
 
-function renderOverview() {
-  const all = orders;
-  const waitPay = all.filter((o) => o.status === '待付款').length;
-  const waitSend = all.filter((o) => o.status === '待发货').length;
-  const waitRecv = all.filter((o) => o.status === '待收货').length;
-  const spent = all.reduce((s, o) => s + o.pay, 0);
-  $('#ov-grid').innerHTML = `
-    <div class="ov"><span>待付款</span><b>${waitPay}<i>笔</i></b></div>
-    <div class="ov"><span>待发货</span><b>${waitSend}<i>笔</i></b></div>
-    <div class="ov"><span>待收货</span><b>${waitRecv}<i>笔</i></b></div>
-    <div class="ov"><span>累计采购金额</span><b style="color:var(--orange)">¥${money(spent)}</b></div>`;
+const save = {
+  addrs: () => localStorage.setItem('qs_addrs', JSON.stringify(addrs)),
+  as: () => localStorage.setItem('qs_aftersales', JSON.stringify(aftersales)),
+  inv: () => localStorage.setItem('qs_invinfo', JSON.stringify(invInfo)),
+  pf: () => localStorage.setItem('qs_profile', JSON.stringify(profile))
+};
+
+/* ========== 弹层 ========== */
+function openModal(title, body, foot) {
+  $('#mm-title').textContent = title;
+  $('#mm-body').innerHTML = body;
+  $('#mm-foot').innerHTML = foot;
+  $('#m-modal').classList.add('on');
+}
+function closeModal() { $('#m-modal').classList.remove('on'); }
+$('#m-modal').addEventListener('click', (e) => { if (e.target.id === 'm-modal') closeModal(); });
+
+/* ========== 路由 ========== */
+let curS = '全部';
+let invTab = 'rec';
+
+function route() {
+  const raw = location.hash.replace(/^#\/?/, '') || 'orders';
+  const [page, qs] = raw.split('?');
+  const q = new URLSearchParams(qs || '');
+  $$('#mem-menu a').forEach((a) => a.classList.remove('on'));
+  const map = { orders: renderOrders, aftersale: renderAfterSale, address: renderAddress, invoice: renderInvoice, profile: renderProfile };
+  const fn = map[page] || renderOrders;
+  let key = page;
+  if (page === 'invoice' && q.get('t') === 'info') key = 'invoice-info';
+  const link = document.querySelector(`#mem-menu a[data-p="${key}"]`);
+  if (link) link.classList.add('on');
+  fn(q);
+  window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+}
+
+/* ========== 1. 我的订单 ========== */
+function itemRow(it) {
+  const p = prod(it.id);
+  const name = p ? p.name : '商品已下架';
+  const spec = p ? `${p.brand} ${p.brandCn || ''} · ${p.pkg} · ${p.mpq} ${p.unit}/盘` : `商品编号 ${it.id}`;
+  const unit = it.qty ? it.sum / it.qty : 0;
+  return `
+    <div class="oi" ${p ? `onclick="goProduct('${it.id}')"` : ''} title="${p ? '查看商品详情' : ''}">
+      <div class="oi-th">${p ? artSVG(p.art) : '<svg width="40" viewBox="0 0 24 24" fill="none"><rect x="5" y="5" width="14" height="14" rx="2" stroke="#C6CDD6" stroke-width="1.4"/><path d="M9 12h6" stroke="#C6CDD6" stroke-width="1.4" stroke-linecap="round"/></svg>'}</div>
+      <div class="oi-name">
+        <b>${E(name)}</b>
+        <span>${E(spec)}</span>
+      </div>
+      <div class="oi-qty">¥${money(unit)} × ${it.qty}</div>
+      <div class="oi-sum">¥${money(it.sum)}</div>
+      <div class="oi-go">${p ? '›' : ''}</div>
+    </div>`;
 }
 
 function renderOrders() {
+  const waitPay = orders.filter((o) => o.status === '待付款').length;
+  const waitSend = orders.filter((o) => o.status === '待发货').length;
+  const waitRecv = orders.filter((o) => o.status === '待收货').length;
+  const spent = orders.reduce((s, o) => s + o.pay, 0);
+
+  const ov = `
+    <div class="ov-grid">
+      <div class="ov" onclick="setTab('待付款')"><span>待付款</span><b>${waitPay}<i>笔</i></b></div>
+      <div class="ov" onclick="setTab('待发货')"><span>待发货</span><b>${waitSend}<i>笔</i></b></div>
+      <div class="ov" onclick="setTab('待收货')"><span>待收货</span><b>${waitRecv}<i>笔</i></b></div>
+      <div class="ov"><span>累计采购金额</span><b style="color:var(--orange)">¥${money(spent)}</b></div>
+    </div>`;
+
   const list = curS === '全部' ? orders : orders.filter((o) => o.status === curS);
+  let body;
   if (!list.length) {
-    $('#order-list').innerHTML = `<div class="panel empty" style="padding:56px 20px">
-      <h4>暂无${curS === '全部' ? '' : curS}订单</h4><p>去挑点料吧，满 ¥99 免运费。</p>
+    body = `<div class="m-panel empty" style="padding:56px 20px;text-align:center">
+      <h4 style="font-size:15px;font-weight:600">暂无${curS === '全部' ? '' : curS}订单</h4>
+      <p style="font-size:13px;color:var(--text-3);margin-top:8px">去挑点料吧，满 ¥99 免运费。</p>
       <div style="margin-top:16px"><a class="btn btn-primary" href="products.html">去逛逛</a></div></div>`;
-    return;
-  }
-  $('#order-list').innerHTML = list.map((o) => {
-    const first = findProduct(o.items[0].id) || PRODUCTS[0];
-    const totalQty = o.items.reduce((s, x) => s + x.qty, 0);
-    const acts = {
-      '待付款': ['立即付款', '取消订单'],
-      '待发货': ['提醒发货', '申请退款'],
-      '待收货': ['查看物流', '确认收货'],
-      '已完成': ['再次购买', '申请开票']
-    }[o.status] || [];
-    return `
-      <div class="order-card">
-        <div class="order-head">
-          <span>订单号 <b>${o.no}</b></span>
-          <span>${o.time}</span>
-          <span class="stat ${o.status === '已完成' ? 'done' : ''}">${o.status}</span>
-        </div>
-        <div class="order-body">
-          <div class="th">${artSVG(first.art)}</div>
-          <div class="info">
-            <b>${first.name}${o.items.length > 1 ? ` 等 ${o.items.length} 种商品` : ''}</b>
-            <span>${o.items.map((x) => (findProduct(x.id) || {}).name + ' × ' + x.qty).join('；')}</span>
+  } else {
+    body = list.map((o) => {
+      const totalQty = o.items.reduce((s, x) => s + x.qty, 0);
+      const acts = {
+        '待付款': ['立即付款', '取消订单'],
+        '待发货': ['提醒发货', '申请退款'],
+        '待收货': ['查看物流', '确认收货'],
+        '已完成': ['再次购买', '申请开票']
+      }[o.status] || [];
+      return `
+        <div class="order-card">
+          <div class="order-head">
+            <span>订单号 <b>${o.no}</b></span>
+            <span>${o.time}</span>
+            <span class="stat ${o.status === '已完成' ? 'done' : ''}">${o.status}</span>
           </div>
-          <div class="amt">¥${money(o.pay)}<span>共 ${totalQty} 件 · ${o.payName}</span></div>
-        </div>
-        <div class="order-foot">
-          ${acts.map((a, i) => `<button class="btn btn-sm ${i === 0 ? 'btn-line-orange' : 'btn-ghost'}" onclick="orderAct('${a}','${o.no}')">${a}</button>`).join('')}
-        </div>
-      </div>`;
-  }).join('');
+          ${o.items.map(itemRow).join('')}
+          <div class="order-foot">
+            <div class="sum">共 ${totalQty} 件 · ${o.payName} · 合计<b>¥${money(o.pay)}</b></div>
+            ${acts.map((a, i) => `<button class="btn btn-sm ${i === 0 ? 'btn-line-orange' : 'btn-ghost'}" onclick="event.stopPropagation();orderAct('${a}','${o.no}')">${a}</button>`).join('')}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  $('#view').innerHTML = ov + `
+    <div class="otabs" id="otabs">
+      ${['全部', '待付款', '待发货', '待收货', '已完成'].map((s) =>
+        `<button class="${s === curS ? 'on' : ''}" onclick="setTab('${s}')">${s === '全部' ? '全部订单' : s}</button>`).join('')}
+    </div>
+    <div id="order-list">${body}</div>`;
 }
+
+function setTab(s) { curS = s; renderOrders(); }
 
 function orderAct(a, no) {
   if (a === '再次购买') {
@@ -180,18 +272,312 @@ function orderAct(a, no) {
     return toast('已加入购物车', 'ok');
   }
   if (a === '确认收货') { toast('已确认收货，感谢支持', 'ok'); return; }
+  if (a === '申请退款') { location.hash = '#/aftersale?new=' + no; return; }
+  if (a === '申请开票') { location.hash = '#/invoice'; return; }
   toast(`演示环境：「${a}」将在后台管理系统中处理`);
 }
 
-$$('#otabs button').forEach((b) => b.addEventListener('click', () => {
-  $$('#otabs button').forEach((x) => x.classList.remove('on'));
-  b.classList.add('on');
-  curS = b.dataset.s;
-  renderOrders();
-}));
+/* ========== 2. 退换 / 售后 ========== */
+function renderAfterSale(q) {
+  const newNo = q ? q.get('new') : null;
+  const listHtml = aftersales.length ? aftersales.map((a) => `
+    <div class="as-item">
+      <div class="top">
+        <b>${E(a.no)}</b>
+        <span>${E(a.time)}</span>
+        <span>订单 ${E(a.order)}</span>
+        <span class="st ${a.status === '已完成' ? 'done' : ''}">${E(a.status)}</span>
+      </div>
+      <div style="margin-top:8px;font-size:13px;color:var(--text-2)">
+        ${E(a.type)} · ${E(a.reason)}${a.note ? ' · ' + E(a.note) : ''}
+      </div>
+    </div>`).join('') : `
+    <div class="empty" style="padding:56px 20px;text-align:center">
+      <h4 style="font-size:15px;font-weight:600">暂无售后记录</h4>
+      <p style="font-size:13px;color:var(--text-3);margin-top:8px">订单里点「申请退款」就能发起售后。</p>
+      <div style="margin-top:16px"><a class="btn btn-ghost" href="#/orders">去看我的订单</a></div>
+    </div>`;
 
-renderOverview();
-renderOrders();
+  $('#view').innerHTML = `
+    <div class="m-panel">
+      <div class="m-head">
+        <h3>退换 / 售后</h3>
+        <div class="r"><button class="btn btn-sm btn-line-orange" onclick="newAfterSale()">发起售后</button></div>
+      </div>
+      <div class="m-body">${listHtml}</div>
+    </div>`;
+
+  if (newNo) newAfterSale(newNo);
+}
+
+function newAfterSale(orderNo) {
+  const opts = ['商品质量问题', '发错货 / 漏发', '型号拍错想换', '不想要了（7 天无理由）', '其他'];
+  openModal('申请售后',
+    `<div class="fld"><label>订单号</label>
+       <input class="input" id="as-order" value="${E(orderNo || '')}" placeholder="如 QS202612030018"></div>
+     <div class="fld"><label>售后类型</label>
+       <select class="input" id="as-type">
+         <option>仅退款</option><option>退货退款</option><option>换货</option>
+       </select></div>
+     <div class="fld"><label>售后原因</label>
+       <select class="input" id="as-reason">${opts.map((o) => `<option>${o}</option>`).join('')}</select></div>
+     <div class="fld"><label>补充说明（选填）</label>
+       <textarea class="input" id="as-note" rows="3" placeholder="描述一下具体情况，方便客服处理"></textarea></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="submitAfterSale()">提交申请</button>`);
+}
+
+function submitAfterSale() {
+  const order = $('#as-order').value.trim();
+  if (!order) { toast('请填写订单号'); return; }
+  aftersales.unshift({
+    no: 'AS' + Date.now().toString().slice(-10),
+    order, type: $('#as-type').value, reason: $('#as-reason').value,
+    note: $('#as-note').value.trim(), status: '待审核',
+    time: new Date().toLocaleString('zh-CN', { hour12: false })
+  });
+  save.as();
+  closeModal();
+  toast('售后申请已提交，客服会在 1 个工作日内联系你', 'ok');
+  location.hash = '#/aftersale';
+  renderAfterSale();
+}
+
+/* ========== 3. 收货地址 ========== */
+function renderAddress() {
+  const cards = addrs.map((a) => `
+    <div class="addr-card ${a.def ? 'def' : ''}">
+      ${a.def ? '<span class="tag">默认</span>' : ''}
+      <div class="nm">${E(a.name)}<span>${E(a.tel)}</span></div>
+      <div class="ad">${E(a.company || '')}<br>${E(a.region)} ${E(a.detail)}${a.zip ? ' · ' + E(a.zip) : ''}</div>
+      <div class="ops">
+        <a href="javascript:;" onclick="editAddr('${a.id}')">编辑</a>
+        ${a.def ? '' : `<a href="javascript:;" onclick="setDefaultAddr('${a.id}')">设为默认</a>`}
+        <a href="javascript:;" onclick="delAddr('${a.id}')">删除</a>
+      </div>
+    </div>`).join('');
+
+  $('#view').innerHTML = `
+    <div class="m-panel">
+      <div class="m-head">
+        <h3>收货地址</h3>
+        <div class="r"><button class="btn btn-sm btn-line-orange" onclick="editAddr('')">新增地址</button></div>
+      </div>
+      <div class="m-body">
+        <div class="addr-grid">
+          ${cards}
+          <div class="addr-add" onclick="editAddr('')">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            新增收货地址
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function editAddr(id) {
+  const a = addrs.find((x) => x.id === id) || { name: '', tel: '', company: '', region: '', detail: '', zip: '', def: false };
+  openModal(id ? '编辑地址' : '新增地址',
+    `<div class="fld"><label>收货人 <span style="color:#E24B4A">*</span></label>
+       <input class="input" id="ad-name" value="${E(a.name)}" placeholder="姓名"></div>
+     <div class="fld"><label>手机号 <span style="color:#E24B4A">*</span></label>
+       <input class="input" id="ad-tel" value="${E(a.tel)}" placeholder="11 位手机号"></div>
+     <div class="fld"><label>公司名称（选填）</label>
+       <input class="input" id="ad-company" value="${E(a.company)}" placeholder="发票/签收用"></div>
+     <div class="fld"><label>所在地区 <span style="color:#E24B4A">*</span></label>
+       <input class="input" id="ad-region" value="${E(a.region)}" placeholder="如 广东省 深圳市 福田区"></div>
+     <div class="fld"><label>详细地址 <span style="color:#E24B4A">*</span></label>
+       <textarea class="input" id="ad-detail" rows="2" placeholder="街道、门牌号、楼层房间号">${E(a.detail)}</textarea></div>
+     <div class="fld"><label>邮编（选填）</label>
+       <input class="input" id="ad-zip" value="${E(a.zip)}" placeholder="518031"></div>
+     <label style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text-2)">
+       <input type="checkbox" id="ad-def" ${a.def ? 'checked' : ''} style="width:auto;accent-color:var(--orange)"> 设为默认收货地址
+     </label>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="saveAddr('${id || ''}')">保存</button>`);
+}
+
+function saveAddr(id) {
+  const v = (k) => $('#' + k).value.trim();
+  if (!v('ad-name')) return toast('请填写收货人');
+  if (!/^1\d{10}$/.test(v('ad-tel'))) return toast('手机号格式不对');
+  if (!v('ad-region') || !v('ad-detail')) return toast('请填写完整地址');
+  const isDef = $('#ad-def').checked;
+  if (isDef) addrs.forEach((x) => (x.def = false));
+  if (id) {
+    Object.assign(addrs.find((x) => x.id === id), {
+      name: v('ad-name'), tel: v('ad-tel'), company: v('ad-company'),
+      region: v('ad-region'), detail: v('ad-detail'), zip: v('ad-zip'), def: isDef
+    });
+  } else {
+    addrs.push({
+      id: 'A' + Date.now().toString().slice(-6), name: v('ad-name'), tel: v('ad-tel'),
+      company: v('ad-company'), region: v('ad-region'), detail: v('ad-detail'),
+      zip: v('ad-zip'), def: isDef || addrs.length === 0
+    });
+  }
+  save.addrs();
+  closeModal();
+  toast('地址已保存', 'ok');
+  renderAddress();
+}
+
+function setDefaultAddr(id) {
+  addrs.forEach((x) => (x.def = x.id === id));
+  save.addrs();
+  toast('已设为默认地址', 'ok');
+  renderAddress();
+}
+
+function delAddr(id) {
+  if (!confirm('确定删除这个收货地址？')) return;
+  addrs = addrs.filter((x) => x.id !== id);
+  if (addrs.length && !addrs.some((x) => x.def)) addrs[0].def = true;
+  save.addrs();
+  toast('已删除', 'ok');
+  renderAddress();
+}
+
+/* ========== 4. 发票 ========== */
+function renderInvoice(q) {
+  if (q && q.get('t') === 'info') invTab = 'info';
+  const doneOrders = orders.filter((o) => o.status === '已完成');
+  const recRows = doneOrders.map((o) => `
+    <tr>
+      <td><b>${o.no}</b></td>
+      <td>${o.time.slice(0, 10)}</td>
+      <td>${E(invInfo.type)} · ${E(invInfo.title)}</td>
+      <td style="font-family:var(--mono)">¥${money(o.pay)}</td>
+      <td style="color:var(--down)">已开票</td>
+      <td><a href="javascript:;" onclick="toast('演示环境：电子发票下载待接入')" style="color:var(--navy)">下载</a></td>
+    </tr>`).join('');
+
+  const tabs = `
+    <div class="m-tabs">
+      <button class="${invTab === 'rec' ? 'on' : ''}" onclick="invTab='rec';renderInvoice()">开票记录</button>
+      <button class="${invTab === 'info' ? 'on' : ''}" onclick="invTab='info';renderInvoice()">开票资料</button>
+    </div>`;
+
+  const body = invTab === 'info' ? `
+    <div class="m-panel">
+      <div class="m-head"><h3>开票资料</h3>
+        <div class="r"><button class="btn btn-sm btn-line-orange" onclick="editInv()">修改</button></div></div>
+      <div class="m-body">
+        <div class="inv-block">
+          <div class="fr"><label>发票类型</label><div class="val">${E(invInfo.type)}增值税普通发票</div></div>
+          <div class="fr"><label>纳税人识别号</label><div class="val" style="font-family:var(--mono)">${E(invInfo.tax)}</div></div>
+          <div class="fr" style="grid-column:1/-1"><label>企业名称</label><div class="val">${E(invInfo.title)}</div></div>
+          <div class="fr"><label>开户银行</label><div class="val">${E(invInfo.bank)}</div></div>
+          <div class="fr"><label>银行账号</label><div class="val" style="font-family:var(--mono)">${E(invInfo.acct)}</div></div>
+          <div class="fr" style="grid-column:1/-1"><label>注册地址</label><div class="val">${E(invInfo.addr)}</div></div>
+          <div class="fr"><label>注册电话</label><div class="val">${E(invInfo.tel)}</div></div>
+        </div>
+        <p style="font-size:12px;color:var(--text-3);margin-top:16px">开票资料保存后，下单时可直接选择开票，无需重复填写。</p>
+      </div>
+    </div>` : `
+    <div class="m-panel">
+      <div class="m-head"><h3>开票记录</h3>
+        <div class="r"><a class="btn btn-sm btn-ghost" href="#/invoice?t=info">开票资料</a></div></div>
+      <div class="m-body" style="padding:0">
+        ${recRows ? `<table class="rec-tb">
+          <thead><tr><th>订单号</th><th>开票日期</th><th>抬头</th><th>金额</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody>${recRows}</tbody></table>`
+        : `<div class="empty" style="padding:56px 20px;text-align:center">
+             <h4 style="font-size:15px;font-weight:600">暂无开票记录</h4>
+             <p style="font-size:13px;color:var(--text-3);margin-top:8px">订单完成后可申请开票。</p>
+             <div style="margin-top:16px"><a class="btn btn-ghost" href="#/orders">去看我的订单</a></div></div>`}
+      </div>
+    </div>`;
+
+  $('#view').innerHTML = tabs + body;
+}
+
+function editInv() {
+  openModal('修改开票资料',
+    `<div class="fld"><label>发票类型</label>
+       <select class="input" id="iv-type"><option ${invInfo.type === '企业' ? 'selected' : ''}>企业</option><option ${invInfo.type === '个人' ? 'selected' : ''}>个人</option></select></div>
+     <div class="fld"><label>企业名称</label><input class="input" id="iv-title" value="${E(invInfo.title)}"></div>
+     <div class="fld"><label>纳税人识别号</label><input class="input" id="iv-tax" value="${E(invInfo.tax)}"></div>
+     <div class="fld"><label>开户银行</label><input class="input" id="iv-bank" value="${E(invInfo.bank)}"></div>
+     <div class="fld"><label>银行账号</label><input class="input" id="iv-acct" value="${E(invInfo.acct)}"></div>
+     <div class="fld"><label>注册地址</label><input class="input" id="iv-addr" value="${E(invInfo.addr)}"></div>
+     <div class="fld"><label>注册电话</label><input class="input" id="iv-tel" value="${E(invInfo.tel)}"></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="saveInv()">保存</button>`);
+}
+
+function saveInv() {
+  const v = (k) => $('#' + k).value.trim();
+  if (!v('iv-title')) return toast('请填写企业名称');
+  invInfo = {
+    type: v('iv-type'), title: v('iv-title'), tax: v('iv-tax'), bank: v('iv-bank'),
+    acct: v('iv-acct'), addr: v('iv-addr'), tel: v('iv-tel')
+  };
+  save.inv();
+  closeModal();
+  toast('开票资料已保存', 'ok');
+  invTab = 'info';
+  renderInvoice();
+}
+
+/* ========== 5. 账户资料 ========== */
+function renderProfile() {
+  const masked = (profile.phone || '').replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
+  $('#view').innerHTML = `
+    <div class="m-panel">
+      <div class="m-head"><h3>账户资料</h3>
+        <div class="r"><button class="btn btn-sm btn-line-orange" onclick="editProfile()">修改资料</button></div></div>
+      <div class="m-body">
+        <div class="m-form">
+          <div class="fr"><label>登录手机号</label><div class="val" style="font-family:var(--mono)">${E(masked)}</div>
+            <span class="hint">如需更换请联系客服</span></div>
+          <div class="fr"><label>企业名称</label><div class="val">${E(profile.company || '—')}</div></div>
+          <div class="fr"><label>联系人</label><div class="val">${E(profile.contact || '—')}</div></div>
+          <div class="fr"><label>电子邮箱</label><div class="val">${E(profile.email || '—')}</div>
+            <span class="hint">用于接收订单与发票</span></div>
+          <div class="fr"><label>登录密码</label><div class="val">••••••••</div>
+            <a href="javascript:;" onclick="toast('演示环境：修改密码待接入短信验证')" style="font-size:12.5px;color:var(--navy)">修改</a></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="m-panel" style="margin-top:12px">
+      <div class="m-head"><h3>账号安全</h3></div>
+      <div class="m-body">
+        <div class="m-form">
+          <div class="fr"><label>手机绑定</label><div class="val" style="color:var(--down)">已绑定</div></div>
+          <div class="fr"><label>微信绑定</label><div class="val" style="color:var(--text-3)">未绑定</div>
+            <a href="javascript:;" onclick="toast('演示环境：微信绑定待接入')" style="font-size:12.5px;color:var(--navy)">去绑定</a></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function editProfile() {
+  openModal('修改资料',
+    `<div class="fld"><label>企业名称</label><input class="input" id="pf-company" value="${E(profile.company)}"></div>
+     <div class="fld"><label>联系人</label><input class="input" id="pf-contact" value="${E(profile.contact)}"></div>
+     <div class="fld"><label>电子邮箱</label><input class="input" id="pf-email" value="${E(profile.email)}" placeholder="用于接收订单与发票"></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="saveProfile()">保存</button>`);
+}
+
+function saveProfile() {
+  const em = $('#pf-email').value.trim();
+  if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return toast('邮箱格式不对');
+  profile.company = $('#pf-company').value.trim();
+  profile.contact = $('#pf-contact').value.trim();
+  profile.email = em;
+  save.pf();
+  closeModal();
+  toast('资料已保存', 'ok');
+  renderProfile();
+}
+
+/* ========== 启动 ========== */
+window.addEventListener('hashchange', route);
+if (!location.hash) location.hash = '#/orders';
+route();
 </script>
 </body>
 </html>
