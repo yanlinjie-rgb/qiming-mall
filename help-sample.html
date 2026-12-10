@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>样品申请 — 启明芯城 CHIPSTAR</title>
+<link rel="icon" href="assets/img/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261451">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261451">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261451">
+</head>
+<body data-page="help">
+
+<div id="site-header"></div>
+
+<main class="wrap">
+  <div class="crumb"><a href="index.html">首页</a><span class="sep">/</span>商家服务<span class="sep">/</span><span class="cur">样品申请</span></div>
+
+  <div class="help-layout">
+    <aside class="help-side">
+              <h5>购物指南</h5>
+        <a href="help-flow.html">购物流程</a>
+        <a href="help-member.html">会员权益</a>
+        <a href="help-faq.html">常见问题</a>
+        <a href="help-pay.html">支付方式</a>
+        <h5>配送与售后</h5>
+        <a href="help-freight.html">配送与运费</a>
+        <a href="help-invoice.html">发票说明</a>
+        <a href="help-return.html">退换货政策</a>
+        <a href="help-quality.html">质量承诺</a>
+        <h5>商家服务</h5>
+        <a href="bom.html">BOM 配单</a>
+        <a href="help-sample.html" class="on">样品申请</a>
+        <a href="help-inquiry.html">批量询价</a>
+        <a href="help-supplier.html">成为供应商</a>
+    </aside>
+
+    <article class="help-body">
+      <h1>样品申请</h1>
+      <div class="help-meta">每型号限 1–5 只 · 运费到付 · 1 个工作日内回复</div>
+      <div class="help-content">
+<p>打样阶段需要少量实物验证的，可以申请样品。样品从深圳仓发出，<strong>每个型号限 1–5 只</strong>，同一客户每月申请的型号数不超过 10 个。</p>
+
+<h2>申请规则</h2>
+<table>
+  <tr><th>项目</th><th>说明</th></tr>
+  <tr><td>数量</td><td>每型号 1–5 只，按最小包装拆零</td></tr>
+  <tr><td>费用</td><td>样品本身免费（单价 ¥50 以内的常规料）；单价较高的按成本价收取</td></tr>
+  <tr><td>运费</td><td>顺丰到付</td></tr>
+  <tr><td>回复时效</td><td>1 个工作日内确认是否有货并安排寄出</td></tr>
+</table>
+
+<h2>填写申请</h2>
+<form class="help-form" onsubmit="submitHelpForm(event)">
+  <div class="hf-row"><label>公司名称 <span class="req">*</span></label><input class="input" required placeholder="营业执照上的全称"></div>
+  <div class="hf-row"><label>联系人 <span class="req">*</span></label><input class="input" required placeholder="姓名"></div>
+  <div class="hf-row"><label>手机号 <span class="req">*</span></label><input class="input" required pattern="1[0-9]{10}" placeholder="11 位手机号"></div>
+  <div class="hf-row"><label>申请型号 <span class="req">*</span></label><input class="input" required placeholder="多个型号用逗号隔开，如 STM32F103C8T6, AMS1117-3.3"></div>
+  <div class="hf-row"><label>每型号数量</label><input class="input" placeholder="默认 2 只" value="2"></div>
+  <div class="hf-row"><label>用途</label><input class="input" placeholder="如 新项目打样验证 / 替代料确认"></div>
+  <div class="hf-row"><label>收件地址 <span class="req">*</span></label><input class="input" required placeholder="省市区 + 详细地址"></div>
+  <div class="hf-row"><label></label><button class="btn btn-primary" type="submit">提交申请</button></div>
+</form>
+
+<div class="help-note">
+  <b>说明：</b>样品申请提交后由业务确认库存与型号，确认无误才会寄出。同一型号已在售订单中的，建议直接下单采购，比申请样品更快。
+</div>
+      </div>
+    </article>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/data.js?v=20261451"></script>
+<script src="assets/js/cloud.js?v=20261451"></script>
+<script src="assets/js/app.js?v=20261451"></script>
+<script>
+function submitHelpForm(e) {{
+  e.preventDefault();
+  if (window.toast) toast('已提交，我们会在 1 个工作日内联系你', 'ok');
+  e.target.reset();
+}}
+</script>
+</body>
+</html>

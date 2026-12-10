@@ -618,15 +618,15 @@ function buildFooter() {
         </div>
         <div class="f-col">
           <h5>购物指南</h5>
-          <a href="#">购物流程</a><a href="#">会员权益</a><a href="#">常见问题</a><a href="#">支付方式</a>
+          <a href="help-flow.html" target="_blank" rel="noopener">购物流程</a><a href="help-member.html" target="_blank" rel="noopener">会员权益</a><a href="help-faq.html" target="_blank" rel="noopener">常见问题</a><a href="help-pay.html" target="_blank" rel="noopener">支付方式</a>
         </div>
         <div class="f-col">
           <h5>配送与售后</h5>
-          <a href="#">配送与运费</a><a href="#">发票说明</a><a href="#">退换货政策</a><a href="#">质量承诺</a>
+          <a href="help-freight.html" target="_blank" rel="noopener">配送与运费</a><a href="help-invoice.html" target="_blank" rel="noopener">发票说明</a><a href="help-return.html" target="_blank" rel="noopener">退换货政策</a><a href="help-quality.html" target="_blank" rel="noopener">质量承诺</a>
         </div>
         <div class="f-col">
           <h5>商家服务</h5>
-          <a href="#">BOM 配单</a><a href="#">样品申请</a><a href="#">批量询价</a><a href="#">成为供应商</a>
+          <a href="bom.html" target="_blank" rel="noopener">BOM 配单</a><a href="help-sample.html" target="_blank" rel="noopener">样品申请</a><a href="help-inquiry.html" target="_blank" rel="noopener">批量询价</a><a href="help-supplier.html" target="_blank" rel="noopener">成为供应商</a>
         </div>
         <div class="f-col f-contact">
           <h5>联系我们</h5>

@@ -36,6 +36,7 @@ const MENUS = [
     g: '交易', items: [
       { k: 'orders', t: '订单管理', ic: IC.order },
       { k: 'shipments', t: '发货管理', ic: IC.truck, badge: () => DB.stats().waitShip },
+      { k: 'freight', t: '运费设置', ic: IC.set },
       { k: 'aftersales', t: '售后管理', ic: IC.aft }
     ]
   },
@@ -47,7 +48,7 @@ const MENUS = [
 const TITLES = {
   dashboard: '仪表盘', products: '商品管理', brands: '品牌管理', categories: '分类管理', stock: '库存管理',
   crossref: '替代关系',
-  orders: '订单管理', shipments: '发货管理', aftersales: '售后管理',
+  orders: '订单管理', shipments: '发货管理', aftersales: '售后管理', freight: '运费设置',
   customers: '客户管理', articles: '文章公告', settings: '系统设置'
 };
 
@@ -103,7 +104,7 @@ function route() {
     dashboard: vDashboard, products: vProducts, brands: vBrands,
     categories: vCategories, stock: vStock,
     orders: vOrders, shipments: vShipments, aftersales: vAftersales,
-    customers: vCustomers, articles: vArticles, settings: vSettings
+    customers: vCustomers, articles: vArticles, settings: vSettings, freight: vFreight
   }[key] || vDashboard;
   el('view').innerHTML = V() || '';
   if (typeof V.after === 'function') V.after();
@@ -278,8 +279,9 @@ function vDashboard() {
 }
 
 function badgeOf(st) {
-  const m = { 待付款: 'warn', 待发货: 'info', 待收货: 'info', 已完成: 'on', 已取消: 'cancel', 退款中: 'danger', 已退款: 'off', 上架: 'on', 下架: 'off' };
-  return `<span class="badge ${m[st] || 'off'}">${st}</span>`;
+  const mm = Object.assign({ 已退款: 'off', 上架: 'on', 下架: 'off' }, ORD_BADGE);
+  const k = normStatus(st);
+  return `<span class="badge ${mm[k] || 'off'}">${esc(ordName(k))}</span>`;
 }
 
 /* ===================================================================
@@ -397,7 +399,7 @@ function render() { el('view').innerHTML = (currentView())() || ''; }
 function currentView() {
   const key = ((location.hash || '#/dashboard').replace(/^#\/?/, '')).split('/')[0] || 'dashboard';
   /* 注意 brands / crossref 都要在这里，否则保存后 render() 会退回仪表盘 */
-  return { dashboard: vDashboard, products: vProducts, brands: vBrands, categories: vCategories, crossref: vCrossref, stock: vStock, orders: vOrders, shipments: vShipments, aftersales: vAftersales, customers: vCustomers, articles: vArticles, settings: vSettings }[key] || vDashboard;
+  return { dashboard: vDashboard, products: vProducts, brands: vBrands, categories: vCategories, crossref: vCrossref, stock: vStock, orders: vOrders, shipments: vShipments, aftersales: vAftersales, customers: vCustomers, articles: vArticles, settings: vSettings, freight: vFreight }[key] || vDashboard;
 }
 
 function toggleProd(id) {
@@ -1225,7 +1227,7 @@ function doAddStock(id) {
    =================================================================== */
 function orderFilter() {
   let list = DB.orders();
-  if (state.ostatus) list = list.filter((o) => o.status === state.ostatus);
+  if (state.ostatus) list = list.filter((o) => normStatus(o.status) === state.ostatus);
   if (state.q) {
     const q = state.q.toLowerCase();
     list = list.filter((o) => (o.id + o.customer + o.company).toLowerCase().includes(q));
@@ -1233,8 +1235,78 @@ function orderFilter() {
   return list;
 }
 
+/* ---------- 订单状态（10 个，其中 3 个可自定义名称） ---------- */
+const ORD_STATUS_BASE = ['待付款', '已付款', '仓库分拣中', '核对物料', '已发货', '待收货', '已完成', '已取消', '退款中', '订单关闭'];
+const ORD_RENAMABLE = ['仓库分拣中', '核对物料', '订单关闭'];
+const ORD_NAME_KEY = 'qs_order_status_names';
+
+function ordCustomNames() {
+  try { return JSON.parse(localStorage.getItem(ORD_NAME_KEY) || '{}'); } catch (e) { return {}; }
+}
+function ordStatuses() {
+  const m = ordCustomNames();
+  return ORD_STATUS_BASE.map((k) => ({ key: k, name: (ORD_RENAMABLE.includes(k) && m[k]) ? m[k] : k, custom: !!m[k] }));
+}
+function ordName(key) {
+  const hit = ordStatuses().find((x) => x.key === key);
+  return hit ? hit.name : key;
+}
+function normStatus(s) { return s === '待发货' ? '已付款' : s; }
+
+const ORD_BADGE = {
+  '待付款': 'warn', '已付款': 'info', '仓库分拣中': 'info', '核对物料': 'info',
+  '已发货': 'info', '待收货': 'info', '已完成': 'on', '已取消': 'cancel',
+  '退款中': 'danger', '订单关闭': 'cancel'
+};
+
+/* 订单当前状态可执行的下一步 */
+function ordNextActions(o) {
+  const s = normStatus(o.status);
+  if (s === '待付款') return [{ t: '确认收款', n: '已付款' }, { t: '取消订单', n: '已取消', cls: 'danger' }];
+  if (s === '已付款') return [{ t: '开始分拣', n: '仓库分拣中' }];
+  if (s === '仓库分拣中') return [{ t: '核对物料', n: '核对物料' }];
+  if (s === '核对物料') return [{ t: '发货', n: '已发货', ship: true }];
+  if (s === '已发货') return [{ t: '标记送达', n: '待收货' }];
+  if (s === '待收货') return [{ t: '完成订单', n: '已完成' }];
+  if (s === '退款中') return [{ t: '同意退款', n: '已取消' }];
+  return [];
+}
+
+function setOrderStatus(id, next) {
+  DB.updateOrder(id, { status: next });
+  Cloud.updateOrder(id, { status: next });
+  toast2('状态已更新为「' + ordName(next) + '」', 'ok');
+  render();
+}
+
+function editStatusNames() {
+  const m = ordCustomNames();
+  const rows = ORD_RENAMABLE.map((k) => `
+    <div class="field"><label>${k} 的显示名称</label>
+      <input class="input" id="sn-${encodeURIComponent(k)}" value="${esc(m[k] || k)}" placeholder="${k}"></div>`).join('');
+  openModal('自定义状态名称',
+    `<p style="font-size:12.5px;color:#5A6675;line-height:1.8;margin-bottom:14px">
+       这三个状态供内部流转使用，可以改成你们习惯的叫法（例如「仓库分拣中」→「备货中」）。<br>
+       留空或改回原名即恢复默认。</p>${rows}`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" onclick="saveStatusNames()">保存</button>`);
+}
+
+function saveStatusNames() {
+  const m = {};
+  ORD_RENAMABLE.forEach((k) => {
+    const v = document.getElementById('sn-' + encodeURIComponent(k)).value.trim();
+    if (v && v !== k) m[k] = v;
+  });
+  localStorage.setItem(ORD_NAME_KEY, JSON.stringify(m));
+  closeModal();
+  toast2('状态名称已保存', 'ok');
+  render();
+}
+
 function vOrders() {
-  const tabs = ['', '待付款', '待发货', '待收货', '已完成', '已取消', '退款中'];
+  const statuses = ordStatuses();
+  const tabs = [{ key: '', name: '全部' }].concat(statuses.map((s) => ({ key: s.key, name: s.name })));
   const all = orderFilter();
   const pages = Math.max(1, Math.ceil(all.length / state.per));
   if (state.page > pages) state.page = pages;
@@ -1243,12 +1315,15 @@ function vOrders() {
   return `
   <div class="page-head">
     <div><h1>订单管理</h1><div class="desc">共 ${DB.orders().length} 笔订单，当前筛选 ${all.length} 笔</div></div>
-    <div class="acts"><button class="btn btn-ghost" onclick="toast2('演示环境：订单导出 Excel')">导出订单</button></div>
+    <div class="acts">
+      <button class="btn btn-ghost" onclick="editStatusNames()">自定义状态名称</button>
+      <button class="btn btn-ghost" onclick="toast2('演示环境：订单导出 Excel')">导出订单</button>
+    </div>
   </div>
 
   <div class="card">
     <div class="toolbar2">
-      ${tabs.map((t) => `<button class="btn ${state.ostatus === t ? 'btn-navy' : 'btn-ghost'} btn-sm" onclick="state.ostatus='${t}';state.page=1;render()">${t || '全部'}</button>`).join('')}
+      ${tabs.map((t) => `<button class="btn ${state.ostatus === t.key ? 'btn-navy' : 'btn-ghost'} btn-sm" onclick="state.ostatus='${t.key}';state.page=1;render()">${esc(t.name)}</button>`).join('')}
       <div class="sp"></div>
       <div class="search2">
         ${svgIc('<circle cx="11" cy="11" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>', 14)}
@@ -1258,25 +1333,26 @@ function vOrders() {
 
     <div class="tbl-wrap">
       <table class="tbl">
-        <thead><tr><th>订单号</th><th>客户</th><th>商品</th><th>金额</th><th>支付方式</th><th>状态</th><th>下单时间</th><th style="width:150px">操作</th></tr></thead>
+        <thead><tr><th>订单号</th><th>客户</th><th>商品</th><th>金额</th><th>支付方式</th><th>状态</th><th>下单时间</th><th style="width:170px">操作</th></tr></thead>
         <tbody>
-          ${list.length ? list.map((o) => `
+          ${list.length ? list.map((o) => {
+            const acts = ordNextActions(o);
+            return `
             <tr>
               <td class="num" style="font-size:12px"><a href="javascript:;" onclick="viewOrder('${o.id}')" style="color:#2B6CB0">${o.id}</a></td>
               <td>${esc(o.customer)}<br><span style="font-size:11px;color:#8B95A3">${esc(o.company)}</span></td>
               <td style="font-size:12px;color:#5A6675;max-width:200px">${(o.items || []).length ? esc(o.items[0].name) : '—'}${(o.items || []).length > 1 ? ` 等 ${o.items.length} 种` : ''}<br><span style="color:#8B95A3">共 ${(o.items || []).reduce((s, x) => s + (+x.qty || 0), 0)} 件</span></td>
               <td class="num" style="font-weight:600">¥${money2(o.total)}</td>
-              <td style="font-size:12px">${esc(o.payMethod)}</td>
+              <td style="font-size:12px">${esc(o.payMethod)}${o.payNo ? `<br><span style="font-size:11px;color:#8B95A3">流水 ${esc(o.payNo)}</span>` : ''}</td>
               <td>${badgeOf(o.status)}</td>
               <td style="font-size:12px;color:#8B95A3">${o.createdAt}</td>
               <td>
                 <div class="ops">
                   <button class="btn-text" onclick="viewOrder('${o.id}')">详情</button>
-                  ${o.status === '待发货' ? `<button class="btn-text" onclick="shipOrder('${o.id}')">发货</button>` : ''}
-                  ${o.status === '待付款' ? `<button class="btn-text danger" onclick="cancelOrder('${o.id}')">取消</button>` : ''}
+                  ${acts.map((a) => `<button class="btn-text ${a.cls || ''}" onclick="${a.ship ? `shipOrder('${o.id}')` : `setOrderStatus('${o.id}','${a.n}')`}">${a.t}</button>`).join('')}
                 </div>
               </td>
-            </tr>`).join('') : `<tr><td colspan="8"><div class="empty2"><h4>暂无订单</h4><p>当前筛选条件下没有订单</p></div></td></tr>`}
+            </tr>`; }).join('') : `<tr><td colspan="8"><div class="empty2"><h4>暂无订单</h4><p>当前筛选条件下没有订单</p></div></td></tr>`}
         </tbody>
       </table>
     </div>
@@ -1326,12 +1402,22 @@ function viewOrder(id) {
     <table class="tbl" style="border:1px solid var(--line)">
       <tr><td style="width:100px;color:#8B95A3">商品金额</td><td class="num">¥${money2(goods)}</td></tr>
       <tr><td style="color:#8B95A3">运费</td><td class="num">¥${money2(o.freight)}</td></tr>
-      <tr><td style="color:#8B95A3">支付方式</td><td>${esc(o.payMethod)}</td></tr>
+      <tr><td style="color:#8B95A3">支付方式</td><td>${esc(o.payMethod)}${o.payChannel === 'bank' ? ' · 对公转账' : ''}</td></tr>
       <tr><td style="color:#8B95A3">应付总额</td><td class="num" style="font-size:16px;font-weight:700;color:#E23B2E">¥${money2(o.total)}</td></tr>
       ${o.express ? `<tr><td style="color:#8B95A3">物流</td><td>${esc(o.express.company)}　<span class="num">${esc(o.express.no)}</span></td></tr>` : ''}
-    </table>`;
+    </table>
 
-  const foot = `${o.status === '待发货' ? `<button class="btn btn-primary" onclick="closeDrawer();shipOrder('${o.id}')">去发货</button>` : ''}
+    ${o.payChannel === 'bank' ? `
+    <div class="sec-title">对公转账回款信息</div>
+    <table class="tbl" style="border:1px solid var(--line)">
+      <tr><td style="width:100px;color:#8B95A3">银行流水号</td><td class="num" style="font-weight:600">${o.payNo ? esc(o.payNo) : '<span style="color:#E23B2E;font-weight:400">客户尚未回填</span>'}</td></tr>
+      <tr><td style="color:#8B95A3">实付金额</td><td class="num">${o.payAmount ? '¥' + money2(o.payAmount) : '—'}</td></tr>
+      <tr><td style="color:#8B95A3">对账结果</td><td>${o.payAmount ? (Math.abs((+o.payAmount || 0) - (+o.total || 0)) < 0.01 ? '<span style="color:#12A05C">金额一致</span>' : '<span style="color:#E23B2E">金额不一致（应付 ¥' + money2(o.total) + '）</span>') : '待回填'}</td></tr>
+    </table>` : ''}`;
+
+  const na = ordNextActions(o);
+  const foot = `${na.filter((a) => a.ship).map((a) => `<button class="btn btn-primary" onclick="closeDrawer();shipOrder('${o.id}')">去发货</button>`).join('')}
+    ${na.filter((a) => !a.ship).map((a) => `<button class="btn btn-ghost" onclick="closeDrawer();setOrderStatus('${o.id}','${a.n}')">${a.t}</button>`).join('')}
     <button class="btn btn-ghost" onclick="closeDrawer()">关闭</button>`;
   openDrawer('订单详情 · ' + o.id, body, foot);
 }
@@ -1342,19 +1428,25 @@ function shipOrder(id) {
     `<div class="field"><label>收货人</label><input class="input" value="${esc(o.customer)}　${esc(o.addr)}" readonly style="background:#F7F9FC;color:#5A6675"></div>
      <div class="field"><label>快递公司<span class="req">*</span></label>
        <select class="select" id="ex-co">
-         <option>顺丰速运</option><option>京东物流</option><option>德邦快递</option><option>中通快递</option><option>圆通速递</option><option>自提</option>
+         <option>顺丰速运</option><option>京东物流</option><option>德邦快递</option><option>中通快递</option><option>自提</option>
+       </select></div>
+     <div class="field"><label>运输方式</label>
+       <select class="select" id="ex-mode">
+         <option value="普运">顺丰普运（陆运）</option>
+         <option value="空运">顺丰空运（航空）</option>
        </select></div>
      <div class="field"><label>运单号<span class="req">*</span></label>
        <input class="input" id="ex-no" placeholder="请输入运单号" value="SF${Date.now().toString().slice(-10)}"></div>
-     <div class="hint">发货后订单状态变为「待收货」，前台会员中心可看到物流信息。</div>`,
+     <div class="hint">发货后订单状态变为「已发货」，前台会员中心可看到物流信息。待物流送达后再点「标记送达」。</div>`,
     `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
      <button class="btn btn-primary" onclick="doShip('${id}')">确认发货</button>`);
 }
 function doShip(id) {
   const co = el('ex-co').value, no = el('ex-no').value.trim();
+  const mode = el('ex-mode') ? el('ex-mode').value : '普运';
   if (!no) return toast2('请填写运单号', 'err');
-  DB.shipOrder(id, co, no);
-  Cloud.updateOrder(id, { status: '待收货', express: { company: co, no } });
+  DB.shipOrder(id, co + ' · ' + mode, no);
+  Cloud.updateOrder(id, { status: '已发货', express: { company: co, mode: mode, no: no } });
   closeModal();
   toast2('已发货，运单号 ' + no, 'ok');
   render(); renderMenu(curKey());
@@ -1525,6 +1617,102 @@ function delArticle(i) {
 /* ===================================================================
    系统设置
    =================================================================== */
+/* ===================================================================
+   运费设置（顺丰运费模板）
+   =================================================================== */
+const FREIGHT_DEFAULT = {
+  packWeight: 0.15,
+  freeGate: 99,
+  gd: { pu: { first: 13, add: 2 } },
+  other: { pu: { first: 13, add: 7 }, air: { first: 22, add: 13 } }
+};
+let freightTpl = JSON.parse(JSON.stringify(FREIGHT_DEFAULT));
+let freightLoaded = false;
+
+function loadFreightTpl(cb) {
+  if (freightLoaded) { if (cb) cb(); return; }
+  apiFetch('/api/settings/freight').then((d) => {
+    if (d && d.ok && d.value) freightTpl = Object.assign(JSON.parse(JSON.stringify(FREIGHT_DEFAULT)), d.value);
+    freightLoaded = true;
+    if (cb) cb();
+  }).catch(() => { freightLoaded = true; if (cb) cb(); });
+}
+
+function vFreight() {
+  if (!freightLoaded) { loadFreightTpl(() => render()); }
+  const t = freightTpl;
+  const cell = (path, val, unit) => `<input class="input num-in" data-p="${path}" value="${val}" step="0.01" min="0">`;
+
+  return `
+  <div class="page-head">
+    <div><h1>运费设置</h1><div class="desc">深圳仓发货 · 默认顺丰 · 改完保存后前台结算页立即生效</div></div>
+    <div class="acts"><button class="btn btn-primary" onclick="saveFreightTpl()">保存设置</button></div>
+  </div>
+
+  <div class="card" style="padding:20px 22px">
+    <div class="sec-title" style="margin-top:0">首重与续重（元，首重 1kg）</div>
+    <table class="tbl" style="border:1px solid var(--line)">
+      <thead><tr><th>区域</th><th>运输方式</th><th style="width:150px">首重（1kg）</th><th style="width:150px">续重（元/kg）</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>广东省内</b></td><td>顺丰普运</td>
+          <td>${cell('gd.pu.first', t.gd.pu.first)}</td><td>${cell('gd.pu.add', t.gd.pu.add)}</td>
+          <td style="font-size:12px;color:#8B95A3">省内仅此一种，前台不显示空运</td>
+        </tr>
+        <tr>
+          <td rowspan="2"><b>广东省外</b></td><td>顺丰普运（陆运）</td>
+          <td>${cell('other.pu.first', t.other.pu.first)}</td><td>${cell('other.pu.add', t.other.pu.add)}</td>
+          <td style="font-size:12px;color:#8B95A3">陆运，2–4 天</td>
+        </tr>
+        <tr>
+          <td>顺丰空运（航空）</td>
+          <td>${cell('other.air.first', t.other.air.first)}</td><td>${cell('other.air.add', t.other.air.add)}</td>
+          <td style="font-size:12px;color:#8B95A3">航空，1–2 天</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="sec-title">包邮与包装</div>
+    <table class="tbl" style="border:1px solid var(--line)">
+      <tbody>
+        <tr><td style="width:180px;color:#8B95A3">包邮门槛（商品金额）</td><td>${cell('freeGate', t.freeGate)} <span style="font-size:12px;color:#8B95A3">元，满额免普运运费，空运补差价</span></td></tr>
+        <tr><td style="color:#8B95A3">包装重量</td><td>${cell('packWeight', t.packWeight)} <span style="font-size:12px;color:#8B95A3">kg，每单固定加在商品实重上</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="sec-title">计费规则说明</div>
+    <div class="hint-box">
+      <p>一、计费重量 = 商品毛重 × 数量 + 包装重量，按 0.1kg 向上取整；不足 1kg 按 1kg 的首重计。</p>
+      <p>二、运费 = 首重价 + 续重价 ×（计费重量 − 1）。例：省内 3kg = 首重 + 续重 × 2。</p>
+      <p>三、体积重量 = 长×宽×高 ÷ 12000，与实重取大者。元器件密度高，通常按实重计费。</p>
+      <p>四、新疆、西藏、内蒙古、青海、宁夏、海南等偏远地区，顺丰实际收费高于标准价，差额由客服发货前电话确认。</p>
+    </div>
+
+    <div class="hint" style="margin-top:14px">以上为当前生效值，已同步到云端，前台结算页读取同一份数据。</div>
+  </div>`;
+}
+
+function saveFreightTpl() {
+  const t = JSON.parse(JSON.stringify(FREIGHT_DEFAULT));
+  const setPath = (obj, path, val) => {
+    const seg = path.split('.');
+    let o = obj;
+    for (let i = 0; i < seg.length - 1; i++) { o = o[seg[i]] = o[seg[i]] || {}; }
+    o[seg[seg.length - 1]] = val;
+  };
+  document.querySelectorAll('.num-in').forEach((elx) => {
+    const v = parseFloat(elx.value);
+    if (isNaN(v) || v < 0) return;
+    setPath(t, elx.dataset.p, v);
+  });
+  freightTpl = t;
+  apiFetch('/api/settings/freight', { method: 'POST', body: JSON.stringify({ value: freightTpl }) })
+    .then((d) => {
+      if (d && d.ok) { toast2('\u8fd0\u8d39\u8bbe\u7f6e\u5df2\u4fdd\u5b58\uff0c\u524d\u53f0\u5df2\u751f\u6548', 'ok'); render(); }
+      else toast2('\u4fdd\u5b58\u5931\u8d25\uff0c\u8bf7\u68c0\u67e5\u767b\u5f55\u72b6\u6001', 'err');
+    }).catch(() => toast2('\u4fdd\u5b58\u5931\u8d25\uff1a\u7f51\u7edc\u4e0d\u53ef\u8fbe', 'err'));
+}
+
 function vSettings() {
   const s = DB.settings();
   return `

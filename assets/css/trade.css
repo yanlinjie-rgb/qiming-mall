@@ -310,3 +310,29 @@
   border-radius: 3px; padding: 1px 7px;
   font-family: var(--mono);
 }
+
+/* ---------- 对公转账付款页 ---------- */
+.bank-panel { background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); padding: 28px 32px 34px; max-width: 820px; margin: 0 auto; }
+.bp-head { display: flex; align-items: flex-start; gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--line-2); }
+.bp-head .ok { width: 44px; height: 44px; border-radius: 50%; background: #EBF8F1; color: var(--down); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.bp-head h2 { font-size: 20px; font-weight: 800; }
+.bp-head p { font-size: 12.5px; color: var(--text-3); margin-top: 5px; }
+.bp-head p .amt { color: var(--up); font-family: var(--mono); font-size: 14px; }
+.bp-block { margin-top: 24px; }
+.bp-t { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 12px; padding-left: 10px; border-left: 3px solid var(--orange); }
+.bp-tb { width: 100%; border-collapse: collapse; font-size: 13px; }
+.bp-tb th { width: 96px; text-align: left; font-weight: 400; color: var(--text-3); padding: 10px 12px; background: #FAFBFD; border: 1px solid var(--line-2); }
+.bp-tb td { padding: 10px 12px; border: 1px solid var(--line-2); color: var(--text); }
+.bp-tb .mono { font-family: var(--mono); letter-spacing: .4px; }
+.bp-tb .strong { font-size: 15px; font-weight: 700; color: var(--up); }
+.bp-tip { font-size: 12px; color: var(--text-3); line-height: 1.9; margin-top: 10px; }
+.bp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 620px; }
+.bp-grid .fld label { display: block; font-size: 12.5px; color: var(--text-2); margin-bottom: 5px; }
+.bp-grid .fld .req { color: #E24B4A; }
+.bp-actions { display: flex; gap: 10px; margin-top: 16px; }
+.bp-done { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--down); background: #EBF8F1; border: 1px solid #C9E8D6; border-radius: var(--r-s); padding: 10px 16px; }
+.bp-done b { font-family: var(--mono); color: var(--text); }
+@media (max-width: 720px) {
+  .bank-panel { padding: 20px; }
+  .bp-grid { grid-template-columns: 1fr; }
+}

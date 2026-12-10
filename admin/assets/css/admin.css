@@ -513,3 +513,9 @@ img { display: block; max-width: 100%; }
 .imp-drop b { font-size: 13px; color: #2B3A4D; font-weight: 500; }
 .imp-drop span { font-size: 11.5px; }
 .imp-or { text-align: center; font-size: 11.5px; color: #B4BCC7; margin: 14px 0 8px; }
+
+/* 运费设置：数字输入框 */
+.num-in { width: 110px; max-width: 110px; text-align: center; font-family: var(--mono); }
+.hint-box { background: #F7F9FC; border: 1px solid var(--line); border-radius: 4px; padding: 12px 16px; font-size: 12.5px; color: #5A6675; line-height: 1.95; }
+.hint-box p { margin: 0 0 4px; }
+.hint-box p:last-child { margin-bottom: 0; }

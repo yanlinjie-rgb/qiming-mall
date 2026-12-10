@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261421">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261421">
-<link rel="stylesheet" href="assets/css/trade.css?v=20261421">
+<link rel="stylesheet" href="assets/css/style.css?v=20261451">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261451">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261451">
 </head>
 <body data-page="products">
 
@@ -32,9 +32,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261421"></script>
-<script src="assets/js/cloud.js?v=20261421"></script>
-<script src="assets/js/app.js?v=20261421"></script>
+<script src="assets/js/data.js?v=20261451"></script>
+<script src="assets/js/cloud.js?v=20261451"></script>
+<script src="assets/js/app.js?v=20261451"></script>
 <script>
 /* ---------- 取待结算商品 ---------- */
 const pickedIds = JSON.parse(localStorage.getItem('qs_picked') || '[]');
@@ -62,24 +62,70 @@ const ADDRS = [
   { id: 'a1', who: '王工', tel: '138****8866', region: '广东省 深圳市 福田区', detail: '华强北路 1002 号 赛格广场 25 楼 A 座', def: true },
   { id: 'a2', who: '李经理', tel: '135****2210', region: '广东省 东莞市 长安镇', detail: '振安中路 68 号 天工科技园 3 栋 5 楼', def: false }
 ];
-const SHIP = [
-  { id: 'sf', name: '顺丰标准快递', desc: '广东省内次日达，省外 2-3 天', fee: 12, tag: '推荐' },
-  { id: 'sfe', name: '顺丰特快', desc: '主要城市次日 12:00 前送达', fee: 22, tag: '' },
-  { id: 'pick', name: '到店自提', desc: '深圳市福田区华强北路门店，工作日 9:00-18:00', fee: 0, tag: '免运费' }
-];
+let SHIP_TPL = {
+  packWeight: 0.15,
+  freeGate: 99,
+  gd: { pu: { first: 13, add: 2 } },
+  other: { pu: { first: 13, add: 7 }, air: { first: 22, add: 13 } }
+};
 const PAY = [
   { id: 'wx', name: '微信支付', desc: '扫码即时到账', color: '#09BB07', ico: '微' },
-  { id: 'ali', name: '支付宝', desc: '支持花呗分期', color: '#1677FF', ico: '支' },
-  { id: 'bank', name: '对公转账', desc: '需上传付款凭证，到账后发货', color: '#18375A', ico: '银' },
-  { id: 'credit', name: '月结账期', desc: '需通过企业资质审核', color: '#8A6A2E', ico: '账' }
+  { id: 'ali', name: '支付宝', desc: '支持花呗、企业账户', color: '#1677FF', ico: '支' },
+  { id: 'bank', name: '对公转账', desc: '下单后回填流水号，到账后发货', color: '#18375A', ico: '银' }
 ];
 
-let curAddr = 'a1', curShip = 'sf', curPay = 'wx', curInv = 'none';
+let curAddr = 'a1', curShip = 'pu', curPay = 'wx', curInv = 'none';
 const API_BASE = 'https://qiming-api.603779789.workers.dev';
+
+function isGD(region) { return /广东/.test(region || ''); }
+function curRegion() { return (ADDRS.find((a) => a.id === curAddr) || ADDRS[0]).region; }
+
+function cartWeight() {
+  const w = items.reduce((s, x) => s + (x.p && x.p.weight ? x.p.weight * x.qty : 0.01 * x.qty), 0);
+  return Math.max(0.1, w + SHIP_TPL.packWeight);
+}
+function billWeight() { return Math.ceil(cartWeight() * 10) / 10; }
+
+function baseFreight(mode) {
+  const gd = isGD(curRegion());
+  const r = gd ? SHIP_TPL.gd.pu : SHIP_TPL.other[mode];
+  if (!r) return null;
+  const over = Math.max(0, billWeight() - 1);
+  return +(r.first + r.add * over).toFixed(2);
+}
+
+function shipFee(mode, goods) {
+  if (mode === 'pick') return 0;
+  const gd = isGD(curRegion());
+  const pu = baseFreight('pu');
+  if (mode === 'air') {
+    const air = baseFreight('air');
+    if (air == null) return pu;
+    return goods >= SHIP_TPL.freeGate ? Math.max(0, +(air - pu).toFixed(2)) : air;
+  }
+  return goods >= SHIP_TPL.freeGate ? 0 : pu;
+}
+
+function shipOptions(goods) {
+  const gd = isGD(curRegion());
+  const w = billWeight();
+  const list = [{
+    id: 'pu', name: '顺丰普运', fee: shipFee('pu', goods),
+    desc: gd ? `广东省内 · 次日达 · 计费重量 ${w}kg` : `陆运 · 2–4 天 · 计费重量 ${w}kg`,
+    tag: gd ? '省内仅此一种' : (goods >= SHIP_TPL.freeGate ? '已包邮' : '')
+  }];
+  if (!gd) list.push({
+    id: 'air', name: '顺丰空运', fee: shipFee('air', goods),
+    desc: `航空 · 1–2 天 · 计费重量 ${w}kg`,
+    tag: goods >= SHIP_TPL.freeGate ? '补差价' : ''
+  });
+  list.push({ id: 'pick', name: '到店自提', desc: '深圳市福田区华强北路门店，工作日 9:00-18:00', fee: 0, tag: '免运费' });
+  return list;
+}
 
 function calc() {
   const goods = items.reduce((s, x) => s + x.sum, 0);
-  const ship = SHIP.find((s) => s.id === curShip).fee;
+  const ship = shipFee(curShip, goods);
   const discount = goods >= 500 ? 20 : 0;
   return { goods, ship, discount, pay: Math.max(0, goods + ship - discount) };
 }
@@ -106,18 +152,21 @@ function render() {
 
       <!-- 配送 -->
       <div class="co-block">
-        <div class="co-head"><span class="idx">2</span>配送方式</div>
+        <div class="co-head"><span class="idx">2</span>配送方式<span style="margin-left:auto;font-size:12px;font-weight:400;color:var(--text-3)">深圳仓发货 · 默认顺丰</span></div>
         <div class="co-body">
           <div class="opt-list">
-            ${SHIP.map((s) => `
+            ${shipOptions(c.goods).map((s) => `
               <div class="opt-row ${curShip === s.id ? 'on' : ''}" onclick="pickShip('${s.id}')">
                 <div class="radio"></div>
-                <div><div class="t1">${s.name} ${s.tag ? `<span class="chip ${s.tag === '免运费' ? 'green' : 'orange'}" style="margin-left:6px">${s.tag}</span>` : ''}</div>
+                <div><div class="t1">${s.name} ${s.tag ? `<span class="chip ${s.tag === '免运费' || s.tag === '已包邮' ? 'green' : 'orange'}" style="margin-left:6px">${s.tag}</span>` : ''}</div>
                   <div class="t2">${s.desc}</div></div>
                 <div class="free">${s.fee === 0 ? '免运费' : '¥' + s.fee.toFixed(2)}</div>
               </div>`).join('')}
           </div>
-          <div style="margin-top:14px;font-size:12px;color:var(--text-3)">
+          <div style="margin-top:14px;font-size:12px;color:var(--text-3);line-height:1.95">
+            计费重量 <b>${billWeight()} kg</b>（含包装 ${SHIP_TPL.packWeight} kg，按实重与体积重取大）·
+            满 ¥${SHIP_TPL.freeGate} 免普运运费，选空运补差价<br>
+            ${isGD(curRegion()) ? '广东省内仅支持顺丰普运，不提供空运。' : ''}
             预计发货：<b style="color:var(--down)">今天 18:00 前</b>（工作日 16:00 前下单当天发货）
           </div>
         </div>
@@ -212,17 +261,28 @@ function render() {
   </div>`;
 }
 
-function pickAddr(id) { curAddr = id; render(); }
+function pickAddr(id) {
+  curAddr = id;
+  if (curShip === 'air' && isGD(curRegion())) curShip = 'pu';
+  render();
+}
 function pickShip(id) { curShip = id; render(); }
 function pickPay(id) { curPay = id; render(); }
 function pickInv(id) { curInv = id; render(); }
+
+/* 收款账户：TODO 上线前替换为公司真实对公账户 */
+const BANK_INFO = {
+  name: '深圳市启明芯城科技有限公司',
+  bank: '中国银行深圳华强北支行',
+  acct: '7654 3210 9876 5432 10'
+};
 
 /* ---------- 提交 ---------- */
 function submitOrder() {
   const c = calc();
   const no = 'QS' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + Math.floor(1000 + Math.random() * 9000);
   const payName = PAY.find((p) => p.id === curPay).name;
-  const shipName = SHIP.find((s) => s.id === curShip).name;
+  const shipName = (shipOptions(c.goods).find((s) => s.id === curShip) || shipOptions(c.goods)[0]).name;
 
   // 从购物车移除已下单商品
   const ids = items.map((x) => x.id);
@@ -248,6 +308,7 @@ function submitOrder() {
     freight: c.ship,
     total: c.pay,
     payMethod: payName,
+    payChannel: curPay,
     invoice: curInv === 'none' ? '不开发票' : (curInv === 'normal' ? '电子普票' : '增值税专票'),
     remark: shipName,
     status: curPay === 'cod' ? '待发货' : '待付款'
@@ -268,6 +329,14 @@ function submitOrder() {
     <div class="st done"><span class="n">✓</span>填写订单信息</div><div class="line"></div>
     <div class="st on"><span class="n">3</span>支付并完成</div>`;
 
+  if (curPay === 'bank') renderBankPay(no, c.pay, shipName);
+  else renderDone(no, c.pay, payName, shipName);
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  Cart.badge();
+}
+
+function renderDone(no, pay, payName, shipName) {
   $('#co-root').innerHTML = `
     <div class="done-box">
       <div class="ok"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -275,21 +344,107 @@ function submitOrder() {
       <p>我们已收到你的订单，${curShip === 'pick' ? '请到门店提货' : '仓库将在今天 18:00 前完成拣货发出'}。</p>
       <div class="meta">
         <div>订单号<b>${no}</b></div>
-        <div>应付金额<b style="color:var(--up)">¥${money(c.pay)}</b></div>
+        <div>应付金额<b style="color:var(--up)">¥${money(pay)}</b></div>
         <div>支付方式<b style="font-size:13px">${payName}</b></div>
         <div>配送方式<b style="font-size:13px">${shipName}</b></div>
       </div>
       <div style="margin-top:26px;display:flex;gap:12px;justify-content:center">
-        <a class="btn btn-primary" href="member.html">查看我的订单</a>
+        <a class="btn btn-primary" href="member.html#/orders">查看我的订单</a>
         <a class="btn btn-ghost" href="products.html">继续采购</a>
       </div>
       <p style="font-size:12px;color:var(--text-3);margin-top:18px">演示环境：本单未真实发起扣款，支付网关将在后台管理系统接入。</p>
     </div>`;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  Cart.badge();
+}
+
+function renderBankPay(no, pay, shipName) {
+  $('#co-root').innerHTML = `
+    <div class="bank-panel">
+      <div class="bp-head">
+        <div class="ok"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div>
+          <h2>订单已提交，等待付款</h2>
+          <p>订单号 <b>${no}</b> · 应付 <b class="amt">¥${money(pay)}</b> · ${shipName}</p>
+        </div>
+      </div>
+
+      <div class="bp-block">
+        <div class="bp-t">请按以下信息完成转账</div>
+        <table class="bp-tb">
+          <tr><th>收款户名</th><td>${BANK_INFO.name}</td></tr>
+          <tr><th>开户银行</th><td>${BANK_INFO.bank}</td></tr>
+          <tr><th>银行账号</th><td class="mono">${BANK_INFO.acct}</td></tr>
+          <tr><th>转账金额</th><td class="mono strong">¥${money(pay)}</td></tr>
+          <tr><th>转账备注</th><td style="color:#E24B4A"><b>务必填写订单号 ${no}</b></td></tr>
+        </table>
+        <p class="bp-tip">转账后请在下方向回填流水号与金额，财务核对到账后即安排发货，一般 1 个工作日内完成。</p>
+      </div>
+
+      <div class="bp-block" id="bp-form">
+        <div class="bp-t">回填付款信息</div>
+        <div class="bp-grid">
+          <div class="fld">
+            <label>银行流水号 <span class="req">*</span></label>
+            <input class="input" id="bank-no" placeholder="银行回单上的交易流水号 / 凭证号">
+          </div>
+          <div class="fld">
+            <label>实际付款金额 <span class="req">*</span></label>
+            <input class="input" id="bank-amt" type="number" step="0.01" value="${pay.toFixed(2)}">
+          </div>
+        </div>
+        <div class="bp-actions">
+          <button class="btn btn-primary" onclick="submitBankPay('${no}')">提交付款信息</button>
+          <a class="btn btn-ghost" href="member.html#/orders">稍后再填</a>
+        </div>
+        <p class="bp-tip">流水号填错会导致对账失败、发货延迟。多笔订单合并转账时，请在银行备注里写清全部订单号。</p>
+      </div>
+    </div>`;
+}
+
+function submitBankPay(no) {
+  const pno = $('#bank-no').value.trim();
+  const amt = parseFloat($('#bank-amt').value);
+  if (!pno) return toast('请填写银行流水号');
+  if (!amt || amt <= 0) return toast('请填写实际付款金额');
+  fetch(API_BASE + '/api/orders/' + encodeURIComponent(no) + '/pay', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ payNo: pno, payAmount: amt })
+  }).catch(() => {});
+  const list = JSON.parse(localStorage.getItem('qs_orders') || '[]');
+  const o = list.find((x) => x.no === no);
+  if (o) {
+    o.payNo = pno;
+    o.payAmount = amt;
+    o.payChannel = 'bank';
+    localStorage.setItem('qs_orders', JSON.stringify(list));
+  }
+  $('#bp-form').innerHTML = `
+    <div class="bp-t">付款信息已提交</div>
+    <div class="bp-done">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      流水号 <b>${pno}</b> · 金额 <b>¥${money(amt)}</b>
+    </div>
+    <p class="bp-tip">财务核对到账后订单状态会更新为「已付款」，届时仓库开始分拣。可在「我的订单」查看进度。</p>
+    <div class="bp-actions" style="margin-top:14px">
+      <a class="btn btn-primary" href="member.html#/orders">查看我的订单</a>
+      <a class="btn btn-ghost" href="products.html">继续采购</a>
+    </div>`;
+  toast('付款信息已提交', 'ok');
 }
 
 render();
+
+/* 读取后台配置的运费模板，读到后重算一次 */
+fetch(API_BASE + '/api/settings/freight').then(function (r) { return r.json(); }).then(function (d) {
+  if (d && d.ok && d.value) {
+    var v = d.value;
+    if (v.gd && v.gd.pu) SHIP_TPL.gd = v.gd;
+    if (v.other) SHIP_TPL.other = v.other;
+    if (typeof v.freeGate === 'number') SHIP_TPL.freeGate = v.freeGate;
+    if (typeof v.packWeight === 'number') SHIP_TPL.packWeight = v.packWeight;
+    render();
+  }
+}).catch(function () {});
 </script>
 </body>
 </html>
