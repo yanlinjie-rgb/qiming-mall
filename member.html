@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261451">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261451">
-<link rel="stylesheet" href="assets/css/trade.css?v=20261451">
+<link rel="stylesheet" href="assets/css/style.css?v=20261481">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261481">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261481">
 <style>
   .ov-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
   .ov { background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); padding: 16px 18px; cursor: pointer; transition: border-color .15s; }
@@ -97,9 +97,9 @@
   </div>
 </div>
 
-<script src="assets/js/data.js?v=20261451"></script>
-<script src="assets/js/cloud.js?v=20261451"></script>
-<script src="assets/js/app.js?v=20261451"></script>
+<script src="assets/js/data.js?v=20261481"></script>
+<script src="assets/js/cloud.js?v=20261481"></script>
+<script src="assets/js/app.js?v=20261481"></script>
 <script>
 /* ========== 基础工具 ========== */
 function E(s) {
@@ -159,6 +159,27 @@ let matcodes = JSON.parse(localStorage.getItem('qs_matcodes') || 'null') || [
   { id: 'M1', sku: 'C1001', code: 'WL005' },
   { id: 'M2', sku: 'C1024', code: 'WL010' }
 ];
+const API_BASE = 'https://qiming-api.603779789.workers.dev';
+let invCloud = null, invLoading = false;
+
+/* 拉取云端开票资料（含审核状态） */
+function loadInvoice() {
+  if (invCloud || invLoading) return;
+  const ph = localStorage.getItem('qs_user');
+  if (!ph) return;
+  invLoading = true;
+  fetch(API_BASE + '/api/invoices?phone=' + encodeURIComponent(ph))
+    .then((r) => r.json())
+    .then((d) => {
+      invLoading = false;
+      if (d && d.ok && d.invoice) {
+        invCloud = d.invoice;
+        if (invTab === 'info') renderInvoice();
+      }
+    })
+    .catch(() => { invLoading = false; });
+}
+
 let matQ = { sku: '', code: '' };
 let matPage = 1;
 const MAT_PER = 10;
@@ -470,21 +491,38 @@ function renderInvoice(q) {
       <button class="${invTab === 'info' ? 'on' : ''}" onclick="invTab='info';renderInvoice()">开票资料</button>
     </div>`;
 
+  const invSt = invCloud ? invCloud.status : '';
+  const stMap = {
+    pending: ['待审核', 'st-pending', '资料已提交，我们会在 1 个工作日内完成审核。审核通过后下单即可直接开票。'],
+    approved: ['已通过', 'st-ok', '资料已审核通过，下单时可直接选择开票。'],
+    rejected: ['未通过', 'st-bad', (invCloud && invCloud.rejectReason ? '驳回原因：' + invCloud.rejectReason + '。' : '资料未通过审核。') + '修改后可重新提交。']
+  };
+  const stBar = (invSt && stMap[invSt])
+    ? `<div class="inv-st ${stMap[invSt][1]}"><b>${stMap[invSt][0]}</b><span>${E(stMap[invSt][2])}</span></div>`
+    : `<div class="inv-st st-none"><b>未提交</b><span>还没有提交开票资料，填写并提交后经审核通过才能用于开票。</span></div>`;
+
+  const invData = invCloud || invInfo;
+  const invTypeName = invData.type === 'special' ? '增值税专用发票' : '增值税普通发票';
+
   const body = invTab === 'info' ? `
     <div class="m-panel">
       <div class="m-head"><h3>开票资料</h3>
-        <div class="r"><button class="btn btn-sm btn-line-orange" onclick="editInv()">修改</button></div></div>
+        <div class="r"><button class="btn btn-sm btn-line-orange" onclick="editInv()">${invSt ? '修改并重新提交' : '填写开票资料'}</button></div></div>
       <div class="m-body">
+        ${stBar}
         <div class="inv-block">
-          <div class="fr"><label>发票类型</label><div class="val">${E(invInfo.type)}增值税普通发票</div></div>
-          <div class="fr"><label>纳税人识别号</label><div class="val" style="font-family:var(--mono)">${E(invInfo.tax)}</div></div>
-          <div class="fr" style="grid-column:1/-1"><label>企业名称</label><div class="val">${E(invInfo.title)}</div></div>
-          <div class="fr"><label>开户银行</label><div class="val">${E(invInfo.bank)}</div></div>
-          <div class="fr"><label>银行账号</label><div class="val" style="font-family:var(--mono)">${E(invInfo.acct)}</div></div>
-          <div class="fr" style="grid-column:1/-1"><label>注册地址</label><div class="val">${E(invInfo.addr)}</div></div>
-          <div class="fr"><label>注册电话</label><div class="val">${E(invInfo.tel)}</div></div>
+          <div class="fr"><label>发票类型</label><div class="val">${invTypeName}</div></div>
+          <div class="fr"><label>纳税人识别号</label><div class="val" style="font-family:var(--mono)">${E(invData.tax || '—')}</div></div>
+          <div class="fr" style="grid-column:1/-1"><label>企业名称</label><div class="val">${E(invData.title || '—')}</div></div>
+          <div class="fr"><label>开户银行</label><div class="val">${E(invData.bank || '—')}</div></div>
+          <div class="fr"><label>银行账号</label><div class="val" style="font-family:var(--mono)">${E(invData.acct || '—')}</div></div>
+          <div class="fr" style="grid-column:1/-1"><label>注册地址</label><div class="val">${E(invData.addr || '—')}</div></div>
+          <div class="fr"><label>注册电话</label><div class="val">${E(invData.tel || '—')}</div></div>
         </div>
-        <p style="font-size:12px;color:var(--text-3);margin-top:16px">开票资料保存后，下单时可直接选择开票，无需重复填写。</p>
+        <p style="font-size:12px;color:var(--text-3);margin-top:16px">
+          一般纳税人请选择增值税专用发票，小规模纳税人及个人请选择普通发票。
+          修改头或税号需重新提交审核，审核期间不影响已开票订单。
+        </p>
       </div>
     </div>` : `
     <div class="m-panel">
@@ -502,12 +540,16 @@ function renderInvoice(q) {
     </div>`;
 
   $('#view').innerHTML = tabs + body;
+  if (invTab === 'info') loadInvoice();
 }
 
 function editInv() {
   openModal('修改开票资料',
-    `<div class="fld"><label>发票类型</label>
-       <select class="input" id="iv-type"><option ${invInfo.type === '企业' ? 'selected' : ''}>企业</option><option ${invInfo.type === '个人' ? 'selected' : ''}>个人</option></select></div>
+     `<div class="fld"><label>发票类型</label>
+       <select class="input" id="iv-type">
+         <option value="normal" ${(invInfo.type !== 'special') ? 'selected' : ''}>增值税普通发票</option>
+         <option value="special" ${(invInfo.type === 'special') ? 'selected' : ''}>增值税专用发票</option>
+       </select></div>
      <div class="fld"><label>企业名称</label><input class="input" id="iv-title" value="${E(invInfo.title)}"></div>
      <div class="fld"><label>纳税人识别号</label><input class="input" id="iv-tax" value="${E(invInfo.tax)}"></div>
      <div class="fld"><label>开户银行</label><input class="input" id="iv-bank" value="${E(invInfo.bank)}"></div>
@@ -521,15 +563,32 @@ function editInv() {
 function saveInv() {
   const v = (k) => $('#' + k).value.trim();
   if (!v('iv-title')) return toast('请填写企业名称');
-  invInfo = {
-    type: v('iv-type'), title: v('iv-title'), tax: v('iv-tax'), bank: v('iv-bank'),
-    acct: v('iv-acct'), addr: v('iv-addr'), tel: v('iv-tel')
+  if (!v('iv-tax')) return toast('请填写纳税人识别号');
+  const payload = {
+    phone: localStorage.getItem('qs_user') || '',
+    customer: profile.contact || '',
+    company: profile.company || '',
+    type: v('iv-type'), title: v('iv-title'), tax: v('iv-tax'),
+    bank: v('iv-bank'), acct: v('iv-acct'), addr: v('iv-addr'), tel: v('iv-tel')
   };
+  if (!payload.phone) { toast('请先登录后再提交开票资料'); return; }
+  invInfo = { type: payload.type, title: payload.title, tax: payload.tax, bank: payload.bank, acct: payload.acct, addr: payload.addr, tel: payload.tel };
   save.inv();
-  closeModal();
-  toast('开票资料已保存', 'ok');
-  invTab = 'info';
-  renderInvoice();
+  fetch(API_BASE + '/api/invoices', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then((r) => r.json()).then((d) => {
+    if (d && d.ok) {
+      invCloud = Object.assign({}, payload, { status: 'pending', rejectReason: '' });
+      closeModal();
+      toast('已提交，等待审核', 'ok');
+      invTab = 'info';
+      renderInvoice();
+    } else {
+      toast((d && d.error) || '提交失败');
+    }
+  }).catch(() => toast('提交失败：网络不可达'));
 }
 
 /* ========== 5. 账户资料 ========== */

@@ -37,6 +37,7 @@ const MENUS = [
       { k: 'orders', t: '订单管理', ic: IC.order },
       { k: 'shipments', t: '发货管理', ic: IC.truck, badge: () => DB.stats().waitShip },
       { k: 'freight', t: '运费设置', ic: IC.set },
+      { k: 'invoices', t: '开票审核', ic: IC.doc },
       { k: 'aftersales', t: '售后管理', ic: IC.aft }
     ]
   },
@@ -48,7 +49,7 @@ const MENUS = [
 const TITLES = {
   dashboard: '仪表盘', products: '商品管理', brands: '品牌管理', categories: '分类管理', stock: '库存管理',
   crossref: '替代关系',
-  orders: '订单管理', shipments: '发货管理', aftersales: '售后管理', freight: '运费设置',
+  orders: '订单管理', shipments: '发货管理', aftersales: '售后管理', freight: '运费设置', invoices: '开票审核',
   customers: '客户管理', articles: '文章公告', settings: '系统设置'
 };
 
@@ -104,7 +105,7 @@ function route() {
     dashboard: vDashboard, products: vProducts, brands: vBrands,
     categories: vCategories, stock: vStock,
     orders: vOrders, shipments: vShipments, aftersales: vAftersales,
-    customers: vCustomers, articles: vArticles, settings: vSettings, freight: vFreight
+    customers: vCustomers, articles: vArticles, settings: vSettings, freight: vFreight, invoices: vInvoices
   }[key] || vDashboard;
   el('view').innerHTML = V() || '';
   if (typeof V.after === 'function') V.after();
@@ -399,7 +400,7 @@ function render() { el('view').innerHTML = (currentView())() || ''; }
 function currentView() {
   const key = ((location.hash || '#/dashboard').replace(/^#\/?/, '')).split('/')[0] || 'dashboard';
   /* 注意 brands / crossref 都要在这里，否则保存后 render() 会退回仪表盘 */
-  return { dashboard: vDashboard, products: vProducts, brands: vBrands, categories: vCategories, crossref: vCrossref, stock: vStock, orders: vOrders, shipments: vShipments, aftersales: vAftersales, customers: vCustomers, articles: vArticles, settings: vSettings, freight: vFreight }[key] || vDashboard;
+  return { dashboard: vDashboard, products: vProducts, brands: vBrands, categories: vCategories, crossref: vCrossref, stock: vStock, orders: vOrders, shipments: vShipments, aftersales: vAftersales, customers: vCustomers, articles: vArticles, settings: vSettings, freight: vFreight, invoices: vInvoices }[key] || vDashboard;
 }
 
 function toggleProd(id) {
@@ -1617,6 +1618,142 @@ function delArticle(i) {
 /* ===================================================================
    系统设置
    =================================================================== */
+/* ===================================================================
+   开票资料审核
+   =================================================================== */
+let invList = [], invLoaded = false, invLoading = false, invFilter = 'pending';
+
+function loadInvoices(force) {
+  if (invLoading) return;
+  if (invLoaded && !force) return;
+  invLoading = true;
+  apiFetch('/api/invoices').then((d) => {
+    invLoading = false;
+    if (d && d.ok && Array.isArray(d.invoices)) { invList = d.invoices; invLoaded = true; render(); }
+  }).catch(() => { invLoading = false; });
+}
+
+const INV_STATUS = {
+  pending: ['待审核', 'warn'],
+  approved: ['已通过', 'on'],
+  rejected: ['未通过', 'danger']
+};
+
+function vInvoices() {
+  if (!invLoaded) loadInvoices();
+  const counts = { pending: 0, approved: 0, rejected: 0 };
+  invList.forEach((x) => { if (counts[x.status] != null) counts[x.status]++; });
+  const list = invFilter === 'all' ? invList : invList.filter((x) => x.status === invFilter);
+  const tabs = [
+    { k: 'pending', t: '待审核', n: counts.pending },
+    { k: 'approved', t: '已通过', n: counts.approved },
+    { k: 'rejected', t: '未通过', n: counts.rejected },
+    { k: 'all', t: '全部', n: invList.length }
+  ];
+
+  return `
+  <div class="page-head">
+    <div><h1>开票审核</h1><div class="desc">客户提交的开票资料需审核通过后才能用于开票 · 待审 ${counts.pending} 条</div></div>
+    <div class="acts"><button class="btn btn-ghost" onclick="invLoaded=false;loadInvoices(true)">刷新</button></div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar2">
+      ${tabs.map((t) => `<button class="btn ${invFilter === t.k ? 'btn-navy' : 'btn-ghost'} btn-sm" onclick="invFilter='${t.k}';render()">${t.t}${t.n ? ' ' + t.n : ''}</button>`).join('')}
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>提交时间</th><th>客户</th><th>发票抬头</th><th>纳税人识别号</th><th>类型</th><th>状态</th><th style="width:150px">操作</th></tr></thead>
+        <tbody>
+          ${list.length ? list.map((x) => `
+            <tr>
+              <td style="font-size:12px;color:#8B95A3">${esc(x.createdAt || '')}</td>
+              <td>${esc(x.customer || '—')}<br><span style="font-size:11px;color:#8B95A3">${esc(x.phone || '')}</span></td>
+              <td style="font-size:12.5px"><b>${esc(x.title || '')}</b><br><span style="font-size:11px;color:#8B95A3">${esc(x.addr || '')}</span></td>
+              <td class="num" style="font-size:12px">${esc(x.tax || '')}</td>
+              <td style="font-size:12px">${x.type === 'special' ? '增值税专用' : '增值税普通'}</td>
+              <td>${badgeOf2(INV_STATUS[x.status] ? INV_STATUS[x.status][0] : x.status, INV_STATUS[x.status] ? INV_STATUS[x.status][1] : 'off')}${x.status === 'rejected' && x.rejectReason ? `<br><span style="font-size:11px;color:#E23B2E">${esc(x.rejectReason)}</span>` : ''}</td>
+              <td>
+                <div class="ops">
+                  <button class="btn-text" onclick="viewInvoice('${x.id}')">详情</button>
+                  ${x.status !== 'approved' ? `<button class="btn-text" onclick="approveInvoice('${x.id}')">通过</button>` : ''}
+                  ${x.status !== 'rejected' ? `<button class="btn-text danger" onclick="rejectInvoice('${x.id}')">驳回</button>` : ''}
+                </div>
+              </td>
+            </tr>`).join('') : `<tr><td colspan="7"><div class="empty2"><h4>暂无记录</h4><p>当前筛选条件下没有开票资料</p></div></td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function badgeOf2(text, cls) { return `<span class="badge ${cls}">${esc(text)}</span>`; }
+
+function viewInvoice(id) {
+  const x = invList.find((v) => v.id === id);
+  if (!x) return;
+  const row = (k, v, mono) => `<tr><td style="width:110px;color:#8B95A3">${k}</td><td class="${mono ? 'num' : ''}">${esc(v || '—')}</td></tr>`;
+  openModal('开票资料 · ' + (x.title || x.id),
+    `<table class="tbl" style="border:1px solid var(--line)">
+      ${row('客户', x.customer)}
+      ${row('手机号', x.phone, 1)}
+      ${row('企业名称', x.company)}
+      ${row('发票类型', x.type === 'special' ? '增值税专用发票' : '增值税普通发票')}
+      ${row('发票抬头', x.title)}
+      ${row('税号', x.tax, 1)}
+      ${row('开户银行', x.bank)}
+      ${row('银行账号', x.acct, 1)}
+      ${row('注册地址', x.addr)}
+      ${row('注册电话', x.tel)}
+      ${row('提交时间', x.createdAt)}
+      ${row('审核时间', x.reviewedAt)}
+    </table>
+    <div class="hint" style="margin-top:12px">审核前请核对：抬头与营业执照一致、税号为 18 位统一社会信用代码、专票必须有开户行与账号。</div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">关闭</button>
+     ${x.status !== 'approved' ? `<button class="btn btn-primary" onclick="closeModal();approveInvoice('${x.id}')">审核通过</button>` : ''}
+     ${x.status !== 'rejected' ? `<button class="btn btn-ghost" style="color:#E23B2E" onclick="closeModal();rejectInvoice('${x.id}')">驳回</button>` : ''}`);
+}
+
+function approveInvoice(id) {
+  apiFetch('/api/invoices/' + encodeURIComponent(id), {
+    method: 'PUT',
+    body: JSON.stringify({ status: 'approved' })
+  }).then((d) => {
+    if (d && d.ok) {
+      const x = invList.find((v) => v.id === id);
+      if (x) { x.status = 'approved'; x.rejectReason = ''; }
+      toast2('已审核通过', 'ok');
+      render();
+    } else toast2('操作失败', 'err');
+  }).catch(() => toast2('操作失败：网络不可达', 'err'));
+}
+
+function rejectInvoice(id) {
+  openModal('驳回开票资料',
+    `<div class="field"><label>驳回原因<span class="req">*</span></label>
+       <textarea class="textarea" id="rej-reason" rows="3" placeholder="如：税号与抬头不匹配 / 缺少开户行信息 / 抬头与营业执照不一致"></textarea></div>
+     <div class="hint">原因会显示在客户的「开票资料」页，请写具体一点，方便对方修改。</div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" style="background:#E23B2E" onclick="doRejectInvoice('${id}')">确认驳回</button>`);
+}
+
+function doRejectInvoice(id) {
+  const reason = el('rej-reason').value.trim();
+  if (!reason) return toast2('请填写驳回原因', 'err');
+  apiFetch('/api/invoices/' + encodeURIComponent(id), {
+    method: 'PUT',
+    body: JSON.stringify({ status: 'rejected', rejectReason: reason })
+  }).then((d) => {
+    if (d && d.ok) {
+      const x = invList.find((v) => v.id === id);
+      if (x) { x.status = 'rejected'; x.rejectReason = reason; }
+      closeModal();
+      toast2('已驳回', 'ok');
+      render();
+    } else toast2('操作失败', 'err');
+  }).catch(() => toast2('操作失败：网络不可达', 'err'));
+}
+
 /* ===================================================================
    运费设置（顺丰运费模板）
    =================================================================== */

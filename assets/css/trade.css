@@ -336,3 +336,19 @@
   .bank-panel { padding: 20px; }
   .bp-grid { grid-template-columns: 1fr; }
 }
+
+/* 开票资料审核状态 */
+.inv-st { display: flex; gap: 10px; align-items: flex-start; border-radius: var(--r-s); padding: 12px 16px; margin-bottom: 18px; font-size: 12.5px; line-height: 1.8; }
+.inv-st b { flex-shrink: 0; font-weight: 600; }
+.inv-st.st-pending { background: #FFF8EC; border: 1px solid #F5DFB5; color: #8A6A2E; }
+.inv-st.st-pending b { color: #A87A1C; }
+.inv-st.st-ok { background: #EBF8F1; border: 1px solid #C9E8D6; color: #1B7A4B; }
+.inv-st.st-bad { background: #FDF0EF; border: 1px solid #F6CFCC; color: #A83A31; }
+.inv-st.st-none { background: #F5F7FA; border: 1px solid var(--line); color: var(--text-3); }
+
+/* 结算页：开票资料提示 */
+.co-warn {
+  background: #FFF8EC; border: 1px solid #F5DFB5; border-radius: var(--r-s);
+  padding: 10px 14px; font-size: 12.5px; color: #8A6A2E; line-height: 1.8; margin-bottom: 12px;
+}
+.co-warn a { color: #A87A1C; text-decoration: underline; margin-left: 4px; }

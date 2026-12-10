@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261451">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261451">
-<link rel="stylesheet" href="assets/css/trade.css?v=20261451">
+<link rel="stylesheet" href="assets/css/style.css?v=20261481">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261481">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261481">
 </head>
 <body data-page="products">
 
@@ -32,9 +32,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261451"></script>
-<script src="assets/js/cloud.js?v=20261451"></script>
-<script src="assets/js/app.js?v=20261451"></script>
+<script src="assets/js/data.js?v=20261481"></script>
+<script src="assets/js/cloud.js?v=20261481"></script>
+<script src="assets/js/app.js?v=20261481"></script>
 <script>
 /* ---------- 取待结算商品 ---------- */
 const pickedIds = JSON.parse(localStorage.getItem('qs_picked') || '[]');
@@ -75,6 +75,7 @@ const PAY = [
 ];
 
 let curAddr = 'a1', curShip = 'pu', curPay = 'wx', curInv = 'none';
+let invStatus = '';
 const API_BASE = 'https://qiming-api.603779789.workers.dev';
 
 function isGD(region) { return /广东/.test(region || ''); }
@@ -130,7 +131,21 @@ function calc() {
   return { goods, ship, discount, pay: Math.max(0, goods + ship - discount) };
 }
 
+let invLoadedOnce = false;
+function ensureInvStatus() {
+  if (invLoadedOnce) return;
+  invLoadedOnce = true;
+  var ph = localStorage.getItem('qs_user');
+  if (!ph) return;
+  fetch(API_BASE + '/api/invoices?phone=' + encodeURIComponent(ph))
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d && d.ok && d.invoice) { invStatus = d.invoice.status || ''; render(); }
+    }).catch(function () {});
+}
+
 function render() {
+  ensureInvStatus();
   const c = calc();
   const invOn = curInv === 'normal' || curInv === 'special';
 
@@ -191,6 +206,11 @@ function render() {
       <div class="co-block">
         <div class="co-head"><span class="idx">4</span>发票信息</div>
         <div class="co-body">
+          ${invOn && invStatus !== 'approved' ? `<div class="co-warn">
+            ${invStatus === 'pending' ? '开票资料审核中（一般 1 个工作日）' : (invStatus === 'rejected' ? '开票资料未通过审核' : '尚未提交开票资料')}
+            ——可以先下单，审核通过后再补开发票。
+            <a href="member.html#/invoice?t=info" target="_blank">去填写开票资料</a>
+          </div>` : ''}
           <div class="opt-list">
             <div class="opt-row ${curInv === 'none' ? 'on' : ''}" onclick="pickInv('none')">
               <div class="radio"></div><div><div class="t1">暂不开票</div><div class="t2">可在订单完成后 30 天内补开</div></div>
