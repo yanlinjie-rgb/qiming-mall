@@ -84,6 +84,12 @@ if (typeof PRODUCTS !== 'undefined') {
     if (!Array.isArray(p.ladder) || !p.ladder.length) p.ladder = L(p.price);
   });
 }
+/* 最小起订量 = 阶梯价第一档的起始数量（没有阶梯则 1） */
+function moqOf(p) {
+  if (!p || !Array.isArray(p.ladder) || !p.ladder.length) return 1;
+  const n = Number(p.ladder[0][0]);
+  return n > 0 ? n : 1;
+}
 function unitPrice(p, qty) {
   let u = p.ladder[0][1];
   for (const [q, pr] of p.ladder) if (qty >= q) u = pr;
