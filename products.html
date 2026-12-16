@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261491">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261491">
+<link rel="stylesheet" href="assets/css/style.css?v=20261501">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261501">
 </head>
 <body data-page="products">
 
@@ -25,7 +25,7 @@
     </div>
     <div class="result-tools">
       <button class="btn btn-ghost btn-sm" onclick="toast('演示环境：可导出筛选结果的 BOM 表')">资料导出</button>
-      <span style="font-size:12.5px;color:var(--text-3);margin-left:6px">展示方式</span>
+      <span style="font-size:13.5px;color:var(--text-3);margin-left:6px">展示方式</span>
       <div class="view-toggle" id="view-toggle">
         <button data-view="list" class="on" title="清单">清单</button>
         <button data-view="grid" title="瀑布">瀑布</button>
@@ -70,9 +70,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261491"></script>
-<script src="assets/js/cloud.js?v=20261491"></script>
-<script src="assets/js/app.js?v=20261491"></script>
+<script src="assets/js/data.js?v=20261501"></script>
+<script src="assets/js/cloud.js?v=20261501"></script>
+<script src="assets/js/app.js?v=20261501"></script>
 <script>
 /* ===================================================================
    状态
@@ -712,7 +712,7 @@ function itemHTML(p) {
       (p.flags || []).includes('hot') ? '<span class="sr-tag orange">热销</span>' : '',
       p.orderStock > 0 ? `<span class="sr-tag navy">可订货 ${p.leadTime || '按货期'}</span>` : ''
     ])
-    .filter(Boolean).join('') || '<span class="dim" style="font-size:12px">—</span>';
+    .filter(Boolean).join('') || '<span class="dim" style="font-size:13px">—</span>';
 
   return `
   <div class="sr-item ${ALT_ROW_INFO.has(p.id) ? 'is-alt' : ''}" data-id="${p.id}">

@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261491">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261491">
-<link rel="stylesheet" href="assets/css/trade.css?v=20261491">
+<link rel="stylesheet" href="assets/css/style.css?v=20261501">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261501">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261501">
 </head>
 <body data-page="products">
 
@@ -32,9 +32,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261491"></script>
-<script src="assets/js/cloud.js?v=20261491"></script>
-<script src="assets/js/app.js?v=20261491"></script>
+<script src="assets/js/data.js?v=20261501"></script>
+<script src="assets/js/cloud.js?v=20261501"></script>
+<script src="assets/js/app.js?v=20261501"></script>
 <script>
 /* ---------- 取待结算商品 ---------- */
 const pickedIds = JSON.parse(localStorage.getItem('qs_picked') || '[]');
@@ -167,7 +167,7 @@ function render() {
 
       <!-- 配送 -->
       <div class="co-block">
-        <div class="co-head"><span class="idx">2</span>配送方式<span style="margin-left:auto;font-size:12px;font-weight:400;color:var(--text-3)">深圳仓发货 · 默认顺丰</span></div>
+        <div class="co-head"><span class="idx">2</span>配送方式<span style="margin-left:auto;font-size:13px;font-weight:400;color:var(--text-3)">深圳仓发货 · 默认顺丰</span></div>
         <div class="co-body">
           <div class="opt-list">
             ${shipOptions(c.goods).map((s) => `
@@ -178,7 +178,7 @@ function render() {
                 <div class="free">${s.fee === 0 ? '免运费' : '¥' + s.fee.toFixed(2)}</div>
               </div>`).join('')}
           </div>
-          <div style="margin-top:14px;font-size:12px;color:var(--text-3);line-height:1.95">
+          <div style="margin-top:14px;font-size:13px;color:var(--text-3);line-height:1.95">
             计费重量 <b>${billWeight()} kg</b>（含包装 ${SHIP_TPL.packWeight} kg，按实重与体积重取大）·
             满 ¥${SHIP_TPL.freeGate} 免普运运费，选空运补差价<br>
             ${isGD(curRegion()) ? '广东省内仅支持顺丰普运，不提供空运。' : ''}
@@ -235,7 +235,7 @@ function render() {
 
       <!-- 商品 -->
       <div class="co-block">
-        <div class="co-head"><span class="idx">5</span>商品清单<span style="margin-left:auto;font-size:12px;font-weight:400;color:var(--text-3)">共 ${items.reduce((s, x) => s + x.qty, 0)} 件</span></div>
+        <div class="co-head"><span class="idx">5</span>商品清单<span style="margin-left:auto;font-size:13px;font-weight:400;color:var(--text-3)">共 ${items.reduce((s, x) => s + x.qty, 0)} 件</span></div>
         <div class="co-items">
           ${items.map((it) => `
             <div class="co-item">
@@ -266,7 +266,7 @@ function render() {
           <div class="sum-row"><span>商品金额</span><b>¥${money(c.goods)}</b></div>
           <div class="sum-row"><span>运费</span><b>${c.ship === 0 ? '¥0.00' : '¥' + c.ship.toFixed(2)}</b></div>
           <div class="sum-row"><span>优惠</span><b style="color:var(--down)">${c.discount ? '-¥' + c.discount.toFixed(2) : '¥0.00'}</b></div>
-          <div class="sum-row"><span>发票</span><b style="font-size:12px">${curInv === 'none' ? '暂不开票' : (curInv === 'normal' ? '电子普票' : '增值税专票')}</b></div>
+          <div class="sum-row"><span>发票</span><b style="font-size:13px">${curInv === 'none' ? '暂不开票' : (curInv === 'normal' ? '电子普票' : '增值税专票')}</b></div>
           <div class="sum-row big"><span>应付总额</span><b>¥${money(c.pay)}</b></div>
         </div>
         <div class="ft">
@@ -365,14 +365,14 @@ function renderDone(no, pay, payName, shipName) {
       <div class="meta">
         <div>订单号<b>${no}</b></div>
         <div>应付金额<b style="color:var(--up)">¥${money(pay)}</b></div>
-        <div>支付方式<b style="font-size:13px">${payName}</b></div>
-        <div>配送方式<b style="font-size:13px">${shipName}</b></div>
+        <div>支付方式<b style="font-size:14px">${payName}</b></div>
+        <div>配送方式<b style="font-size:14px">${shipName}</b></div>
       </div>
       <div style="margin-top:26px;display:flex;gap:12px;justify-content:center">
         <a class="btn btn-primary" href="member.html#/orders">查看我的订单</a>
         <a class="btn btn-ghost" href="products.html">继续采购</a>
       </div>
-      <p style="font-size:12px;color:var(--text-3);margin-top:18px">演示环境：本单未真实发起扣款，支付网关将在后台管理系统接入。</p>
+      <p style="font-size:13px;color:var(--text-3);margin-top:18px">演示环境：本单未真实发起扣款，支付网关将在后台管理系统接入。</p>
     </div>`;
 }
 

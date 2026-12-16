@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261491">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261491">
-<link rel="stylesheet" href="assets/css/trade.css?v=20261491">
+<link rel="stylesheet" href="assets/css/style.css?v=20261501">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261501">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261501">
 </head>
 <body data-page="bom">
 
@@ -94,9 +94,9 @@ SS34,1000"></textarea>
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261491"></script>
-<script src="assets/js/cloud.js?v=20261491"></script>
-<script src="assets/js/app.js?v=20261491"></script>
+<script src="assets/js/data.js?v=20261501"></script>
+<script src="assets/js/cloud.js?v=20261501"></script>
+<script src="assets/js/app.js?v=20261501"></script>
 <script>
 /* ---------- 解析 ---------- */
 function parseBOM(text) {
@@ -199,7 +199,7 @@ function runMatch() {
                 <td class="mono dim">${r.no}</td>
                 <td class="mono">${r.model}</td>
                 <td class="mono">${r.p ? `<a class="lnk" href="product.html?id=${r.p.id}">${r.p.name}</a>` : '<span class="dim">—</span>'}</td>
-                <td class="dim" style="font-size:12px">${r.p ? r.p.brand + ' · ' + r.p.pkg : '—'}</td>
+                <td class="dim" style="font-size:13px">${r.p ? r.p.brand + ' · ' + r.p.pkg : '—'}</td>
                 <td class="mono">${intcomma(r.qty)}</td>
                 <td class="mono">${r.p ? '¥' + money(r.unit) : '—'}</td>
                 <td class="mono price">${r.p ? '¥' + money(r.sum) : '—'}</td>

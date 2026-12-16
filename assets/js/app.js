@@ -638,7 +638,7 @@ function buildFooter() {
           <h5>联系我们</h5>
           <div class="tel">400-826-1120</div>
           <div class="tel-sub">周一至周六 09:00 - 18:30</div>
-          <p style="font-size:12.5px;color:var(--text-2);margin-top:8px;line-height:1.9">
+          <p style="font-size:13.5px;color:var(--text-2);margin-top:8px;line-height:1.9">
             邮箱：sales@chipstar.cn<br>
             地址：深圳市福田区华强北路
           </p>

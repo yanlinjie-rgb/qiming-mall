@@ -8,18 +8,18 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261491">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261491">
-<link rel="stylesheet" href="assets/css/trade.css?v=20261491">
+<link rel="stylesheet" href="assets/css/style.css?v=20261501">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261501">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261501">
 <style>
   .ov-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
   .ov { background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); padding: 16px 18px; cursor: pointer; transition: border-color .15s; }
   .ov:hover { border-color: #C6D4E6; }
-  .ov span { font-size: 12px; color: var(--text-3); }
-  .ov b { display: block; font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--navy); margin-top: 4px; }
-  .ov b i { font-style: normal; font-size: 12px; color: var(--text-3); font-weight: 400; margin-left: 2px; }
+  .ov span { font-size: 13px; color: var(--text-3); }
+  .ov b { display: block; font-family: var(--mono); font-size: 23px; font-weight: 700; color: var(--navy); margin-top: 4px; }
+  .ov b i { font-style: normal; font-size: 13px; color: var(--text-3); font-weight: 400; margin-left: 2px; }
   .otabs { display: flex; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); padding: 6px; margin-bottom: 12px; }
-  .otabs button { padding: 8px 18px; font-size: 13.5px; color: var(--text-2); border-radius: var(--r-s); }
+  .otabs button { padding: 8px 18px; font-size: 14.5px; color: var(--text-2); border-radius: var(--r-s); }
   .otabs button.on { background: var(--navy); color: #fff; font-weight: 600; }
 </style>
 </head>
@@ -97,9 +97,9 @@
   </div>
 </div>
 
-<script src="assets/js/data.js?v=20261491"></script>
-<script src="assets/js/cloud.js?v=20261491"></script>
-<script src="assets/js/app.js?v=20261491"></script>
+<script src="assets/js/data.js?v=20261501"></script>
+<script src="assets/js/cloud.js?v=20261501"></script>
+<script src="assets/js/app.js?v=20261501"></script>
 <script>
 /* ========== 基础工具 ========== */
 function E(s) {
@@ -260,8 +260,8 @@ function renderOrders() {
   let body;
   if (!list.length) {
     body = `<div class="m-panel empty" style="padding:56px 20px;text-align:center">
-      <h4 style="font-size:15px;font-weight:600">暂无${curS === '全部' ? '' : curS}订单</h4>
-      <p style="font-size:13px;color:var(--text-3);margin-top:8px">去挑点料吧，满 ¥99 免运费。</p>
+      <h4 style="font-size:16px;font-weight:600">暂无${curS === '全部' ? '' : curS}订单</h4>
+      <p style="font-size:14px;color:var(--text-3);margin-top:8px">去挑点料吧，满 ¥99 免运费。</p>
       <div style="margin-top:16px"><a class="btn btn-primary" href="products.html">去逛逛</a></div></div>`;
   } else {
     body = list.map((o) => {
@@ -321,13 +321,13 @@ function renderAfterSale(q) {
         <span>订单 ${E(a.order)}</span>
         <span class="st ${a.status === '已完成' ? 'done' : ''}">${E(a.status)}</span>
       </div>
-      <div style="margin-top:8px;font-size:13px;color:var(--text-2)">
+      <div style="margin-top:8px;font-size:14px;color:var(--text-2)">
         ${E(a.type)} · ${E(a.reason)}${a.note ? ' · ' + E(a.note) : ''}
       </div>
     </div>`).join('') : `
     <div class="empty" style="padding:56px 20px;text-align:center">
-      <h4 style="font-size:15px;font-weight:600">暂无售后记录</h4>
-      <p style="font-size:13px;color:var(--text-3);margin-top:8px">订单里点「申请退款」就能发起售后。</p>
+      <h4 style="font-size:16px;font-weight:600">暂无售后记录</h4>
+      <p style="font-size:14px;color:var(--text-3);margin-top:8px">订单里点「申请退款」就能发起售后。</p>
       <div style="margin-top:16px"><a class="btn btn-ghost" href="#/orders">去看我的订单</a></div>
     </div>`;
 
@@ -423,7 +423,7 @@ function editAddr(id) {
        <textarea class="input" id="ad-detail" rows="2" placeholder="街道、门牌号、楼层房间号">${E(a.detail)}</textarea></div>
      <div class="fld"><label>邮编（选填）</label>
        <input class="input" id="ad-zip" value="${E(a.zip)}" placeholder="518031"></div>
-     <label style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text-2)">
+     <label style="display:flex;align-items:center;gap:7px;font-size:14px;color:var(--text-2)">
        <input type="checkbox" id="ad-def" ${a.def ? 'checked' : ''} style="width:auto;accent-color:var(--orange)"> 设为默认收货地址
      </label>`,
     `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
@@ -519,7 +519,7 @@ function renderInvoice(q) {
           <div class="fr" style="grid-column:1/-1"><label>注册地址</label><div class="val">${E(invData.addr || '—')}</div></div>
           <div class="fr"><label>注册电话</label><div class="val">${E(invData.tel || '—')}</div></div>
         </div>
-        <p style="font-size:12px;color:var(--text-3);margin-top:16px">
+        <p style="font-size:13px;color:var(--text-3);margin-top:16px">
           一般纳税人请选择增值税专用发票，小规模纳税人及个人请选择普通发票。
           修改头或税号需重新提交审核，审核期间不影响已开票订单。
         </p>
@@ -533,8 +533,8 @@ function renderInvoice(q) {
           <thead><tr><th>订单号</th><th>开票日期</th><th>抬头</th><th>金额</th><th>状态</th><th>操作</th></tr></thead>
           <tbody>${recRows}</tbody></table>`
         : `<div class="empty" style="padding:56px 20px;text-align:center">
-             <h4 style="font-size:15px;font-weight:600">暂无开票记录</h4>
-             <p style="font-size:13px;color:var(--text-3);margin-top:8px">订单完成后可申请开票。</p>
+             <h4 style="font-size:16px;font-weight:600">暂无开票记录</h4>
+             <p style="font-size:14px;color:var(--text-3);margin-top:8px">订单完成后可申请开票。</p>
              <div style="margin-top:16px"><a class="btn btn-ghost" href="#/orders">去看我的订单</a></div></div>`}
       </div>
     </div>`;
@@ -607,7 +607,7 @@ function renderProfile() {
           <div class="fr"><label>电子邮箱</label><div class="val">${E(profile.email || '—')}</div>
             <span class="hint">用于接收订单与发票</span></div>
           <div class="fr"><label>登录密码</label><div class="val">••••••••</div>
-            <a href="javascript:;" onclick="toast('演示环境：修改密码待接入短信验证')" style="font-size:12.5px;color:var(--navy)">修改</a></div>
+            <a href="javascript:;" onclick="toast('演示环境：修改密码待接入短信验证')" style="font-size:13.5px;color:var(--navy)">修改</a></div>
         </div>
       </div>
     </div>
@@ -618,7 +618,7 @@ function renderProfile() {
         <div class="m-form">
           <div class="fr"><label>手机绑定</label><div class="val" style="color:var(--down)">已绑定</div></div>
           <div class="fr"><label>微信绑定</label><div class="val" style="color:var(--text-3)">未绑定</div>
-            <a href="javascript:;" onclick="toast('演示环境：微信绑定待接入')" style="font-size:12.5px;color:var(--navy)">去绑定</a></div>
+            <a href="javascript:;" onclick="toast('演示环境：微信绑定待接入')" style="font-size:13.5px;color:var(--navy)">去绑定</a></div>
         </div>
       </div>
     </div>`;
@@ -854,14 +854,14 @@ function renderFavs() {
     <div class="m-panel">
       <div class="m-head">
         <h3>我的收藏</h3>
-        <div class="r"><span style="font-size:12.5px;color:var(--text-3)">共 ${list.length} 款</span></div>
+        <div class="r"><span style="font-size:13.5px;color:var(--text-3)">共 ${list.length} 款</span></div>
       </div>
       <div class="m-body">
         ${list.length
           ? `<div class="p-grid-4">${list.map((p) => cardHTML(p)).join('')}</div>`
           : `<div class="empty" style="padding:56px 20px;text-align:center">
-               <h4 style="font-size:15px;font-weight:600">还没有收藏商品</h4>
-               <p style="font-size:13px;color:var(--text-3);margin-top:8px">在商品页点「收藏」，型号会存到这里，方便下次找。</p>
+               <h4 style="font-size:16px;font-weight:600">还没有收藏商品</h4>
+               <p style="font-size:14px;color:var(--text-3);margin-top:8px">在商品页点「收藏」，型号会存到这里，方便下次找。</p>
                <div style="margin-top:16px"><a class="btn btn-primary" href="products.html">去逛逛</a></div>
              </div>`}
       </div>

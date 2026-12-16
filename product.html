@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261491">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261491">
+<link rel="stylesheet" href="assets/css/style.css?v=20261501">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261501">
 </head>
 <body data-page="products">
 
@@ -22,9 +22,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261491"></script>
-<script src="assets/js/cloud.js?v=20261491"></script>
-<script src="assets/js/app.js?v=20261491"></script>
+<script src="assets/js/data.js?v=20261501"></script>
+<script src="assets/js/cloud.js?v=20261501"></script>
+<script src="assets/js/app.js?v=20261501"></script>
 <script>
 /* ---------- 取商品 ---------- */
 const pid = new URLSearchParams(location.search).get('id');
@@ -53,7 +53,7 @@ function pkgSVG(p) {
     <circle cx="${x + 26}" cy="${y + 26}" r="4" fill="#8FA0B5"/>
     <path d="M${x} ${y - 22}h${w}" stroke="#8D97A5" stroke-width="1"/>
     <path d="M${x} ${y - 26}v8M${x + w} ${y - 26}v8" stroke="#8D97A5" stroke-width="1"/>
-    <text x="150" y="${y - 32}" text-anchor="middle" font-size="11" fill="#5B6675" font-family="monospace">${p.pkg.split(' ')[0]}</text>
+    <text x="150" y="${y - 32}" text-anchor="middle" font-size="11" fill="#5B6675" font-family="Arial, Segoe UI, sans-serif">${p.pkg.split(' ')[0]}</text>
     <text x="150" y="282" text-anchor="middle" font-size="10.5" fill="#A9B2BF">封装外形示意 · 具体尺寸以原厂图纸为准</text>
   </svg>`;
 }

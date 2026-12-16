@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261491">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261491">
-<link rel="stylesheet" href="assets/css/trade.css?v=20261491">
+<link rel="stylesheet" href="assets/css/style.css?v=20261501">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261501">
+<link rel="stylesheet" href="assets/css/trade.css?v=20261501">
 </head>
 <body data-page="products">
 
@@ -32,9 +32,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261491"></script>
-<script src="assets/js/cloud.js?v=20261491"></script>
-<script src="assets/js/app.js?v=20261491"></script>
+<script src="assets/js/data.js?v=20261501"></script>
+<script src="assets/js/cloud.js?v=20261501"></script>
+<script src="assets/js/app.js?v=20261501"></script>
 <script>
 const picked = new Set();   // 已勾选的商品 id
 
@@ -99,8 +99,8 @@ function renderCart() {
 
   $('#cart-root').innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-      <div style="font-size:13px;color:var(--text-3)">共 <b style="color:var(--orange);font-family:var(--mono)">${items.length}</b> 种商品，合计 <b style="color:var(--orange);font-family:var(--mono)">${Cart.count()}</b> 件</div>
-      <a href="products.html" style="font-size:13px;color:var(--text-2)">继续采购 →</a>
+      <div style="font-size:14px;color:var(--text-3)">共 <b style="color:var(--orange);font-family:var(--mono)">${items.length}</b> 种商品，合计 <b style="color:var(--orange);font-family:var(--mono)">${Cart.count()}</b> 件</div>
+      <a href="products.html" style="font-size:14px;color:var(--text-2)">继续采购 →</a>
     </div>
 
     <table class="cart-tb">
@@ -124,7 +124,7 @@ function renderCart() {
       <button class="btn btn-primary btn-lg" ${sel.length ? '' : 'disabled'} onclick="toCheckout()">去结算（${sel.length}）</button>
     </div>
 
-    <div style="margin-top:10px;font-size:12px;color:var(--text-3);display:flex;gap:18px">
+    <div style="margin-top:10px;font-size:13px;color:var(--text-3);display:flex;gap:18px">
       <span>· 满 ¥99 免运费，未满收 ¥12 运费</span>
       <span>· 16:00 前下单当天发货</span>
       <span>· 支持一件起订与拆零</span>
