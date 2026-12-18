@@ -98,6 +98,8 @@ function route() {
     maybeLoadBrands(() => render());
   }
   if (key === 'products') {
+    /* 品牌类型（region）也拉一下：替代料默认类型靠它区分国产 / 国际 */
+    maybeLoadBrands(() => render());
     maybeLoadProductAlts(() => render());
   }
   const title = TITLES[key] || '仪表盘';
@@ -879,8 +881,8 @@ function editProduct(id) {
     </div>
     <div id="alt-editor" style="${editingAltOn ? '' : 'display:none'}">
       <div class="hint" style="margin-bottom:10px">
-        从商城已有商品中勾选替代料，并为每个替代料选择类型：<b>国产替代</b>（其他国产品牌的替代型号）或<b>同品牌替代</b>（同品牌的其他型号）。
-        前台详情页的「替代料」标签页按这两类筛选展示。
+        从商城已有商品中勾选替代料，并为每个替代料选择类型：<b>国产替代</b>（其他国产品牌的替代型号）、<b>国际替代</b>（其他进口品牌的替代型号）或<b>同品牌替代</b>（同品牌的其他型号）。
+        前台详情页的「替代料」标签页按这三类筛选展示。
       </div>
       <div class="acc-picked" id="alt-picked"></div>
       <input class="input" id="alt-search" placeholder="搜索型号或品牌，快速找到替代产品"
@@ -1077,6 +1079,14 @@ function maybeLoadProductAlts(cb) {
   }).catch(() => { clearTimeout(t); __altLoading = false; });
 }
 
+const ALT_TYPE_NAME = { cn: '国产替代', intl: '国际替代', same: '同品牌替代' };
+function defaultAltType(x, cur) {
+  if (x && cur && x.brand === cur.brand) return 'same';
+  const b = (DB.brands() || []).find((b) => b.name === (x && x.brand));
+  if (b && b.region === 'import') return 'intl';
+  return 'cn';
+}
+
 function paintAltPicker(kw) {
   const ed = el('alt-editor');
   if (ed) ed.style.display = editingAltOn ? '' : 'none';
@@ -1094,14 +1104,15 @@ function paintAltPicker(kw) {
   el('alt-picked').innerHTML = editingAlts.length
     ? editingAlts.map((a) => {
         const p = DB.product(a.id);
-        return `<span class="tag-chip navy">${esc(p ? p.name : a.id)} · ${a.type === 'same' ? '同品牌替代' : '国产替代'}<i onclick="removeAlt('${a.id}')">&#10005;</i></span>`;
+        const tn = ALT_TYPE_NAME[a.type] || ALT_TYPE_NAME.cn;
+        return `<span class="tag-chip navy">${esc(p ? p.name : a.id)} · ${tn}<i onclick="removeAlt('${a.id}')">&#10005;</i></span>`;
       }).join('')
     : '<span class="hint" style="margin:0 0 8px">还没有选择替代料</span>';
 
   el('alt-list').innerHTML = list.map((x) => {
     const hit = editingAlts.find((a) => a.id === x.id);
     const on = !!hit;
-    const defType = x.brand === curBrand ? 'same' : 'cn';
+    const defType = defaultAltType(x, cur);
     const type = on ? hit.type : defType;
     return `<div class="acc-item ${on ? 'on' : ''}">
       <input type="checkbox" ${on ? 'checked' : ''} onchange="toggleAlt('${x.id}', this.checked)">
@@ -1109,6 +1120,7 @@ function paintAltPicker(kw) {
       <span class="br">${esc(x.brand || '')} · ${esc(x.pkg || '')}</span>
       <select class="select alt-type-sel" onchange="setAltType('${x.id}', this.value)" ${on ? '' : 'disabled'}>
         <option value="cn" ${type === 'cn' ? 'selected' : ''}>国产替代</option>
+        <option value="intl" ${type === 'intl' ? 'selected' : ''}>国际替代</option>
         <option value="same" ${type === 'same' ? 'selected' : ''}>同品牌替代</option>
       </select>
     </div>`;
@@ -1119,7 +1131,7 @@ function toggleAlt(id, on) {
     if (!editingAlts.some((a) => a.id === id)) {
       const cur = DB.product(editingId) || {};
       const x = DB.product(id);
-      editingAlts.push({ id, type: (x && x.brand === cur.brand) ? 'same' : 'cn' });
+      editingAlts.push({ id, type: defaultAltType(x, cur) });
     }
   } else {
     editingAlts = editingAlts.filter((a) => a.id !== id);
@@ -1128,7 +1140,7 @@ function toggleAlt(id, on) {
 }
 function setAltType(id, type) {
   const a = editingAlts.find((x) => x.id === id);
-  if (a) a.type = type === 'same' ? 'same' : 'cn';
+  if (a) a.type = ALT_TYPE_NAME[type] ? type : 'cn';
   paintAltPicker(el('alt-search') ? el('alt-search').value : '');
 }
 function removeAlt(id) {

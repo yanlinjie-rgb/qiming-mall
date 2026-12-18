@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261531">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261531">
+<link rel="stylesheet" href="assets/css/style.css?v=20261561">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261561">
 </head>
 <body data-page="products">
 
@@ -22,9 +22,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261531"></script>
-<script src="assets/js/cloud.js?v=20261531"></script>
-<script src="assets/js/app.js?v=20261531"></script>
+<script src="assets/js/data.js?v=20261561"></script>
+<script src="assets/js/cloud.js?v=20261561"></script>
+<script src="assets/js/app.js?v=20261561"></script>
 <script>
 /* ---------- 取商品 ---------- */
 const pid = new URLSearchParams(location.search).get('id');
@@ -151,7 +151,14 @@ $('#app').innerHTML += `
   <!-- 信息 -->
   <div class="pd-info">
     <div class="pd-h1row">
-      <h1>${P0.name}</h1>
+      <h1>${P0.name}<span class="pd-rohs" title="符合 RoHS 环保标准（无铅工艺）">
+        <svg width="40" height="40" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path d="M24 23c0-7.2 5.2-12.4 12.4-12.4 0 7.2-5.2 12.4-12.4 12.4z" fill="#22A45D"/>
+          <path d="M24 23c0-5.2-3.7-9.4-9.4-9.4 0 5.2 3.7 9.4 9.4 9.4z" fill="#52C282"/>
+          <path d="M24 23v7.4" stroke="#22A45D" stroke-width="2" stroke-linecap="round"/>
+          <text x="24" y="43" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E9A57" font-family="Arial, Helvetica, sans-serif">RoHS</text>
+        </svg>
+      </span></h1>
       <div class="pd-tools">
         <button class="ptool" id="fav-btn" onclick="toggleFav()" title="收藏这个商品"></button>
         <button class="ptool" onclick="shareProduct()" title="复制链接分享给同事">
@@ -173,7 +180,6 @@ $('#app').innerHTML += `
     </div>
     <div class="pd-badges">
       <span class="chip green">原厂正品</span>
-      <span class="chip">RoHS</span>
       <span class="chip">${P0.pkg}</span>
       ${(P0.tags || []).map((t) => `<span class="chip orange">${esc(t)}</span>`).join('')}
       <span class="chip">整盘 ${P0.mpq} ${P0.unit}</span>
@@ -292,12 +298,12 @@ const TAB_HTML = [
 ];
 
 /* ---------- 替代料 ----------
-   后台商品编辑里勾选「启用替代料」并挑选商城已有商品，分国产替代 / 同品牌替代。
+   后台商品编辑里勾选「启用替代料」并挑选商城已有商品，分国产替代 / 国际替代 / 同品牌替代。
    配置存云端 settings.product_alts，cloud.js 已同步到 localStorage.qs_front_alts。 */
 function getAltConfig(p) {
   const pick = (arr) => arr.map((x) => {
     const prod = PRODUCTS.find((q) => q.id === x.id);
-    return prod ? { p: prod, type: x.type === 'same' ? 'same' : 'cn' } : null;
+    return prod ? { p: prod, type: (x.type === 'same' || x.type === 'intl') ? x.type : 'cn' } : null;
   }).filter(Boolean);
   let map = {};
   try { map = JSON.parse(localStorage.getItem('qs_front_alts') || '{}') || {}; } catch (e) {}
@@ -317,6 +323,7 @@ function getAltConfig(p) {
   return { on: false, items: [] };
 }
 const ALT_CFG = getAltConfig(P0);
+const ALT_TYPE_NAME = { cn: '国产替代', intl: '国际替代', same: '同品牌替代' };
 let altFilter = 'all';
 
 /* 相似度：按技术参数「同名项 + 同值项」占比估算，透明可解释，不编数据 */
@@ -348,7 +355,7 @@ function altRowsHTML() {
           <td class="alt-model">
             <a href="product.html?id=${p.id}">${esc(p.name)}</a>
             <div class="alt-sub">${esc(p.brand)}${p.brandCn ? '（' + esc(p.brandCn) + '）' : ''} · ${esc(p.id)}</div>
-            <span class="alt-kind ${type}">${type === 'cn' ? '国产替代' : '同品牌替代'}</span>
+            <span class="alt-kind ${type}">${ALT_TYPE_NAME[type] || '国产替代'}</span>
           </td>
           <td class="alt-pkgcell">${esc(p.pkg)}${samePkg ? '<span class="alt-pkg">封装相同</span>' : ''}</td>
           <td>${sim != null ? `<span class="alt-sim" title="按技术参数中同名项、同值项的占比估算，仅供选型参考">相似度 ${sim}%</span>` : '<span style="color:#B4BCC7">—</span>'}</td>
@@ -369,12 +376,14 @@ function altRowsHTML() {
 function altTabHTML() {
   const all = ALT_CFG.items;
   const cn = all.filter((x) => x.type === 'cn').length;
+  const intl = all.filter((x) => x.type === 'intl').length;
   const same = all.filter((x) => x.type === 'same').length;
   return `<div class="alt-wrap">
     <div class="alt-head">
       <div class="alt-tabs" id="alt-tabs">
         <button class="on" data-f="all" onclick="setAltFilter('all')">全部 <em>${all.length}</em></button>
         <button data-f="cn" onclick="setAltFilter('cn')">国产替代 <em>${cn}</em></button>
+        <button data-f="intl" onclick="setAltFilter('intl')">国际替代 <em>${intl}</em></button>
         <button data-f="same" onclick="setAltFilter('same')">同品牌替代 <em>${same}</em></button>
       </div>
       <span class="alt-total">共 ${all.length} 个替代料</span>
