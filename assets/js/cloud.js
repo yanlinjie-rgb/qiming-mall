@@ -53,6 +53,20 @@
         window.__cloudCrossref = d.crossref.length;
       } catch (e) { /* ignore */ }
     }
+
+    /* 商品替代料配置（后台商品编辑里勾选录入）：{ 商品id: { on, items: [{id,type}] } } */
+    try {
+      var ax = new XMLHttpRequest();
+      ax.open('GET', API + '/api/settings/product_alts', false);
+      ax.send(null);
+      if (ax.status === 200) {
+        var ad = JSON.parse(ax.responseText);
+        if (ad && ad.ok && ad.value && typeof ad.value === 'object') {
+          localStorage.setItem('qs_front_alts', JSON.stringify(ad.value));
+          window.__cloudAlts = 1;
+        }
+      }
+    } catch (e) { /* ignore */ }
   } catch (e) {
     /* 离线或接口异常，继续用静态数据 */
   }

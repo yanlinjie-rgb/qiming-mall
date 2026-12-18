@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261501">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261501">
+<link rel="stylesheet" href="assets/css/style.css?v=20261531">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261531">
 </head>
 <body data-page="products">
 
@@ -22,9 +22,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261501"></script>
-<script src="assets/js/cloud.js?v=20261501"></script>
-<script src="assets/js/app.js?v=20261501"></script>
+<script src="assets/js/data.js?v=20261531"></script>
+<script src="assets/js/cloud.js?v=20261531"></script>
+<script src="assets/js/app.js?v=20261531"></script>
 <script>
 /* ---------- 取商品 ---------- */
 const pid = new URLSearchParams(location.search).get('id');
@@ -234,11 +234,7 @@ $('#app').innerHTML += `
 
 <!-- 详情 -->
 <div class="pd-detail">
-  <div class="tabs" id="pd-tabs">
-    <button class="on" data-t="0">商品详情</button>
-    <button data-t="1">技术参数</button>
-    <button data-t="2">规格书</button>
-  </div>
+  <div class="tabs" id="pd-tabs"></div>
   <div class="pd-content" id="pd-content"></div>
 </div>
 ${accSection(P0)}`;
@@ -295,9 +291,116 @@ const TAB_HTML = [
    </div>`
 ];
 
+/* ---------- 替代料 ----------
+   后台商品编辑里勾选「启用替代料」并挑选商城已有商品，分国产替代 / 同品牌替代。
+   配置存云端 settings.product_alts，cloud.js 已同步到 localStorage.qs_front_alts。 */
+function getAltConfig(p) {
+  const pick = (arr) => arr.map((x) => {
+    const prod = PRODUCTS.find((q) => q.id === x.id);
+    return prod ? { p: prod, type: x.type === 'same' ? 'same' : 'cn' } : null;
+  }).filter(Boolean);
+  let map = {};
+  try { map = JSON.parse(localStorage.getItem('qs_front_alts') || '{}') || {}; } catch (e) {}
+  const cfg = map[p.id];
+  /* 云端有配置就以它为准：on=false 明确表示不显示，不再回退到商品字段 */
+  if (cfg && typeof cfg === 'object') {
+    if (cfg.on && Array.isArray(cfg.items) && cfg.items.length) {
+      const items = pick(cfg.items);
+      if (items.length) return { on: true, items };
+    }
+    return { on: false, items: [] };
+  }
+  if (p.altOn && Array.isArray(p.alts) && p.alts.length) {
+    const items = pick(p.alts);
+    if (items.length) return { on: true, items };
+  }
+  return { on: false, items: [] };
+}
+const ALT_CFG = getAltConfig(P0);
+let altFilter = 'all';
+
+/* 相似度：按技术参数「同名项 + 同值项」占比估算，透明可解释，不编数据 */
+function paramSimilarity(base, alt) {
+  const A = base.params || [], B = alt.params || [];
+  if (!A.length || !B.length) return null;
+  const norm = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().toLowerCase();
+  const bm = {};
+  B.forEach((x) => { bm[x[0]] = norm(x[1]); });
+  let hit = 0, eq = 0;
+  A.forEach((x) => {
+    if (bm[x[0]] !== undefined) { hit++; if (bm[x[0]] === norm(x[1])) eq++; }
+  });
+  if (!hit) return null;
+  return Math.round((0.4 * hit + 0.6 * eq) / A.length * 100);
+}
+
+function altRowsHTML() {
+  const list = altFilter === 'all' ? ALT_CFG.items : ALT_CFG.items.filter((x) => x.type === altFilter);
+  if (!list.length) return '<div class="alt-empty">暂无该类型的替代料</div>';
+  return `<div class="alt-scroll"><table class="alt-tb">
+    <thead><tr><th>厂家型号</th><th>封装</th><th>相似度</th><th>库存</th><th>价格</th><th></th></tr></thead>
+    <tbody>
+      ${list.map(({ p, type }) => {
+        const sim = paramSimilarity(P0, p);
+        const samePkg = p.pkg === P0.pkg;
+        const minPrice = (p.ladder && p.ladder.length) ? p.ladder[0][1] : p.price;
+        return `<tr>
+          <td class="alt-model">
+            <a href="product.html?id=${p.id}">${esc(p.name)}</a>
+            <div class="alt-sub">${esc(p.brand)}${p.brandCn ? '（' + esc(p.brandCn) + '）' : ''} · ${esc(p.id)}</div>
+            <span class="alt-kind ${type}">${type === 'cn' ? '国产替代' : '同品牌替代'}</span>
+          </td>
+          <td class="alt-pkgcell">${esc(p.pkg)}${samePkg ? '<span class="alt-pkg">封装相同</span>' : ''}</td>
+          <td>${sim != null ? `<span class="alt-sim" title="按技术参数中同名项、同值项的占比估算，仅供选型参考">相似度 ${sim}%</span>` : '<span style="color:#B4BCC7">—</span>'}</td>
+          <td class="alt-stock">
+            ${p.stock > 0 ? `现货 <b>${intcomma(p.stock)}</b> ${esc(p.unit || '')}` : '<span class="alt-out">暂无现货</span>'}
+            ${(p.orderStock || 0) > 0 ? `<span>订货 ${intcomma(p.orderStock)} ${esc(p.unit || '')}${p.leadTime ? ' · ' + esc(p.leadTime) : ''}</span>` : ''}
+          </td>
+          <td class="alt-price">¥${money(minPrice)}<span>${(p.ladder && p.ladder.length > 1) ? '起 · 阶梯价' : '含税'}</span></td>
+          <td class="alt-ops">
+            <button class="btn btn-primary btn-sm" onclick="Cart.add('${p.id}', ${moqOf(p)})">加入购物车</button>
+          </td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table></div>`;
+}
+
+function altTabHTML() {
+  const all = ALT_CFG.items;
+  const cn = all.filter((x) => x.type === 'cn').length;
+  const same = all.filter((x) => x.type === 'same').length;
+  return `<div class="alt-wrap">
+    <div class="alt-head">
+      <div class="alt-tabs" id="alt-tabs">
+        <button class="on" data-f="all" onclick="setAltFilter('all')">全部 <em>${all.length}</em></button>
+        <button data-f="cn" onclick="setAltFilter('cn')">国产替代 <em>${cn}</em></button>
+        <button data-f="same" onclick="setAltFilter('same')">同品牌替代 <em>${same}</em></button>
+      </div>
+      <span class="alt-total">共 ${all.length} 个替代料</span>
+    </div>
+    <div class="alt-body" id="alt-body">${altRowsHTML()}</div>
+    <div class="alt-note">替代料由启明芯城工程师按参数与封装核对后录入，仅供选型参考。替换前请对照原厂规格书逐项确认工作电压、时序、引脚定义与温度等级；需要协助比对可联系在线客服。</div>
+  </div>`;
+}
+
+function setAltFilter(f) {
+  altFilter = f;
+  $$('#alt-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.f === f));
+  const body = document.getElementById('alt-body');
+  if (body) body.innerHTML = altRowsHTML();
+}
+
+const TABS = [
+  { label: '商品详情', html: TAB_HTML[0] },
+  { label: '技术参数', html: TAB_HTML[1] },
+  ...(ALT_CFG.on ? [{ label: '替代料', html: altTabHTML() }] : []),
+  { label: '规格书', html: TAB_HTML[2] }
+];
+
 function showTab(i) {
   $$('#pd-tabs button').forEach((b, k) => b.classList.toggle('on', k === i));
-  $('#pd-content').innerHTML = TAB_HTML[i];
+  $('#pd-content').innerHTML = TABS[i].html;
 }
 function fsDoc() {
   const el = document.getElementById('doc-viewer');
@@ -313,6 +416,7 @@ function fsDoc() {
     if (p && typeof p.catch === 'function') p.catch(fallback);
   } catch (e) { fallback(); }
 }
+$('#pd-tabs').innerHTML = TABS.map((t, i) => `<button class="${i === 0 ? 'on' : ''}" data-t="${i}">${t.label}</button>`).join('');
 showTab(0);
 $$('#pd-tabs button').forEach((b) => b.addEventListener('click', () => showTab(+b.dataset.t)));
 

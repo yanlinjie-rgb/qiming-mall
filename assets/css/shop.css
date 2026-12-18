@@ -852,3 +852,37 @@
   .dv-bar { flex-wrap: wrap; }
   .dv-ops { margin-left: 0; width: 100%; }
 }
+
+
+/* ---------- 替代料 ---------- */
+.alt-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+.alt-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.alt-tabs button { padding: 6px 14px; font-size: 13.5px; color: var(--text-2); border-radius: var(--r-s); }
+.alt-tabs button em { font-style: normal; color: var(--text-3); margin-left: 2px; font-family: var(--mono); }
+.alt-tabs button:hover { color: var(--navy); background: var(--navy-tint); }
+.alt-tabs button.on { color: var(--orange); background: var(--orange-tint); font-weight: 600; }
+.alt-tabs button.on em { color: var(--orange); }
+.alt-total { margin-left: auto; font-size: 12.5px; color: var(--text-3); }
+.alt-scroll { overflow-x: auto; }
+.alt-tb { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 760px; }
+.alt-tb th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--text-3); background: #FAFBFD; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.alt-tb td { padding: 14px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
+.alt-tb tbody tr:hover { background: #FAFCFF; }
+.alt-model a { font-size: 14.5px; font-weight: 600; color: var(--navy); }
+.alt-model a:hover { color: var(--orange); }
+.alt-sub { font-size: 12px; color: var(--text-3); margin-top: 3px; }
+.alt-kind { display: inline-block; margin-top: 6px; font-size: 11.5px; padding: 1px 7px; border-radius: 3px; border: 1px solid transparent; }
+.alt-kind.cn { background: #EBF8F1; color: #0E8A4F; border-color: #CDEBDA; }
+.alt-kind.same { background: #EEF2F7; color: var(--navy-soft); border-color: #DDE5EF; }
+.alt-pkgcell { color: var(--text-2); white-space: nowrap; }
+.alt-pkg { display: block; width: fit-content; margin-top: 5px; font-size: 11.5px; color: var(--text-3); background: #F3F5F8; border: 1px solid var(--line-2); border-radius: 3px; padding: 1px 6px; }
+.alt-sim { display: inline-block; font-size: 12px; color: #0E8A4F; background: #EBF8F1; border: 1px solid #CDEBDA; border-radius: 3px; padding: 2px 8px; white-space: nowrap; }
+.alt-stock { color: var(--text-2); white-space: nowrap; }
+.alt-stock b { color: var(--text); font-weight: 600; }
+.alt-stock span { display: block; font-size: 12px; color: var(--text-3); margin-top: 3px; }
+.alt-out { color: #E23B2E !important; font-size: 13px !important; margin-top: 0 !important; }
+.alt-price { color: var(--up); font-weight: 700; font-size: 16px; white-space: nowrap; }
+.alt-price span { display: block; font-family: var(--font); font-weight: 400; font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+.alt-ops { white-space: nowrap; text-align: right; }
+.alt-empty { padding: 38px 0; text-align: center; color: var(--text-3); font-size: 13.5px; }
+.alt-note { margin-top: 14px; font-size: 12px; color: var(--text-3); line-height: 1.85; }

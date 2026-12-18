@@ -97,6 +97,9 @@ function route() {
   if (key === 'brands') {
     maybeLoadBrands(() => render());
   }
+  if (key === 'products') {
+    maybeLoadProductAlts(() => render());
+  }
   const title = TITLES[key] || '仪表盘';
   renderMenu(key);
   el('crumb2').innerHTML = `<span>启明芯城</span><span>/</span><b>${title}</b>`;
@@ -723,6 +726,8 @@ let editingLadder = [];   // 阶梯价 [[数量, 单价], ...]
 let editingTags = [];     // 自定义标签
 let editingImages = [];   // 商品图片（dataURL）
 let editingAcc = [];      // 配套产品 id
+let editingAltOn = false; // 是否启用替代料（前台详情页显示「替代料」标签页）
+let editingAlts = [];     // 替代料 [{ id, type: 'cn' | 'same' }]
 let editingId = '';       // 当前编辑的商品 id（配套产品要排除自己）
 
 function editProduct(id) {
@@ -736,6 +741,9 @@ function editProduct(id) {
   editingTags = JSON.parse(JSON.stringify(p.tags || []));
   editingImages = JSON.parse(JSON.stringify(p.images || []));
   editingAcc = JSON.parse(JSON.stringify(p.accessories || []));
+  const altCfg = getProductAlt(p.id);
+  editingAltOn = altCfg.on;
+  editingAlts = JSON.parse(JSON.stringify(altCfg.items || []));
   editingId = p.id;
   const isNew = !id;
 
@@ -865,6 +873,21 @@ function editProduct(id) {
            oninput="paintAccPicker(this.value)" style="margin-bottom:8px">
     <div class="acc-list" id="acc-list"></div>
 
+    <div class="sec-title">替代料</div>
+    <div class="check-row" style="margin-bottom:10px">
+      <label><input type="checkbox" id="p-alt-on" ${editingAltOn ? 'checked' : ''} onchange="editingAltOn=this.checked;paintAltPicker('')"> 启用替代料（勾选后前台详情页才会出现「替代料」标签页）</label>
+    </div>
+    <div id="alt-editor" style="${editingAltOn ? '' : 'display:none'}">
+      <div class="hint" style="margin-bottom:10px">
+        从商城已有商品中勾选替代料，并为每个替代料选择类型：<b>国产替代</b>（其他国产品牌的替代型号）或<b>同品牌替代</b>（同品牌的其他型号）。
+        前台详情页的「替代料」标签页按这两类筛选展示。
+      </div>
+      <div class="acc-picked" id="alt-picked"></div>
+      <input class="input" id="alt-search" placeholder="搜索型号或品牌，快速找到替代产品"
+             oninput="paintAltPicker(this.value)" style="margin-bottom:8px">
+      <div class="acc-list" id="alt-list"></div>
+    </div>
+
     <div class="sec-title">规格书</div>
     <div class="file-drop" onclick="toast2('演示环境：上传后文件将存入对象存储（如 COS / OSS）')">
       <b>点击或拖拽上传 PDF 规格书</b>
@@ -884,6 +907,7 @@ function editProduct(id) {
   paintTags();
   paintImages();
   paintAccPicker('');
+  paintAltPicker('');
 }
 
 /* ---------- 阶梯价编辑器 ---------- */
@@ -1008,6 +1032,110 @@ function toggleAcc(id, on) {
   paintAccPicker(el('acc-search') ? el('acc-search').value : '');
 }
 
+/* ---------- 替代料选择 ----------
+   配置按商品存成 { 商品id: { on, items:[{id,type}] } }，
+   本地存 qs_product_alts，同时推到云端 settings.product_alts（前台读这份）。
+   不改商品表结构，旧数据不受影响。 */
+function altMapRead() {
+  try { return JSON.parse(localStorage.getItem('qs_product_alts') || '{}') || {}; } catch (e) { return {}; }
+}
+function altMapWrite(m) {
+  try { localStorage.setItem('qs_product_alts', JSON.stringify(m)); } catch (e) {}
+}
+function getProductAlt(id) {
+  const c = altMapRead()[id];
+  return { on: !!(c && c.on), items: (c && Array.isArray(c.items)) ? c.items : [] };
+}
+function saveProductAlts(id, cfg) {
+  const m = altMapRead();
+  /* 关闭时保留已选列表（只是 on=false），下次重新勾选不用重挑；两者都空才删 */
+  if ((cfg.items && cfg.items.length) || cfg.on) m[id] = { on: !!cfg.on, items: cfg.items || [] };
+  else delete m[id];
+  altMapWrite(m);
+  apiFetch('/api/settings/product_alts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ value: m })
+  }).then((d) => {
+    if (d && d.ok === false && typeof toast2 === 'function') toast2('替代料云端同步失败：' + (d.error || '未知错误'), 'err');
+  }).catch(() => {});
+}
+
+let __altAt = 0, __altLoading = false;
+function maybeLoadProductAlts(cb) {
+  if (__altLoading || Date.now() - __altAt < 60000) return;
+  __altLoading = true;
+  const t = setTimeout(() => { __altLoading = false; }, 12000);
+  apiFetch('/api/settings/product_alts').then((d) => {
+    clearTimeout(t);
+    __altLoading = false;
+    __altAt = Date.now();
+    if (d && d.ok && d.value && typeof d.value === 'object') {
+      altMapWrite(d.value);
+      if (typeof cb === 'function') cb();
+    }
+  }).catch(() => { clearTimeout(t); __altLoading = false; });
+}
+
+function paintAltPicker(kw) {
+  const ed = el('alt-editor');
+  if (ed) ed.style.display = editingAltOn ? '' : 'none';
+  if (!editingAltOn) return;
+  const cur = DB.product(editingId) || {};
+  const curBrand = cur.brand || '';
+  kw = (kw || '').trim().toLowerCase();
+  const list = DB.products()
+    .filter((x) => x.id !== editingId)
+    .filter((x) => !kw || x.name.toLowerCase().includes(kw)
+      || String(x.brand || '').toLowerCase().includes(kw)
+      || String(x.brandCn || '').includes(kw))
+    .slice(0, 40);
+
+  el('alt-picked').innerHTML = editingAlts.length
+    ? editingAlts.map((a) => {
+        const p = DB.product(a.id);
+        return `<span class="tag-chip navy">${esc(p ? p.name : a.id)} · ${a.type === 'same' ? '同品牌替代' : '国产替代'}<i onclick="removeAlt('${a.id}')">&#10005;</i></span>`;
+      }).join('')
+    : '<span class="hint" style="margin:0 0 8px">还没有选择替代料</span>';
+
+  el('alt-list').innerHTML = list.map((x) => {
+    const hit = editingAlts.find((a) => a.id === x.id);
+    const on = !!hit;
+    const defType = x.brand === curBrand ? 'same' : 'cn';
+    const type = on ? hit.type : defType;
+    return `<div class="acc-item ${on ? 'on' : ''}">
+      <input type="checkbox" ${on ? 'checked' : ''} onchange="toggleAlt('${x.id}', this.checked)">
+      <span class="nm">${esc(x.name)}</span>
+      <span class="br">${esc(x.brand || '')} · ${esc(x.pkg || '')}</span>
+      <select class="select alt-type-sel" onchange="setAltType('${x.id}', this.value)" ${on ? '' : 'disabled'}>
+        <option value="cn" ${type === 'cn' ? 'selected' : ''}>国产替代</option>
+        <option value="same" ${type === 'same' ? 'selected' : ''}>同品牌替代</option>
+      </select>
+    </div>`;
+  }).join('') || '<div class="hint">没有匹配的产品</div>';
+}
+function toggleAlt(id, on) {
+  if (on) {
+    if (!editingAlts.some((a) => a.id === id)) {
+      const cur = DB.product(editingId) || {};
+      const x = DB.product(id);
+      editingAlts.push({ id, type: (x && x.brand === cur.brand) ? 'same' : 'cn' });
+    }
+  } else {
+    editingAlts = editingAlts.filter((a) => a.id !== id);
+  }
+  paintAltPicker(el('alt-search') ? el('alt-search').value : '');
+}
+function setAltType(id, type) {
+  const a = editingAlts.find((x) => x.id === id);
+  if (a) a.type = type === 'same' ? 'same' : 'cn';
+  paintAltPicker(el('alt-search') ? el('alt-search').value : '');
+}
+function removeAlt(id) {
+  editingAlts = editingAlts.filter((a) => a.id !== id);
+  paintAltPicker(el('alt-search') ? el('alt-search').value : '');
+}
+
 function paintParams() {
   el('param-list').innerHTML = editingParams.map((x, i) => `
     <div class="param-row">
@@ -1047,11 +1175,14 @@ function saveProduct(id, isNew) {
     tags: editingTags,
     images: editingImages,
     accessories: editingAcc,
+    altOn: editingAltOn,
+    alts: editingAltOn ? editingAlts.slice() : [],
     params: editingParams.filter((x) => x[0] && x[1]),
     desc: el('p-desc').value.trim(),
     doc: 'assets/docs/' + (el('p-id').value.trim() || DB.nextProductId()) + '.pdf'
   };
   DB.upsertProduct(data);
+  saveProductAlts(data.id, { on: editingAltOn, items: editingAlts.slice() });
   closeDrawer();
   toast2(isNew ? '商品已创建' : '商品已更新', 'ok');
   render(); renderMenu(curKey());
