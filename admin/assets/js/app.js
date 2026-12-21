@@ -67,7 +67,7 @@ function renderMenu(cur) {
 }
 
 /* ---------- 路由 ---------- */
-const state = { page: 1, per: 10, q: '', cat: '', status: '', ostatus: '', xq: '', sel: [] };
+const state = { page: 1, per: 10, q: '', cat: '', status: '', ostatus: '', xq: '', sel: [], bsel: [] };
 
 /* 订单页/仪表盘：先拉一次云端订单（30 秒内不重复拉） */
 let __ordersAt = 0, __ordersLoading = false;
@@ -413,6 +413,20 @@ function applyProdFilter() {
 function render() {
   el('view').innerHTML = (currentView())() || '';
   syncBatchUI();
+  syncBrandBatchUI();
+}
+function syncBrandBatchUI() {
+  const all = el('bck-all');
+  if (all) {
+    const ids = [...document.querySelectorAll('.brow-ck')].map((c) => c.dataset.id);
+    const n = ids.filter((id) => state.bsel.includes(id)).length;
+    all.checked = ids.length > 0 && n === ids.length;
+    all.indeterminate = n > 0 && n < ids.length;
+  }
+  const bar = el('brand-batch-bar');
+  if (bar) bar.style.display = state.bsel.length ? '' : 'none';
+  const cnt = el('brand-batch-cnt');
+  if (cnt) cnt.textContent = state.bsel.length;
 }
 /* 同步表头复选框的勾选/半选状态与批量操作条 */
 function syncBatchUI() {
@@ -535,7 +549,7 @@ function vBrands() {
     </div>
     <div class="acts">
       <input class="input" placeholder="搜索品牌" value="${esc(state.q || '')}"
-             onkeydown="if(event.key==='Enter'){state.q=this.value;state.page=1;render()}"
+             onkeydown="if(event.key==='Enter'){state.q=this.value;state.page=1;state.bsel=[];render()}"
              style="width:180px;height:34px">
       <button class="btn btn-primary" onclick="editBrand()">+ 新增品牌</button>
     </div>
@@ -555,9 +569,18 @@ function vBrands() {
 
   <div class="card">
     <div class="card-head"><h3>品牌列表</h3><span class="more">共 ${shown.length} 个</span></div>
+    <div class="batch-bar" id="brand-batch-bar" style="margin:0 16px 10px;${state.bsel.length ? '' : 'display:none'}">
+      <span>已选 <b id="brand-batch-cnt">${state.bsel.length}</b> 项</span>
+      <button class="btn btn-ghost btn-sm" onclick="clearSelBrand()">取消选择</button>
+      <div class="sp"></div>
+      <button class="btn btn-ghost btn-sm" onclick="batchSetBrandStatus('启用')">批量启用</button>
+      <button class="btn btn-ghost btn-sm" onclick="batchSetBrandStatus('停用')">批量停用</button>
+      <button class="btn btn-sm" style="background:#E23B2E;color:#fff" onclick="batchDelBrand()">批量删除</button>
+    </div>
     <div class="tbl-wrap">
       <table class="tbl">
         <thead><tr>
+          <th style="width:32px"><input type="checkbox" id="bck-all" onchange="toggleSelAllBrandPage(this.checked)"></th>
           <th style="width:56px">LOGO</th><th>品牌</th><th>归属地</th><th>官网</th>
           <th style="width:96px">在售商品</th><th style="width:80px">证书</th>
           <th style="width:80px">状态</th><th style="width:150px">操作</th>
@@ -565,6 +588,7 @@ function vBrands() {
         <tbody>
           ${shown.map((b) => `
             <tr>
+              <td><input type="checkbox" class="brow-ck" data-id="${b.id}" ${state.bsel.includes(b.id) ? 'checked' : ''} onchange="toggleSelBrand('${b.id}', this.checked)"></td>
               <td>
                 <div class="brand-cell">
                   ${b.logo ? `<img src="${brandLogoURL(b)}" alt="">` : `<span class="bwm">${esc(b.name)}</span>`}
@@ -588,7 +612,7 @@ function vBrands() {
                 <button class="btn-text" onclick="viewBrandFront('${b.id}')">预览</button>
                 <button class="btn-text danger" onclick="askDelBrand('${b.id}')">删除</button>
               </td>
-            </tr>`).join('') || '<tr><td colspan="8"><div class="empty-row">还没有品牌，点右上角「新增品牌」开始</div></td></tr>'}
+            </tr>`).join('') || '<tr><td colspan="9"><div class="empty-row">还没有品牌，点右上角「新增品牌」开始</div></td></tr>'}
         </tbody>
       </table>
     </div>
@@ -803,6 +827,75 @@ function doDelBrand(id) {
   DB.deleteBrand(id);
   closeModal();
   toast2('品牌已删除', 'ok');
+  render();
+}
+
+/* ---------- 品牌批量操作 ---------- */
+function toggleSelBrand(id, on) {
+  if (on) { if (!state.bsel.includes(id)) state.bsel.push(id); }
+  else state.bsel = state.bsel.filter((x) => x !== id);
+  syncBrandBatchUI();
+}
+function toggleSelAllBrandPage(on) {
+  const ids = [...document.querySelectorAll('.brow-ck')].map((c) => c.dataset.id);
+  if (on) ids.forEach((id) => { if (!state.bsel.includes(id)) state.bsel.push(id); });
+  else state.bsel = state.bsel.filter((x) => !ids.includes(x));
+  render();
+}
+function clearSelBrand() { state.bsel = []; render(); }
+function batchSetBrandStatus(st) {
+  const ids = state.bsel.slice();
+  if (!ids.length) return;
+  ids.forEach((id) => {
+    const b = DB.brand(id);
+    if (b && (b.status || '启用') !== st) DB.upsertBrand(Object.assign({}, b, { status: st }));
+  });
+  toast2(`已将 ${ids.length} 个品牌设为${st}`, 'ok');
+  render();
+}
+function batchDelBrand() {
+  const ids = state.bsel.slice();
+  if (!ids.length) return;
+  const ok = [], blocked = [];
+  ids.forEach((id) => {
+    const b = DB.brand(id);
+    if (!b) return;
+    const n = DB.brandProductCount(b.name);
+    if (n > 0) blocked.push({ b, n }); else ok.push(b);
+  });
+  if (!ok.length) {
+    openModal('无法批量删除',
+      `<p style="font-size:13.5px;line-height:1.9">选中的 ${ids.length} 个品牌都还有商品在用，不能直接删除：</p>
+       <div style="font-size:12.5px;line-height:1.9;color:#5A6675;max-height:200px;overflow:auto">
+         ${blocked.map((x) => `<div>${esc(x.b.name)} —— 有 ${x.n} 款商品在用</div>`).join('')}
+       </div>
+       <p style="font-size:12.5px;color:#8B95A3;margin-top:8px">请先到商品管理把这些商品的品牌改掉，或单个点「删除」查看处理办法。</p>`,
+      `<button class="btn btn-primary" onclick="closeModal()">知道了</button>`);
+    return;
+  }
+  openModal('批量删除品牌',
+    `<p style="font-size:13.5px;line-height:1.9">确定删除选中的 <b>${ok.length}</b> 个品牌吗？<br>
+     <span style="color:#5A6675">${esc(ok.slice(0, 6).map((b) => b.name).join('、'))}${ok.length > 6 ? ' 等' : ''}</span></p>
+     ${blocked.length ? `<p style="font-size:12.5px;line-height:1.9;color:#E23B2E;margin-top:8px">
+        另有 ${blocked.length} 个品牌有商品在用，将跳过不删：<br>
+        <span style="color:#5A6675">${esc(blocked.slice(0, 6).map((x) => x.b.name + '（' + x.n + ' 款）').join('、'))}${blocked.length > 6 ? ' 等' : ''}</span></p>` : ''}
+     <p style="font-size:12.5px;color:#8B95A3;margin-top:6px">删除后前台不再展示该品牌，且不可恢复。</p>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" style="background:#E23B2E" onclick="doBatchDelBrand()">确认删除 ${ok.length} 个</button>`);
+}
+function doBatchDelBrand() {
+  const ids = state.bsel.slice();
+  let done = 0, skip = 0;
+  ids.forEach((id) => {
+    const b = DB.brand(id);
+    if (!b) return;
+    if (DB.brandProductCount(b.name) > 0) { skip++; return; }
+    DB.deleteBrand(id);
+    done++;
+  });
+  state.bsel = [];
+  closeModal();
+  toast2(`已删除 ${done} 个品牌${skip ? `，跳过 ${skip} 个有商品在用的` : ''}`, 'ok');
   render();
 }
 
