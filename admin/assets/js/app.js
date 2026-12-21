@@ -67,7 +67,7 @@ function renderMenu(cur) {
 }
 
 /* ---------- 路由 ---------- */
-const state = { page: 1, per: 10, q: '', cat: '', status: '', ostatus: '', xq: '' };
+const state = { page: 1, per: 10, q: '', cat: '', status: '', ostatus: '', xq: '', sel: [] };
 
 /* 订单页/仪表盘：先拉一次云端订单（30 秒内不重复拉） */
 let __ordersAt = 0, __ordersLoading = false;
@@ -341,22 +341,31 @@ function vProducts() {
         <option ${state.status === '上架' ? 'selected' : ''}>上架</option>
         <option ${state.status === '下架' ? 'selected' : ''}>下架</option>
       </select>
-      <button class="btn btn-ghost btn-sm" onclick="state.q='';state.cat='';state.status='';state.page=1;render()">重置</button>
+      <button class="btn btn-ghost btn-sm" onclick="state.q='';state.cat='';state.status='';state.page=1;state.sel=[];render()">重置</button>
       <div class="sp"></div>
       <span style="font-size:12.5px;color:#8B95A3">第 ${state.page} / ${pages} 页</span>
+    </div>
+
+    <div class="batch-bar" id="batch-bar" style="${state.sel.length ? '' : 'display:none'}">
+      <span>已选 <b id="batch-cnt">${state.sel.length}</b> 项</span>
+      <button class="btn btn-ghost btn-sm" onclick="clearSelProd()">取消选择</button>
+      <div class="sp"></div>
+      <button class="btn btn-ghost btn-sm" onclick="batchSetStatus('上架')">批量上架</button>
+      <button class="btn btn-ghost btn-sm" onclick="batchSetStatus('下架')">批量下架</button>
+      <button class="btn btn-sm" style="background:#E23B2E;color:#fff" onclick="batchDelProd()">批量删除</button>
     </div>
 
     <div class="tbl-wrap">
       <table class="tbl">
         <thead><tr>
-          <th style="width:32px"><input type="checkbox" onclick="toast2('演示环境：批量操作')"></th>
+          <th style="width:32px"><input type="checkbox" id="ck-all" onchange="toggleSelAllPage(this.checked)"></th>
           <th>商品</th><th>分类</th><th>封装</th><th>价格</th><th>库存</th>
           <th>状态</th><th>更新时间</th><th style="width:170px">操作</th>
         </tr></thead>
         <tbody>
           ${list.length ? list.map((p) => `
             <tr>
-              <td><input type="checkbox"></td>
+              <td><input type="checkbox" class="row-ck" data-id="${p.id}" ${state.sel.includes(p.id) ? 'checked' : ''} onchange="toggleSelProd('${p.id}', this.checked)"></td>
               <td>
                 <div class="th-prod">
                   <span class="pic">${artSVG(p.art)}</span>
@@ -398,9 +407,27 @@ function applyProdFilter() {
   state.cat = el('fcat').value;
   state.status = el('fst').value;
   state.page = 1;
+  state.sel = [];
   render();
 }
-function render() { el('view').innerHTML = (currentView())() || ''; }
+function render() {
+  el('view').innerHTML = (currentView())() || '';
+  syncBatchUI();
+}
+/* 同步表头复选框的勾选/半选状态与批量操作条 */
+function syncBatchUI() {
+  const all = el('ck-all');
+  if (all) {
+    const ids = [...document.querySelectorAll('.row-ck')].map((c) => c.dataset.id);
+    const n = ids.filter((id) => state.sel.includes(id)).length;
+    all.checked = ids.length > 0 && n === ids.length;
+    all.indeterminate = n > 0 && n < ids.length;
+  }
+  const bar = el('batch-bar');
+  if (bar) bar.style.display = state.sel.length ? '' : 'none';
+  const cnt = el('batch-cnt');
+  if (cnt) cnt.textContent = state.sel.length;
+}
 
 function currentView() {
   const key = ((location.hash || '#/dashboard').replace(/^#\/?/, '')).split('/')[0] || 'dashboard';
@@ -419,7 +446,64 @@ function delProd(id) {
     `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
      <button class="btn btn-primary" style="background:#E23B2E" onclick="doDelProd('${id}')">确认删除</button>`);
 }
-function doDelProd(id) { DB.deleteProduct(id); closeModal(); toast2('已删除', 'ok'); render(); }
+function doDelProd(id) { DB.deleteProduct(id); dropProductAlts([id]); closeModal(); toast2('已删除', 'ok'); render(); renderMenu(curKey()); }
+
+/* ---------- 商品批量操作 ---------- */
+function toggleSelProd(id, on) {
+  if (on) { if (!state.sel.includes(id)) state.sel.push(id); }
+  else state.sel = state.sel.filter((x) => x !== id);
+  syncBatchUI();
+}
+function toggleSelAllPage(on) {
+  const ids = [...document.querySelectorAll('.row-ck')].map((c) => c.dataset.id);
+  if (on) ids.forEach((id) => { if (!state.sel.includes(id)) state.sel.push(id); });
+  else state.sel = state.sel.filter((x) => !ids.includes(x));
+  render();
+}
+function clearSelProd() { state.sel = []; render(); }
+function batchSetStatus(st) {
+  const ids = state.sel.slice();
+  if (!ids.length) return;
+  ids.forEach((id) => {
+    const p = DB.product(id);
+    if (p && p.status !== st) DB.toggleProduct(id);
+  });
+  toast2(`已将 ${ids.length} 个商品设为${st}`, 'ok');
+  render(); renderMenu(curKey());
+}
+function batchDelProd() {
+  const ids = state.sel.slice();
+  if (!ids.length) return;
+  const names = ids.slice(0, 5).map((id) => { const p = DB.product(id); return p ? p.name : id; }).join('、');
+  openModal('批量删除商品',
+    `<p style="font-size:13.5px;line-height:1.9">确定删除选中的 <b>${ids.length}</b> 个商品吗？<br>
+     <span style="color:#5A6675">${esc(names)}${ids.length > 5 ? ' 等' : ''}</span><br>
+     <span style="color:#E23B2E">删除后前台将不再展示，且不可恢复。</span></p>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+     <button class="btn btn-primary" style="background:#E23B2E" onclick="doBatchDelProd()">确认删除 ${ids.length} 个</button>`);
+}
+function doBatchDelProd() {
+  const ids = state.sel.slice();
+  ids.forEach((id) => DB.deleteProduct(id));
+  dropProductAlts(ids);
+  state.sel = [];
+  closeModal();
+  toast2(`已删除 ${ids.length} 个商品`, 'ok');
+  render(); renderMenu(curKey());
+}
+/* 删除商品后顺手清掉它的替代料配置，避免云端残留 */
+function dropProductAlts(ids) {
+  const m = altMapRead();
+  let ch = false;
+  ids.forEach((id) => { if (m[id]) { delete m[id]; ch = true; } });
+  if (!ch) return;
+  altMapWrite(m);
+  apiFetch('/api/settings/product_alts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ value: m })
+  }).catch(() => {});
+}
 
 /* ===================================================================
    品牌管理
