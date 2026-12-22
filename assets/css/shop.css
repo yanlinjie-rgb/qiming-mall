@@ -894,3 +894,13 @@
   margin-left: 8px; transform: translateY(-2px);
 }
 .pd-rohs svg { display: block; }
+
+/* 商品不存在 / 已下架 */
+.pd-missing {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-m);
+  padding: 70px 20px 80px; text-align: center; color: var(--text-3);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.pd-missing svg { color: #C6CDD6; }
+.pd-missing h2 { font-size: 20px; color: var(--text); font-weight: 700; margin-top: 4px; }
+.pd-missing p { font-size: 13.5px; margin-bottom: 10px; }

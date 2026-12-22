@@ -90,6 +90,9 @@ function route() {
   if (key === 'orders' || key === 'shipments' || key === 'dashboard') {
     maybeSyncOrders(() => render());
   }
+  if (key === 'products' || key === 'dashboard') {
+    maybeLoadProducts(() => render());
+  }
   if (key === 'crossref') {
     maybeLoadCrossref(() => render());
     maybeLoadMiss(() => render());
@@ -2245,6 +2248,29 @@ function saveSettings() {
    替代关系（crossref）
    queryPn = 客户会搜的型号（可以不在商品库）；altId = 我们已上架的商品
    =================================================================== */
+/* 商品列表也以云端为准：后台删完/换设备登录，要能看到云端真实状态，
+   否则本地缓存和云端对不上（后台 0 款、云端还有，或反过来） */
+let __prodAt = 0, __prodLoading = false;
+function maybeLoadProducts(cb) {
+  if (__prodLoading || Date.now() - __prodAt < 60000) return;
+  __prodLoading = true;
+  const t = setTimeout(() => { __prodLoading = false; }, 12000);
+  apiFetch('/api/products').then((d) => {
+    clearTimeout(t);
+    __prodLoading = false;
+    __prodAt = Date.now();
+    if (d && d.ok && Array.isArray(d.products)) {
+      /* 只在本地为空（清缓存/换设备）且云端有数据时回填；
+         本地有数据就不动，避免把离线新增还没推上去的商品冲掉 */
+      if (!DB.products().length && d.products.length) {
+        DB.saveProducts(d.products);
+        syncToFront();
+        if (typeof cb === 'function') cb();
+      }
+    }
+  }).catch(() => { clearTimeout(t); __prodLoading = false; });
+}
+
 /* 品牌也要从云端拉：region（国产/进口）这类新字段只存在库里，
    不拉的话后台列表一直显示"未设"，前台筛选也就白搭 */
 let __brAt = 0, __brLoading = false;

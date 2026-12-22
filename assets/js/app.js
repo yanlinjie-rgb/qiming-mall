@@ -30,17 +30,29 @@ function intcomma(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d)
 })();
 
 /* ---------- 与后台联动 ----------
-   后台改过的商品会写入 localStorage(qs_front_products)，
-   前台优先采用这份数据；未改动时仍用 data.js 的静态数据。 */
+   后台改过的商品会写入 localStorage(qs_front_products)，云端同步也写这里。
+   这份列表是权威的：列表里没有的商品 = 已被后台删除，要从前台拿掉；
+   没同步过（localStorage 里没有这个键）才用 data.js 的静态数据。 */
 (function syncFromAdmin() {
   if (typeof PRODUCTS === 'undefined') return;
   try {
-    const saved = JSON.parse(localStorage.getItem('qs_front_products') || 'null');
-    if (!Array.isArray(saved) || !saved.length) return;
-    saved.forEach((sp) => {
-      const i = PRODUCTS.findIndex((x) => x.id === sp.id);
-      if (i >= 0) Object.assign(PRODUCTS[i], sp);
-      else if (sp.status !== '下架') PRODUCTS.push(sp);
+    const raw = localStorage.getItem('qs_front_products');
+    if (raw == null) return;
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved)) return;
+    const byId = {};
+    saved.forEach((sp) => { if (sp && sp.id) byId[sp.id] = sp; });
+    /* data.js 里有的商品：在列表里就合并字段（保留 weight 等云端表没存的字段），不在就删掉 */
+    for (let i = PRODUCTS.length - 1; i >= 0; i--) {
+      const hit = byId[PRODUCTS[i].id];
+      if (!hit) { PRODUCTS.splice(i, 1); continue; }
+      Object.assign(PRODUCTS[i], hit);
+      delete byId[PRODUCTS[i].id];
+    }
+    /* 后台新增、data.js 里没有的商品：追加 */
+    Object.keys(byId).forEach((id) => {
+      const sp = byId[id];
+      if (sp.status !== '下架') PRODUCTS.push(sp);
     });
     for (let i = PRODUCTS.length - 1; i >= 0; i--) {
       if (PRODUCTS[i].status === '下架') PRODUCTS.splice(i, 1);
@@ -53,8 +65,16 @@ function intcomma(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d)
 (function syncBrands() {
   if (typeof BRANDS === 'undefined') return;
   try {
-    const saved = JSON.parse(localStorage.getItem('qs_front_brands') || 'null');
-    if (!Array.isArray(saved) || !saved.length) return;
+    const raw = localStorage.getItem('qs_front_brands');
+    if (raw == null) return;
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved)) return;
+    /* 同样以云端/后台列表为准：后台删掉的品牌，前台也要拿掉 */
+    const smap = {};
+    saved.forEach((sb) => { if (sb && sb.name) smap[sb.name] = sb; });
+    for (let i = BRANDS.length - 1; i >= 0; i--) {
+      if (!smap[BRANDS[i].name]) BRANDS.splice(i, 1);
+    }
     const map = {};
     BRANDS.forEach((b) => { map[b.name] = b; });
     saved.forEach((sb) => {

@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261591">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261591">
+<link rel="stylesheet" href="assets/css/style.css?v=20261611">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261611">
 </head>
 <body data-page="products">
 
@@ -22,9 +22,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261591"></script>
-<script src="assets/js/cloud.js?v=20261591"></script>
-<script src="assets/js/app.js?v=20261591"></script>
+<script src="assets/js/data.js?v=20261611"></script>
+<script src="assets/js/cloud.js?v=20261611"></script>
+<script src="assets/js/app.js?v=20261611"></script>
 <script>
 /* ---------- 取商品 ---------- */
 const pid = new URLSearchParams(location.search).get('id');
@@ -32,6 +32,19 @@ const pid = new URLSearchParams(location.search).get('id');
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const P0 = findProduct(pid) || PRODUCTS[0];
+/* 商品已被删除或编号不存在：给明确提示，避免整页脚本报错白屏 */
+if (!P0) {
+  document.getElementById('app').innerHTML = `
+    <div class="crumb"><a href="index.html">首页</a><span class="sep">/</span><a href="products.html">全部商品</a><span class="sep">/</span><span class="cur">商品不存在</span></div>
+    <div class="pd-missing">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.4"/><path d="M8.5 15.5l7-7M8.5 8.5l7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <h2>该商品不存在或已下架</h2>
+      <p>商品可能已被删除，或者链接里的商品编号有误。</p>
+      <a class="btn btn-primary" href="products.html">去逛逛其他商品</a>
+    </div>`;
+  document.title = '商品不存在或已下架 — 启明芯城 CHIPSTAR';
+  throw new Error('PRODUCT_NOT_FOUND');
+}
 /* 三级分类名（主分类 / 大分类 / 子分类），供头部与参数表使用 */
 const CAT0 = CATS.find((c) => c.key === P0.cat) || {};
 const catName = CAT0.name || '全部商品';

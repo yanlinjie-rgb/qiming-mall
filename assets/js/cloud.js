@@ -25,7 +25,9 @@
     var d = JSON.parse(xhr.responseText);
     if (!d || !d.ok) return;
 
-    if (Array.isArray(d.products) && d.products.length) {
+    /* 注意：空数组也要写进去——后台把商品删光时，空列表就是「全删了」，
+       以前加了 .length 判断，导致删光后仍沿用旧缓存/静态数据 */
+    if (Array.isArray(d.products)) {
       try {
         localStorage.setItem(T_PRODUCTS, JSON.stringify(d.products));
         window.__cloudProducts = d.products.length;
@@ -38,7 +40,7 @@
       }
     }
 
-    if (Array.isArray(d.brands) && d.brands.length) {
+    if (Array.isArray(d.brands)) {
       var alive = d.brands.filter(function (b) { return b.status !== '停用'; });
       try {
         localStorage.setItem(T_BRANDS, JSON.stringify(alive));
