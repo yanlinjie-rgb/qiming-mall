@@ -9,10 +9,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261621">
-<link rel="stylesheet" href="assets/css/shop.css?v=20261621">
-<link rel="stylesheet" href="assets/css/home.css?v=20261621">
-<link rel="stylesheet" href="assets/css/brand.css?v=20261621">
+<link rel="stylesheet" href="assets/css/style.css?v=20261631">
+<link rel="stylesheet" href="assets/css/shop.css?v=20261631">
+<link rel="stylesheet" href="assets/css/home.css?v=20261631">
+<link rel="stylesheet" href="assets/css/brand.css?v=20261631">
 </head>
 <body data-page="products">
 
@@ -25,9 +25,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261621"></script>
-<script src="assets/js/cloud.js?v=20261621"></script>
-<script src="assets/js/app.js?v=20261621"></script>
+<script src="assets/js/data.js?v=20261631"></script>
+<script src="assets/js/cloud.js?v=20261631"></script>
+<script src="assets/js/app.js?v=20261631"></script>
 <script>
 /* ===================================================================
    品牌页：品牌头 + 品牌产品 / 技术支持 / 品牌动态 三个 tab
@@ -113,6 +113,10 @@ function renderBrand(b) {
         ${b.unbuilt ? '<span class="bz-auth gray">品牌档案完善中</span>' : ''}
       </div>
       <p class="bz-head-desc">${esc(b.desc || '该品牌暂无公司简介。')}</p>
+      ${(b.main || []).length ? `<div class="bz-mainline">
+        <span class="bz-mk">主营产品</span>
+        ${b.main.map((m) => `<span class="bz-mtag">${esc(m)}</span>`).join('')}
+      </div>` : ''}
     </div>
     <div class="bz-head-right">
       ${b.site ? `<a class="bz-site" href="${esc(b.site)}" target="_blank" rel="noopener">进入品牌官网
@@ -148,7 +152,6 @@ function renderBrand(b) {
           ? `<img src="${esc(x.logo)}" alt="${esc(x.cn || x.name)}" loading="lazy">`
           : brandWordmark(x.name)}</span>
         <b>${esc(x.cn || x.name)}</b>
-        <span class="bc-main">${esc((x.main && x.main[0]) || '')}</span>
       </a>`).join('');
 
   let curTab = 0;

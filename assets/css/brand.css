@@ -195,6 +195,14 @@
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 .bz-head-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+/* 品牌头：主营产品标签行（参考立创品牌页） */
+.bz-mainline { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.bz-mk { font-size: 13px; font-weight: 700; color: var(--text); margin-right: 2px; }
+.bz-mtag {
+  font-size: 12.5px; color: var(--text-2); background: #F4F6F9;
+  border: 1px solid #E4E9EF; border-radius: 4px; padding: 3px 10px; line-height: 1.5;
+}
+
 .bz-site {
   display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; color: var(--navy);
 }
