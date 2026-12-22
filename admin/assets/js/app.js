@@ -708,10 +708,57 @@ function paintBrandLogo() {
     ? `<img src="${brandLogoURL(editingBrand)}" alt=""><i onclick="editingBrand.logo='';paintBrandLogo()">&#10005;</i>`
     : '<span class="no-logo">未上传</span>';
 }
+/* 上传 LOGO 前自动裁掉四周白边/透明留白，再缩到最长边 ≤800。
+   原因：方形大图里 logo 只占中间一小条（如 1200×1200 里 750×140），
+   不裁的话前台会缩成一个小点；裁完各品牌显示大小才一致 */
+function trimLogoFile(file) {
+  return new Promise((resolve) => {
+    if (!/^image\//.test(file.type || '') || /svg|gif/i.test(file.type)) return resolve(file);
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0);
+        const d = ctx.getImageData(0, 0, c.width, c.height).data;
+        let minX = c.width, minY = c.height, maxX = -1, maxY = -1;
+        for (let y = 0; y < c.height; y++) {
+          for (let x = 0; x < c.width; x++) {
+            const i = (y * c.width + x) * 4;
+            if (!(d[i] > 242 && d[i + 1] > 242 && d[i + 2] > 242)) {
+              if (x < minX) minX = x; if (x > maxX) maxX = x;
+              if (y < minY) minY = y; if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX < 0) { URL.revokeObjectURL(url); return resolve(file); }
+        const pad = Math.max(8, Math.round(Math.max(maxX - minX, maxY - minY) * 0.04));
+        const sx = Math.max(0, minX - pad), sy = Math.max(0, minY - pad);
+        const sw = Math.min(c.width, maxX + 1 + pad) - sx;
+        const sh = Math.min(c.height, maxY + 1 + pad) - sy;
+        const k = Math.min(1, 800 / Math.max(sw, sh));
+        const c2 = document.createElement('canvas');
+        c2.width = Math.round(sw * k); c2.height = Math.round(sh * k);
+        c2.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, c2.width, c2.height);
+        c2.toBlob((blob) => {
+          URL.revokeObjectURL(url);
+          if (!blob) return resolve(file);
+          resolve(new File([blob], 'logo.png', { type: 'image/png' }));
+        }, 'image/png');
+      } catch (e) { URL.revokeObjectURL(url); resolve(file); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
 async function pickBrandLogo(file) {
   if (!file || !/^image\//.test(file.type)) return;
   try {
-    const url = await uploadFile(file, 'brands');
+    const trimmed = await trimLogoFile(file);
+    const url = await uploadFile(trimmed, 'brands');
     if (url) { editingBrand.logo = url; paintBrandLogo(); toast2('LOGO 已上传', 'ok'); }
   } catch (e) {
     const r = new FileReader();

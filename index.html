@@ -9,8 +9,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261611">
-<link rel="stylesheet" href="assets/css/home.css?v=20261611">
+<link rel="stylesheet" href="assets/css/style.css?v=20261621">
+<link rel="stylesheet" href="assets/css/home.css?v=20261621">
 </head>
 <body data-page="home">
 
@@ -195,9 +195,9 @@
 
 <div id="site-footer"></div>
 
-<script src="assets/js/data.js?v=20261611"></script>
-<script src="assets/js/cloud.js?v=20261611"></script>
-<script src="assets/js/app.js?v=20261611"></script>
+<script src="assets/js/data.js?v=20261621"></script>
+<script src="assets/js/cloud.js?v=20261621"></script>
+<script src="assets/js/app.js?v=20261621"></script>
 <script>
 /* ---------------- 左侧分类 ---------------- */
 $('#home-cats').innerHTML = CATS.map((c) => `
@@ -314,7 +314,7 @@ $('#brand-list').innerHTML = BRANDS.map((b) => `
       ? `<img src="${b.logo}" alt="${b.cn}" loading="lazy" decoding="async">`
       : brandWordmark(b.name)}</span>
     <b>${b.cn}</b>
-    <span class="bc-main">${b.main[0]}</span>
+    ${b.main && b.main[0] ? `<span class="bc-main">${b.main[0]}</span>` : ''}
   </a>`).join('');
 
 /* ---------------- 应用方案 ---------------- */
